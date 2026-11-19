@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #faf8f3;
+  --surface-2: #f3f0e8;
+  --border: #e6e1d6;
+  --text: #1f2328;
+  --text-2: #5b616e;
+
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+@theme inline {
+  --color-page: var(--bg);
+  --color-panel: var(--surface-2);
+  --color-line: var(--border);
+  --color-primary: var(--text);
+  --color-secondary: var(--text-2);
+}
+
+body {
+  margin: 0;
+}
