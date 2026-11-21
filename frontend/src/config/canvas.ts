@@ -1,0 +1,27 @@
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A
+/**
+ * Konva 需要真实的颜色字符串，不能直接读 Tailwind 类名。
+ * 这里的值逐项对应 index.css 中的 CSS 变量（UI 设计规范第 1 节）。
+ */
+export const CANVAS_COLORS = {
+  brand: '#F2B705',
+  brandInk: '#8A6100',
+  surface: '#FFFFFF',
+  text: '#1F2328',
+  surface2: '#F3F0E8',
+  polygonFill: 'rgba(242, 183, 5, 0.28)',
+  polygonFillSelected: 'rgba(242, 183, 5, 0.38)',
+  suspected: '#D64545',
+  review: '#7C5CD6',
+  clear: '#2E9D6A',
+  undetermined: '#8A8F98',
+} as const
+
+export const STATUS_CANVAS_COLORS = {
+  suspected: CANVAS_COLORS.suspected,
+  review: CANVAS_COLORS.review,
+  clear: CANVAS_COLORS.clear,
+  undetermined: CANVAS_COLORS.undetermined,
+} as const
+
+export const CANVAS_PADDING = 16

@@ -1,0 +1,175 @@
+===== PathLab R3A 自检 =====
+开始时间：2026-11-21 17:20:28
+
+===== 命令：backend\.venv\Scripts\python.exe -m pytest backend（目录 D:\PathLab）=====
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collected 43 items
+
+backend\tests\test_api.py .......................                        [ 53%]
+backend\tests\test_health.py .                                           [ 55%]
+backend\tests\test_occupancy.py ...................                      [100%]
+
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 43 passed, 1 warning in 6.88s ========================
+----- 退出码：0 -----
+
+===== 命令：npm run typecheck（目录 D:\PathLab\frontend）=====
+
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+
+----- 退出码：0 -----
+
+===== 命令：npm run lint（目录 D:\PathLab\frontend）=====
+
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+
+----- 退出码：0 -----
+
+===== 命令：npm run test（目录 D:\PathLab\frontend）=====
+
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/status.test.ts (2 tests) 3ms
+ ✓ src/lib/geometry.test.ts (17 tests) 7ms
+ ✓ src/lib/occupancy.test.ts (21 tests) 7ms
+ ✓ src/store/caseStore.test.ts (7 tests) 7ms
+
+ Test Files  4 passed (4)
+      Tests  47 passed (47)
+   Start at  17:20:45
+   Duration  233ms (import 42%, transform 25%, worker 18%, tests 14%)
+
+----- 退出码：0 -----
+
+===== 命令：npx vitest run src/lib/occupancy.test.ts --reporter=verbose（目录 D:\PathLab\frontend）=====
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 用例文件至少包含 14 条 1ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 无多边形 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 接地点在多边形内 1ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 接地点恰好在边上 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 接地点在外但重叠超过20% 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 重叠恰好20% 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 重叠19.9% 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 完全不重叠 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 多个多边形 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 框比多边形大 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 凹多边形L形 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 接地点在凹口内 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 行人原因追加说明 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 框贴着图片边缘 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 接地点在第二个多边形内 0ms
+ ✓ src/lib/occupancy.test.ts > 占用判断原因文案 > 没有多边形时未判定 0ms
+ ✓ src/lib/occupancy.test.ts > 占用判断原因文案 > 接地点在盲道内时疑似占用 1ms
+ ✓ src/lib/occupancy.test.ts > 占用判断原因文案 > 接地点在外但重叠达到 20% 时需人工复核 0ms
+ ✓ src/lib/occupancy.test.ts > 占用判断原因文案 > 行人追加临时经过说明 0ms
+ ✓ src/lib/occupancy.test.ts > 多边形合法性 > 蝴蝶结自交会被拒绝 0ms
+ ✓ src/lib/occupancy.test.ts > 多边形合法性 > 正常四边形可以参与判断 0ms
+
+ Test Files  1 passed (1)
+      Tests  21 passed (21)
+   Start at  17:20:47
+   Duration  192ms (import 38%, transform 33%, tests 15%, worker 14%)
+
+----- 退出码：0 -----
+
+===== 命令：npm run build（目录 D:\PathLab\frontend）=====
+
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2311 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:   0.45 kB
+dist/assets/index-D7mHBJYJ.css   25.04 kB │ gzip:   5.74 kB
+dist/assets/index-8IcoNyuY.js   653.43 kB │ gzip: 203.99 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 931ms
+----- 退出码：0 -----
+
+
+===== 命令：npx playwright test r3a.check --config=playwright.config.ts（目录 D:\PathLab\frontend）=====
+[WebServer] (node:34660) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] INFO:     Started server process [33284]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+
+Running 3 tests using 1 worker
+
+(node:31364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 screenshots\r3a.check.screenshot.ts:53:3 › PathLab R3A 交互自查 › EXIF Orientation=6 的测试图上传后显示为 600×800 (1.6s)
+  ok 2 screenshots\r3a.check.screenshot.ts:76:3 › PathLab R3A 交互自查 › 首页、说明页、导航和后端状态点正常 (1.2s)
+  ok 3 screenshots\r3a.check.screenshot.ts:92:3 › PathLab R3A 交互自查 › 上传校验、绘制、阻止自交、Esc、撤销和清除 (4.2s)
+
+  3 passed (18.6s)
+----- 退出码：0 -----
+
+===== 命令：npx playwright test r2.check --config=playwright.config.ts（目录 D:\PathLab\frontend）=====
+[WebServer] (node:2488) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] INFO:     Started server process [14560]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+
+Running 8 tests using 1 worker
+
+(node:3932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 screenshots\r2.check.screenshot.ts:34:3 › PathLab R2 自查 › 浏览器标题随页面变化 (812ms)
+  ok 2 screenshots\r2.check.screenshot.ts:41:3 › PathLab R2 自查 › 首页 Tab 顺序能走到导航和三个入口，焦点框可见 (554ms)
+  ok 3 screenshots\r2.check.screenshot.ts:70:3 › PathLab R2 自查 › 主/次/文字按钮的焦点同时有黄色外框、深色内边和普通阴影 (523ms)
+  ok 4 screenshots\r2.check.screenshot.ts:103:3 › PathLab R2 自查 › 后端不可用时显示离线，恢复后显示在线 (1.4s)
+  ok 5 screenshots\r2.check.screenshot.ts:113:3 › PathLab R2 自查 › 跨页 hash 能滚到 IoU 小节，普通切页回到顶部 (2.3s)
+  ok 6 screenshots\r2.check.screenshot.ts:146:3 › PathLab R2 自查 › 1366 检测页侧栏内部滚动，页面和画布不跟着滚 (715ms)
+  ok 7 screenshots\r2.check.screenshot.ts:180:3 › PathLab R2 自查 › 滑块说明使用完整两句，置信度参数一致 (648ms)
+  ok 8 screenshots\r2.check.screenshot.ts:194:3 › PathLab R2 自查 › 首页主标题 40px，状态与对错徽章对比度达到 4.5 (672ms)
+
+  8 passed (18.0s)
+----- 退出码：0 -----
+
+===== 命令：npx playwright test r3a.screenshot --config=playwright.config.ts（目录 D:\PathLab\frontend）=====
+[WebServer] (node:34652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] INFO:     Started server process [37064]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+
+Running 1 test using 1 worker
+
+(node:37580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 screenshots\r3a.screenshot.ts:85:3 › PathLab R3A 截图 › 1366/1920 三组状态截图 (4.8s)
+
+  1 passed (15.1s)
+----- 退出码：0 -----
+
+自检结束时间：2026-11-21 18:24:06
+退出码汇总：0, 0, 0, 0, 0, 0, 0, 0, 0

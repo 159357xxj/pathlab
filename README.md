@@ -1,8 +1,10 @@
+<!-- AI 辅助修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A -->
+
 # PathLab
 
 PathLab 是面向计算机视觉初学者的盲道障碍识别与 YOLO 交互教学网站。
 以校园照片为场景，逐步讲解目标检测、区域判断和模型局限。
-当前完成 R2：前端设计系统、全部页面框架、首页与网站说明页。检测、练习和教学页已有布局骨架，功能在后续轮次接入。
+当前完成 R3A：检测页的图片上传、画布显示与盲道多边形标注。检测调用和结果面板在 R3B 接入；练习和教学页的功能在后续轮次接入。
 
 检测结果仅用于教学与辅助分析，不代表盲道安全可通行。
 
@@ -37,16 +39,19 @@ npm run dev
 前端开发服务器将 `/api` 请求代理到 `http://127.0.0.1:8000`。
 关闭服务时，在相应窗口按 `Ctrl+C`。
 
-## 前端页面（R2）
+## 前端页面（R3A）
 
 - `/`：首页，完整的静态介绍和三处入口。
-- `/detect`：盲道检测页骨架。
-- `/practice`：先猜后看练习页；本轮是独立页面和静态样例（比嵌入检测页更简单，导航中不单列）。
+- `/detect`：检测页。支持上传 JPG/PNG（不超过 10MB）或拖拽到画布，按比例居中显示；可画多个盲道多边形、选点闭合、拖动顶点、撤销、删除选中和清除确认。检测按钮在 R3B 接入。
+- `/practice`：先猜后看练习页；当前是独立页面和静态样例（比嵌入检测页更简单，导航中不单列）。
 - `/learn`：原理教学页骨架，含 `#steps`、`#threshold`、`#polygon`、`#iou`、`#errors`、`#quiz` 六个锚点。
 - `/about`：网站说明页，含 YOLO11n、12 个类别表、隐私与免责声明。
 - `/styleguide`：组件展示页，只在开发模式出现，不放进导航；生产构建访问会显示 404。
 
 所有页面共用顶部导航（含后端状态小圆点，每 30 秒刷新一次）和固定页脚免责声明，不使用网络字体或 CDN 资源。
+
+上传图片只在当前页面内存中以浏览器对象 URL 使用：不写入磁盘、不存 localStorage，刷新页面后丢失。画布内部统一使用 EXIF 方向校正后的原图像素坐标，显示时按窗口大小换算。
+`frontend/src/lib/__fixtures__/exif-orientation-6.jpg` 是 EXIF Orientation=6 的测试图（物理尺寸 800×600，浏览器应显示为 600×800）。
 
 截图脚本使用系统 Edge（Playwright `channel: "msedge"`），不需要下载浏览器：
 
@@ -55,7 +60,7 @@ Set-Location D:\PathLab\frontend
 npm run screenshots
 ```
 
-脚本会自动启动前端和后端，生成 1366×768 与 1920×1080 的页面截图到 `docs/screenshots/R2/`。
+脚本会自动启动前端和后端。R3A 使用 `npx playwright test r3a.screenshot` 生成 1366×768 与 1920×1080 的检测页截图到 `docs/screenshots/R3A/`；`npx playwright test r3a.check` 会检查上传校验、绘制、自交拦截、Esc、撤销、删除选中和清除。不带文件名的 `npm run screenshots` 会连同前几轮的截图脚本一起运行。
 
 ## 安装依赖（在新电脑上）
 
@@ -121,7 +126,7 @@ npm run test
 npm run build
 ```
 
-R2 前端有少量状态映射测试；`test` 仍使用 Vitest 的 `--passWithNoTests`，后续轮次添加测试后继续使用同一命令。
+R3A 前端有 47 条单元测试：14 条共享占用用例、17 条几何/IoU 测试、7 条当前案例状态测试和 2 条既有状态映射测试。占用规则的前端实现在 `frontend/src/lib/occupancy.ts`，与 `backend/app/occupancy.py` 读取同一份 `shared/occupancy_cases.json`。
 
 ## 目录说明
 
@@ -131,7 +136,7 @@ R2 前端有少量状态映射测试；`test` 仍使用 Vitest 的 `--passWithNo
 - `backend/scripts/try_yolo.py`：批量试跑照片并生成 `docs/R1_YOLO试跑报告.md`。
 - `backend/tests/`：占用规则测试（读取 `shared/occupancy_cases.json`）和接口测试。
 - `shared/occupancy_cases.json`：前后端共用的占用判断用例，R3 前端实现也必须全部通过。
-- `frontend/src/`：React + TypeScript 前端，使用 Vite 和 Tailwind CSS。
+- `frontend/src/`：React + TypeScript 前端，使用 Vite 和 Tailwind CSS。R3A 新增 `lib/geometry.ts`、`lib/occupancy.ts`、`lib/image.ts`、`store/caseStore.ts` 和 `components/canvas/` 下的画布与盲道标注组件。
 - `frontend/public/samples/`：后续预设示例目录。
 - `data/`：照片与试跑输出，提交规则见 `data/README.md`。
 - `docs/`：需求文档与 UI 设计规范，开发时不修改原文。

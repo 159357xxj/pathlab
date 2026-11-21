@@ -1,0 +1,136 @@
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A
+// R3A 截图：空状态、上传后、画好两个盲道区域；1366×768 与 1920×1080 各一套。
+import { mkdir } from 'node:fs/promises'
+import path from 'node:path'
+
+import { expect, test, type Page } from '@playwright/test'
+
+const viewports = [
+  { width: 1366, height: 768, name: '1366x768' },
+  { width: 1920, height: 1080, name: '1920x1080' },
+]
+
+const SAMPLE_IMAGE = path.resolve(
+  process.cwd(),
+  '..',
+  'data',
+  'raw_photos',
+  '04_Blindengeleidestrook.jpg',
+)
+
+function stamp() {
+  const now = new Date()
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return {
+    file: `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`,
+    label: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`,
+  }
+}
+
+async function addLabel(page: Page, labelTime: string) {
+  await page.evaluate((labelText) => {
+    document.getElementById('pathlab-screenshot-label')?.remove()
+    const label = document.createElement('div')
+    label.id = 'pathlab-screenshot-label'
+    label.textContent = labelText
+    label.style.cssText = [
+      'position:fixed',
+      'right:16px',
+      'bottom:64px',
+      'z-index:2147483647',
+      'padding:6px 10px',
+      'border-radius:6px',
+      'background:rgba(31,35,40,0.62)',
+      'color:#fff',
+      'font:14px/1.4 "Microsoft YaHei",sans-serif',
+      'pointer-events:none',
+    ].join(';')
+    document.body.appendChild(label)
+  }, labelTime)
+}
+
+async function screenshot(page: Page, outputDir: string, name: string, viewportName: string) {
+  const closeToast = page.getByRole('button', { name: '关闭提示' })
+  if ((await closeToast.count()) > 0) {
+    await closeToast.first().click().catch(() => undefined)
+    await page.waitForTimeout(120)
+  }
+  const time = stamp()
+  await addLabel(page, `PathLab · R3A · ${time.label}`)
+  await page.screenshot({
+    path: path.join(outputDir, `${name}_${viewportName}_${time.file}.png`),
+    fullPage: false,
+  })
+}
+
+async function uploadSample(page: Page) {
+  await page.locator('input[type="file"]').setInputFiles(SAMPLE_IMAGE)
+  await expect(page.getByTestId('detect-stage')).toHaveAttribute('data-image-ready', 'true')
+  await expect(page.getByTestId('polygon-count')).toHaveText('0 个')
+}
+
+async function drawPolygon(
+  page: Page,
+  points: Array<{ x: number; y: number }>,
+): Promise<void> {
+  for (const point of points) {
+    await page.mouse.click(point.x, point.y)
+    await page.waitForTimeout(30)
+  }
+  await page.mouse.click(points[0].x, points[0].y)
+  await page.waitForTimeout(80)
+}
+
+test.describe('PathLab R3A 截图', () => {
+  test('1366/1920 三组状态截图', async ({ page }) => {
+    const outputDir = path.resolve(process.cwd(), '..', 'docs', 'screenshots', 'R3A')
+    await mkdir(outputDir, { recursive: true })
+
+    for (const viewport of viewports) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height })
+      await page.goto('/detect', { waitUntil: 'networkidle' })
+      await expect(page.getByRole('heading', { name: '盲道检测' })).toBeVisible()
+      await expect(page.getByRole('button', { name: '选择示例' }).first()).toBeDisabled()
+      await screenshot(page, outputDir, 'detect_empty', viewport.name)
+
+      await uploadSample(page)
+      await screenshot(page, outputDir, 'detect_uploaded', viewport.name)
+
+      const stage = page.getByTestId('detect-stage')
+      const box = await stage.boundingBox()
+      if (!box) {
+        throw new Error('找不到画布')
+      }
+      const point = (x: number, y: number) => ({
+        x: box.x + box.width * x,
+        y: box.y + box.height * y,
+      })
+
+      await page.getByRole('button', { name: '画盲道' }).click()
+      await expect(page.getByTestId('draw-hint')).toBeVisible()
+      await drawPolygon(page, [
+        point(0.44, 0.56),
+        point(0.53, 0.56),
+        point(0.55, 0.72),
+        point(0.56, 0.88),
+        point(0.42, 0.88),
+      ])
+      await expect(page.getByTestId('polygon-count')).toHaveText('1 个')
+
+      await page.getByRole('button', { name: '画盲道' }).click()
+      await expect(page.getByTestId('draw-hint')).toBeVisible()
+      await drawPolygon(page, [
+        point(0.47, 0.16),
+        point(0.57, 0.16),
+        point(0.59, 0.32),
+        point(0.56, 0.45),
+        point(0.45, 0.45),
+      ])
+      await expect(page.getByTestId('polygon-count')).toHaveText('2 个')
+
+      await page.mouse.click(box.x + 6, box.y + 6)
+      await page.waitForTimeout(120)
+      await screenshot(page, outputDir, 'detect_polygons', viewport.name)
+    }
+  })
+})
