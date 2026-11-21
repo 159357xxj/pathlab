@@ -1,4 +1,4 @@
-# AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R1；修改：R1-fix1 2026-11-21
+# AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R1；修改：R1-fix1 2026-11-21；修改：R1-fix2 2026-11-21
 """检测接口与健康检查的测试。"""
 
 from __future__ import annotations
@@ -44,6 +44,31 @@ def _png_bytes_with_total_size(total_bytes: int) -> bytes:
     chunk = struct.pack(">I", len(text_data)) + b"tEXt" + text_data
     chunk += struct.pack(">I", zlib.crc32(b"tEXt" + text_data) & 0xFFFFFFFF)
     return base[:-12] + chunk + base[-12:]
+
+
+def _png_bytes_with_text(text: bytes) -> bytes:
+    """在合法 PNG 的 IEND 前插入带自定义内容的 tEXt 块。"""
+    base = _png_bytes(320, 240)
+    text_data = b"note\x00" + text
+    chunk = struct.pack(">I", len(text_data)) + b"tEXt" + text_data
+    chunk += struct.pack(">I", zlib.crc32(b"tEXt" + text_data) & 0xFFFFFFFF)
+    return base[:-12] + chunk + base[-12:]
+
+
+def _multipart_payload(boundary: bytes, file_bytes: bytes, polygons: str = "[]") -> bytes:
+    """按标准 CRLF 构造 file + polygons 两个部分的 multipart 请求体。"""
+    return b"".join(
+        [
+            b"--" + boundary + b"\r\n",
+            b'Content-Disposition: form-data; name="file"; filename="audit.png"\r\n',
+            b"Content-Type: image/png\r\n\r\n",
+            file_bytes,
+            b"\r\n--" + boundary + b"\r\n",
+            b'Content-Disposition: form-data; name="polygons"\r\n\r\n',
+            polygons.encode("utf-8"),
+            b"\r\n--" + boundary + b"--\r\n",
+        ]
+    )
 
 
 def _jpeg_with_orientation_6(width: int = 80, height: int = 40) -> bytes:
@@ -316,6 +341,28 @@ def test_exactly_ten_megabyte_png_is_accepted(client: TestClient) -> None:
     else:
         assert response.status_code == 503
         assert response.json()["error"]["code"] == "model_unavailable"
+
+
+def test_boundary_string_inside_png_metadata_is_not_split(client: TestClient) -> None:
+    boundary = b"PATHLAB_AUDIT_BOUNDARY_20261121"
+    metadata = (
+        b"normal text contains --PATHLAB_AUDIT_BOUNDARY_20261121 inside PNG metadata, "
+        b"not at a line boundary"
+    )
+    png_bytes = _png_bytes_with_text(metadata)
+    with Image.open(io.BytesIO(png_bytes)) as image:
+        image.load()
+        assert image.size == (320, 240)
+
+    response = client.post(
+        "/api/detect",
+        content=_multipart_payload(boundary, png_bytes),
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary.decode()}"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["image"] == {"width": 320, "height": 240}
+    assert all(item["status"] == "undetermined" for item in body["detections"])
 
 
 def test_ten_megabyte_plus_one_is_rejected(client: TestClient) -> None:

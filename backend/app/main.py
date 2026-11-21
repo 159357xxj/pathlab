@@ -1,4 +1,4 @@
-# 补充注释：DeepSeek Harness，2026-11-21，R0补记；修改：R1 2026-11-21；修改：R1-fix1 2026-11-21
+# 补充注释：DeepSeek Harness，2026-11-21，R0补记；修改：R1 2026-11-21；修改：R1-fix1 2026-11-21；修改：R1-fix2 2026-11-21
 """PathLab 后端入口：健康检查、离线接口文档与盲道障碍检测接口。"""
 
 from __future__ import annotations
@@ -17,6 +17,9 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
+from python_multipart import MultipartParser
+from python_multipart.exceptions import FormParserError
+from python_multipart.multipart import parse_options_header
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -116,51 +119,97 @@ def _multipart_boundary(content_type: str) -> bytes:
     return boundary.encode("latin-1")
 
 
-def _parse_part_headers(header_block: bytes) -> Message:
-    headers = Message()
-    for line in header_block.split(b"\r\n"):
-        if not line:
-            continue
-        if b":" not in line:
-            raise MultipartError("multipart 请求头格式不正确")
-        name, value = line.split(b":", 1)
-        headers[name.decode("latin-1").strip()] = value.decode("latin-1").strip()
-    return headers
+class _InMemoryMultipartCollector:
+    """用 python_multipart 解析 multipart，只把数据收集到内存，不创建临时文件。"""
+
+    def __init__(self, boundary: bytes) -> None:
+        self.boundary = boundary
+        self.file_data: bytes | None = None
+        self.polygons_text: str | None = None
+        self._part_name = ""
+        self._part_data = bytearray()
+        self._header_field = bytearray()
+        self._header_value = bytearray()
+        self._content_disposition = b""
+
+    def callbacks(self) -> dict[str, object]:
+        return {
+            "on_part_begin": self._on_part_begin,
+            "on_part_data": self._on_part_data,
+            "on_part_end": self._on_part_end,
+            "on_header_begin": self._on_header_begin,
+            "on_header_field": self._on_header_field,
+            "on_header_value": self._on_header_value,
+            "on_header_end": self._on_header_end,
+            "on_headers_finished": self._on_headers_finished,
+            "on_end": self._on_end,
+        }
+
+    def feed(self, body: bytes) -> None:
+        parser = MultipartParser(self.boundary, self.callbacks(), max_size=MAX_MULTIPART_BYTES)
+        try:
+            parser.write(body)
+            parser.finalize()
+        except MultipartError:
+            raise
+        except (FormParserError, ValueError) as exc:
+            raise MultipartError("multipart 请求格式不正确") from exc
+
+    def _on_part_begin(self) -> None:
+        self._part_name = ""
+        self._part_data = bytearray()
+        self._header_field = bytearray()
+        self._header_value = bytearray()
+        self._content_disposition = b""
+
+    def _on_part_data(self, data: bytes, start: int, end: int) -> None:
+        self._part_data.extend(data[start:end])
+
+    def _on_part_end(self) -> None:
+        if self._part_name == "file" and self.file_data is None:
+            self.file_data = bytes(self._part_data)
+        elif self._part_name == "polygons":
+            try:
+                self.polygons_text = self._part_data.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise MultipartError("polygons 必须是 UTF-8 文本") from exc
+        self._part_data = bytearray()
+
+    def _on_header_begin(self) -> None:
+        self._header_field = bytearray()
+        self._header_value = bytearray()
+
+    def _on_header_field(self, data: bytes, start: int, end: int) -> None:
+        self._header_field.extend(data[start:end])
+
+    def _on_header_value(self, data: bytes, start: int, end: int) -> None:
+        self._header_value.extend(data[start:end])
+
+    def _on_header_end(self) -> None:
+        if bytes(self._header_field).lower() == b"content-disposition":
+            self._content_disposition = bytes(self._header_value)
+        self._header_field = bytearray()
+        self._header_value = bytearray()
+
+    def _on_headers_finished(self) -> None:
+        try:
+            _disposition, options = parse_options_header(self._content_disposition)
+        except (FormParserError, ValueError) as exc:
+            raise MultipartError("multipart 请求头格式不正确") from exc
+        raw_name = options.get(b"name")
+        self._part_name = raw_name.decode("latin-1") if raw_name else ""
+
+    def _on_end(self) -> None:
+        return None
 
 
 def _parse_multipart(content_type: str, body: bytes) -> tuple[bytes | None, str]:
-    """内存解析 multipart 表单，返回 file 字节和 polygons 文本。"""
+    """用标准 multipart 解析器还原字段，支持任意二进制内容。"""
     boundary = _multipart_boundary(content_type)
-    delimiter = b"--" + boundary
-    if delimiter not in body:
-        raise MultipartError("multipart 请求缺少 boundary 分隔符")
-
-    file_data: bytes | None = None
-    polygons_text = "[]"
-    for raw_part in body.split(delimiter)[1:]:
-        if raw_part.startswith(b"--"):
-            break
-        part = raw_part
-        if part.startswith(b"\r\n"):
-            part = part[2:]
-        if part.endswith(b"\r\n"):
-            part = part[:-2]
-        if not part:
-            continue
-        if b"\r\n\r\n" not in part:
-            raise MultipartError("multipart 请求格式不正确")
-        header_block, payload = part.split(b"\r\n\r\n", 1)
-        headers = _parse_part_headers(header_block)
-        name = headers.get_param("name", header="content-disposition")
-        if name == "file" and file_data is None:
-            file_data = payload
-        elif name == "polygons":
-            try:
-                polygons_text = payload.decode("utf-8")
-            except UnicodeDecodeError as exc:
-                raise MultipartError("polygons 必须是 UTF-8 文本") from exc
-
-    return file_data, polygons_text
+    collector = _InMemoryMultipartCollector(boundary)
+    collector.feed(body)
+    polygons_text = collector.polygons_text if collector.polygons_text is not None else "[]"
+    return collector.file_data, polygons_text
 
 
 def _parse_polygons(raw: str, width: int, height: int) -> list[list[list[float]]]:

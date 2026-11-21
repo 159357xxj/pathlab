@@ -1,0 +1,134 @@
+﻿===== R1-fix2 自检时间：2026-11-21 14:26:33 =====
+
+===== 命令 1：backend\.venv\Scripts\python.exe -m pytest backend（目录 D:\PathLab）=====
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collected 43 items
+
+backend\tests\test_api.py .......................                        [ 53%]
+backend\tests\test_health.py .                                           [ 55%]
+backend\tests\test_occupancy.py ...................                      [100%]
+
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 43 passed, 1 warning in 6.81s ========================
+
+[exit code: 0]
+
+===== 命令：npm run typecheck（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+
+
+[exit code: 0]
+
+===== 命令：npm run lint（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+[exit code: 0]
+
+===== 命令：npm run test（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+No test files found, exiting with code 0
+
+node.exe : include: **/*.{test,spec}.?(c|m)[jt]s?(x)
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (include: **/*.{...?(c|m)[jt]s?(x):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+exclude:  **/node_modules/**, **/.git/**
+
+
+[exit code: 0]
+
+===== 命令：npm run build（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 16 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:  0.45 kB
+dist/assets/index-B5iuvhPX.css    5.63 kB │ gzip:  1.97 kB
+dist/assets/index-COObtOIa.js   219.97 kB │ gzip: 68.96 kB
+
+✓ built in 170ms
+
+[exit code: 0]
+
+===== 命令 2：启动后端并运行 R1-08 真实 HTTP 复现 =====
+启动命令：backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --port 8000（工作目录 D:\PathLab）
+GET /api/health -> HTTP 200：{"status":"ok","model_loaded":true,"model":"yolo11n"}
+
+--- 复现与回归输出 ---
+pillow_load (320, 240) png_bytes 898
+boundary_in_metadata True
+R1-08_metadata_boundary 200
+image {'width': 320, 'height': 240} detections 0
+normal_png 200
+normal_jpeg_2.3MB 200
+2MB_png 200
+10MB_png 200
+10MB_plus_1 413
+
+[exit code: 0]
+
+已关闭后端；8000 端口监听：False
+
+===== 命令 3：backend\.venv\Scripts\python.exe backend\scripts\try_yolo.py data\raw_photos =====
+01_Bande podotactile cloutée, rue Saint Florent (ORANGE,FR84) (.jpg: 1 个目标（≥0.25 的 0 个），77 ms
+02_Gvidsistemo por blinduloj.jpg: 0 个目标（≥0.25 的 0 个），71 ms
+03_Tactile paving on railway station in Zagreb.jpg: 7 个目标（≥0.25 的 0 个），81 ms
+04_Blindengeleidestrook.jpg: 1 个目标（≥0.25 的 0 个），64 ms
+05_Bridgwater station platform warning tiles.jpg: 4 个目标（≥0.25 的 3 个），45 ms
+06_Truncated domes.jpg: 0 个目标（≥0.25 的 0 个），46 ms
+07_HK HMT 何文田站 Ho Man Tin Station 港鐵 MTR January 2021 SS2 21.jpg: 12 个目标（≥0.25 的 4 个），46 ms
+08_HK 港鐵 MTR 南港島線 South Island Line 利東邨站 Lei Tung Station Janua.jpg: 12 个目标（≥0.25 的 6 个），47 ms
+09_Northbound platform of CPL Xi'erqi Station (20190912125902).jpg: 23 个目标（≥0.25 的 7 个），47 ms
+10_Southbound platform of L5 Datunlu East Station (202102041602.jpg: 17 个目标（≥0.25 的 4 个），37 ms
+11_Tactile Paving Closeup.jpg: 0 个目标（≥0.25 的 0 个），53 ms
+12_Tactile Paving colours and Materials.jpg: 0 个目标（≥0.25 的 0 个），50 ms
+13_EW27 Boon Lay MRT Concourse 20210120 170957.jpg: 20 个目标（≥0.25 的 4 个），100 ms
+14_Entrée Gare RER Vincennes Avenue Aubert - Vincennes (FR94) -.jpg: 9 个目标（≥0.25 的 2 个），43 ms
+15_CFC1ABA3-F9AC-4BDB-A638.jpg: 10 个目标（≥0.25 的 0 个），81 ms
+共 15 张照片、116 个目标，平均 59 ms
+报告：D:\PathLab\docs\R1_YOLO试跑报告.md
+输出图片：D:\PathLab\data\r1_out
+
+[exit code: 0]
+
+===== 命令 4：Git 状态与禁止提交路径检查 =====
+
+--- git status --short ---
+ M backend/app/main.py
+ M backend/tests/test_api.py
+ M "docs/R1_YOLO\350\257\225\350\267\221\346\212\245\345\221\212.md"
+?? "docs/\345\274\200\345\217\221\350\277\207\347\250\213/R1-fix2/"
+
+--- git check-ignore -v ---
+.gitignore:10:backend/models/*	backend/models/yolo11n.pt
+.gitignore:14:data/r1_out/*	data/r1_out/05_Bridgwater station platform warning tiles_detected.jpg
+
+--- git ls-files 中的 .pt / data/r1_out 图片（应为空）---
+（空）
