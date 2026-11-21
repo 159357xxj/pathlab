@@ -1,3 +1,4 @@
+// 补充注释：DeepSeek Harness，2026-11-21，R0补记
 import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'

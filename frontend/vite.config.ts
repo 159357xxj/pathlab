@@ -1,3 +1,4 @@
+// 补充注释：DeepSeek Harness，2026-11-21，R0补记
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'

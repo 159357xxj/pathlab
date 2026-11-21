@@ -1,3 +1,4 @@
+// 补充注释：DeepSeek Harness，2026-11-21，R0补记
 function App() {
   return (
     <div className="flex min-h-svh flex-col bg-page text-primary">

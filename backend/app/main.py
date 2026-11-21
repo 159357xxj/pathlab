@@ -1,3 +1,4 @@
+# 补充注释：DeepSeek Harness，2026-11-21，R0补记
 """PathLab R0: health check only."""
 
 from fastapi import FastAPI
