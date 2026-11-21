@@ -1,3 +1,4 @@
+# 修改：R2 2026-11-21
 # Logs
 logs
 *.log
@@ -11,6 +12,8 @@ node_modules
 dist
 dist-ssr
 output/playwright/
+test-results/
+playwright-report/
 *.local
 
 # Editor directories and files

@@ -2,7 +2,7 @@
 
 PathLab 是面向计算机视觉初学者的盲道障碍识别与 YOLO 交互教学网站。
 以校园照片为场景，逐步讲解目标检测、区域判断和模型局限。
-当前完成 R1：后端检测接口、占用判断规则与 YOLO 试跑。前端仍为 R0 骨架，教学界面从 R2/R3 开始。
+当前完成 R2：前端设计系统、全部页面框架、首页与网站说明页。检测、练习和教学页已有布局骨架，功能在后续轮次接入。
 
 检测结果仅用于教学与辅助分析，不代表盲道安全可通行。
 
@@ -33,9 +33,29 @@ Set-Location D:\PathLab\frontend
 npm run dev
 ```
 
-访问 <http://localhost:5173>，应看到“PathLab 项目骨架已就绪”及底部免责声明。
+访问 <http://localhost:5173>，应看到 PathLab 首页及底部免责声明。
 前端开发服务器将 `/api` 请求代理到 `http://127.0.0.1:8000`。
 关闭服务时，在相应窗口按 `Ctrl+C`。
+
+## 前端页面（R2）
+
+- `/`：首页，完整的静态介绍和三处入口。
+- `/detect`：盲道检测页骨架。
+- `/practice`：先猜后看练习页；本轮是独立页面和静态样例（比嵌入检测页更简单，导航中不单列）。
+- `/learn`：原理教学页骨架，含 `#steps`、`#threshold`、`#polygon`、`#iou`、`#errors`、`#quiz` 六个锚点。
+- `/about`：网站说明页，含 YOLO11n、12 个类别表、隐私与免责声明。
+- `/styleguide`：组件展示页，只在开发模式出现，不放进导航；生产构建访问会显示 404。
+
+所有页面共用顶部导航（含后端状态小圆点，每 30 秒刷新一次）和固定页脚免责声明，不使用网络字体或 CDN 资源。
+
+截图脚本使用系统 Edge（Playwright `channel: "msedge"`），不需要下载浏览器：
+
+```powershell
+Set-Location D:\PathLab\frontend
+npm run screenshots
+```
+
+脚本会自动启动前端和后端，生成 1366×768 与 1920×1080 的页面截图到 `docs/screenshots/R2/`。
 
 ## 安装依赖（在新电脑上）
 
@@ -101,7 +121,7 @@ npm run test
 npm run build
 ```
 
-R0 尚无前端业务测试，`test` 使用 Vitest 的 `--passWithNoTests`；后续轮次添加测试后继续使用同一命令。
+R2 前端有少量状态映射测试；`test` 仍使用 Vitest 的 `--passWithNoTests`，后续轮次添加测试后继续使用同一命令。
 
 ## 目录说明
 

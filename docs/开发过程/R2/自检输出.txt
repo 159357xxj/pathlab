@@ -1,0 +1,124 @@
+﻿===== R2 自检时间：2026-11-21 14:53:38 =====
+
+===== 命令：npm run typecheck（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+
+
+[exit code: 0]
+
+===== 命令：npm run lint（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+[exit code: 0]
+
+===== 命令：npm run test（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/status.test.ts (2 tests) 4ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  14:53:49
+   Duration  251ms (transform 42%, import 31%, worker 18%, tests 8%)
+
+
+[exit code: 0]
+
+===== 命令：npm run build（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2226 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:  0.45 kB
+dist/assets/index-BRW9dpXO.css   24.07 kB │ gzip:  5.46 kB
+dist/assets/index-CrkR4un1.js   300.42 kB │ gzip: 94.72 kB
+
+✓ built in 1.10s
+
+[exit code: 0]
+
+===== 命令：npm run screenshots（Playwright + 系统 Edge，1366×768 / 1920×1080）=====
+
+> pathlab-frontend@0.0.0 screenshots
+> playwright test --config=playwright.config.ts
+
+node.exe : [WebServer] (node:26056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] INFO:     Started server process [45356]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+
+Running 15 tests using 1 worker
+
+(node:30956) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 screenshots\r2.check.screenshot.ts:5:3 › PathLab R2 自查 › 浏览器标题随页面变化 (1.3s)
+  ok  2 screenshots\r2.check.screenshot.ts:12:3 › PathLab R2 自查 › 首页 Tab 顺序能走到导航和三个入口，焦点框可见 (575ms)
+  ok  3 screenshots\r2.check.screenshot.ts:41:3 › PathLab R2 自查 › 后端不可用时显示离线，恢复后显示在线 (1.4s)
+saved D:\PathLab\docs\screenshots\R2\home_1366x768_20261121-1454.png
+  ok  4 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › home 1366x768 (1.5s)
+saved D:\PathLab\docs\screenshots\R2\detect_1366x768_20261121-1454.png
+  ok  5 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › detect 1366x768 (1.5s)
+saved D:\PathLab\docs\screenshots\R2\learn_1366x768_20261121-1454.png
+  ok  6 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › learn 1366x768 (1.5s)
+saved D:\PathLab\docs\screenshots\R2\practice_1366x768_20261121-1454.png
+  ok  7 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › practice 1366x768 (1.5s)
+saved D:\PathLab\docs\screenshots\R2\about_1366x768_20261121-1454.png
+  ok  8 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › about 1366x768 (1.6s)
+saved D:\PathLab\docs\screenshots\R2\styleguide_1366x768_20261121-1454.png
+  ok  9 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › styleguide 1366x768 (1.6s)
+saved D:\PathLab\docs\screenshots\R2\home_1920x1080_20261121-1454.png
+  ok 10 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › home 1920x1080 (1.6s)
+saved D:\PathLab\docs\screenshots\R2\detect_1920x1080_20261121-1454.png
+  ok 11 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › detect 1920x1080 (1.5s)
+saved D:\PathLab\docs\screenshots\R2\learn_1920x1080_20261121-1454.png
+  ok 12 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › learn 1920x1080 (1.6s)
+saved D:\PathLab\docs\screenshots\R2\practice_1920x1080_20261121-1454.png
+  ok 13 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › practice 1920x1080 (1.5s)
+saved D:\PathLab\docs\screenshots\R2\about_1920x1080_20261121-1454.png
+  ok 14 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › about 1920x1080 (1.6s)
+saved D:\PathLab\docs\screenshots\R2\styleguide_1920x1080_20261121-1454.png
+  ok 15 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › styleguide 1920x1080 (1.6s)
+
+  15 passed (33.9s)
+
+[exit code: 0]
+
+===== 命令：在 frontend\dist 中搜索 https:// =====
+文件：index-BRW9dpXO.css，命中 1 处
+  /*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+文件：index-CrkR4un1.js，命中 3 处
+  p=o((e=>{var t=u();function n(e){var t=`https://react.dev/errors/`+e;if(1<arguments.length){t+=`?args[]=`+encodeURIComponent(arguments[1]);for(var n=2;n<argumen
+  must be used within a data router.  See https://reactrouter.com/en/main/routers/picking-a-router.`}function Vt(e){let t=_.useContext(nt);return S(t,Bt(e)),t}fun
+
+截图后监听端口：False（Playwright 应已关闭自己启动的服务）
+
+===== 补充：tsconfig 的 include 扩展到 playwright.config.ts 与 screenshots/ 后重跑 npm run typecheck =====
+
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+
+
+[exit code: 0]

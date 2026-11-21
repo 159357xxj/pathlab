@@ -1,14 +1,30 @@
-// 补充注释：DeepSeek Harness，2026-11-21，R0补记
+// 修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+import { BrowserRouter, Route, Routes } from 'react-router'
+
+import { AppLayout } from './components/layout/AppLayout'
+import { AboutPage } from './pages/AboutPage'
+import { DetectPage } from './pages/DetectPage'
+import { HomePage } from './pages/HomePage'
+import { LearnPage } from './pages/LearnPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { PracticePage } from './pages/PracticePage'
+import { StyleGuidePage } from './pages/StyleGuidePage'
+
 function App() {
   return (
-    <div className="flex min-h-svh flex-col bg-page text-primary">
-      <main className="flex flex-1 items-center justify-center p-8 pb-24">
-        <p>PathLab 项目骨架已就绪</p>
-      </main>
-      <footer className="fixed inset-x-0 bottom-0 border-t border-line bg-panel px-4 py-4 text-center text-sm text-secondary">
-        检测结果仅用于教学与辅助分析，不代表盲道安全可通行。
-      </footer>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path="detect" element={<DetectPage />} />
+          <Route path="practice" element={<PracticePage />} />
+          <Route path="learn" element={<LearnPage />} />
+          <Route path="about" element={<AboutPage />} />
+          {import.meta.env.DEV && <Route path="styleguide" element={<StyleGuidePage />} />}
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
 
