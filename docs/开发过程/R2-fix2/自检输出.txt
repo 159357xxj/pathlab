@@ -1,0 +1,182 @@
+﻿===== R2-fix2 自检时间：2026-11-21 15:58:05 =====
+
+===== 命令 1：backend\.venv\Scripts\python.exe -m pytest backend（目录 D:\PathLab）=====
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collected 43 items
+
+backend\tests\test_api.py .......................                        [ 53%]
+backend\tests\test_health.py .                                           [ 55%]
+backend\tests\test_occupancy.py ...................                      [100%]
+
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 43 passed, 1 warning in 6.94s ========================
+
+[exit code: 0]
+
+===== 命令：npm run typecheck（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+
+
+[exit code: 0]
+
+===== 命令：npm run lint（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+[exit code: 0]
+
+===== 命令：npm run test（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/status.test.ts (2 tests) 3ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  15:58:22
+   Duration  214ms (import 41%, transform 28%, worker 22%, tests 9%, environment 1%)
+
+
+[exit code: 0]
+
+===== 命令：npm run build（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2228 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:  0.45 kB
+dist/assets/index-CQ5q0z6G.css   23.39 kB │ gzip:  5.43 kB
+dist/assets/index-B-8huaZ1.js   301.31 kB │ gzip: 95.07 kB
+
+✓ built in 686ms
+
+[exit code: 0]
+
+===== 命令 2：npx playwright test screenshots/r2.check.screenshot.ts（浏览器、离线状态、hash、侧栏、焦点、对比度检查）=====
+node.exe : [WebServer] (node:47276) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] INFO:     Started server process [20140]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+
+Running 8 tests using 1 worker
+
+(node:31068) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 screenshots\r2.check.screenshot.ts:34:3 › PathLab R2 自查 › 浏览器标题随页面变化 (780ms)
+  ok 2 screenshots\r2.check.screenshot.ts:41:3 › PathLab R2 自查 › 首页 Tab 顺序能走到导航和三个入口，焦点框可见 (546ms)
+  ok 3 screenshots\r2.check.screenshot.ts:70:3 › PathLab R2 自查 › 主/次/文字按钮的焦点同时有黄色外框、深色内边和普通阴影 (496ms)
+  ok 4 screenshots\r2.check.screenshot.ts:103:3 › PathLab R2 自查 › 后端不可用时显示离线，恢复后显示在线 (1.2s)
+  ok 5 screenshots\r2.check.screenshot.ts:113:3 › PathLab R2 自查 › 跨页 hash 能滚到 IoU 小节，普通切页回到顶部 (2.3s)
+  ok 6 screenshots\r2.check.screenshot.ts:146:3 › PathLab R2 自查 › 1366 检测页侧栏内部滚动，页面和画布不跟着滚 (710ms)
+  ok 7 screenshots\r2.check.screenshot.ts:180:3 › PathLab R2 自查 › 滑块说明使用完整两句，置信度参数一致 (592ms)
+  ok 8 screenshots\r2.check.screenshot.ts:194:3 › PathLab R2 自查 › 首页主标题 40px，状态与对错徽章对比度达到 4.5 (607ms)
+
+  8 passed (17.7s)
+
+[exit code: 0]
+
+===== 命令 3：在 frontend\dist 中搜索 https:// =====
+文件：index-B-8huaZ1.js，命中 3 处
+  p=o((e=>{var t=u();function n(e){var t=`https://react.dev/errors/`+e;if(1<arguments.length){t+=`?args[]=`+encodeURIComponent(arguments[1]);for(var n=2;n<argumen
+  must be used within a data router.  See https://reactrouter.com/en/main/routers/picking-a-router.`}function Vt(e){let t=_.useContext(nt);return S(t,Bt(e)),t}fun
+文件：index-CQ5q0z6G.css，命中 1 处
+  /*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+
+===== 命令 4：R2-fix1 备份核对的 Git/GitHub 实际输出 =====
+
+--- git show -s --format="commit %H%nAuthorDate: %ad%nSubject: %s" --date=iso f2ed257 ---
+commit f2ed25748b8f6570d73be068c018353bd046645d
+AuthorDate: 2026-11-21 15:32:35 +0800
+Subject: R2 fix1: 修复审核问题
+
+--- git show --stat --oneline f2ed257 ---
+f2ed257 R2 fix1: 修复审核问题
+ ...275\277\347\224\250\350\256\260\345\275\225.md" |   1 +
+ .../R2-fix1/detect_1366x768_20261121-1530.png      | Bin 0 -> 72809 bytes
+ .../R2-fix1/detect_1920x1080_20261121-1530.png     | Bin 0 -> 92316 bytes
+ .../R2-fix1/home_1366x768_20261121-1530.png        | Bin 0 -> 88616 bytes
+ .../R2-fix1/home_1920x1080_20261121-1530.png       | Bin 0 -> 118777 bytes
+ .../R2-fix1/learn_iou_1366x768_20261121-1530.png   | Bin 0 -> 71340 bytes
+ .../R2-fix1/learn_iou_1920x1080_20261121-1530.png  | Bin 0 -> 84280 bytes
+ .../R2-fix1/practice_1366x768_20261121-1530.png    | Bin 0 -> 55404 bytes
+ .../R2-fix1/practice_1920x1080_20261121-1530.png   | Bin 0 -> 74514 bytes
+ .../R2-fix1/styleguide_1366x768_20261121-1530.png  | Bin 0 -> 56904 bytes
+ .../R2-fix1/styleguide_1920x1080_20261121-1530.png | Bin 0 -> 79083 bytes
+ .../styleguide_focus_1366x768_20261121-1530.png    | Bin 0 -> 63135 bytes
+ ...44\207\344\273\275\344\277\241\346\201\257.txt" |  18 ++
+ .../\346\217\220\347\244\272\350\257\215.md"       |  25 +++
+ .../R2-fix1/\346\261\207\346\212\245.md"           |  77 +++++++++
+ ...07\252\346\243\200\350\276\223\345\207\272.txt" | 181 +++++++++++++++++++++
+ frontend/screenshots/r2-fix1.screenshot.ts         | 120 ++++++++++++++
+ frontend/screenshots/r2.check.screenshot.ts        | 172 +++++++++++++++++++-
+ frontend/src/components/home/HeroIllustration.tsx  |  11 +-
+ frontend/src/components/layout/AppLayout.tsx       |  22 ++-
+ frontend/src/components/layout/Logo.tsx            |   6 +-
+ frontend/src/components/ui/Badge.tsx               |  23 ++-
+ frontend/src/components/ui/DemoTag.tsx             |   4 +-
+ frontend/src/components/ui/EmptyState.tsx          |   6 +-
+ frontend/src/components/ui/ProgressBar.tsx         |   4 +-
+ frontend/src/components/ui/SegmentedControl.tsx    |   4 +-
+ frontend/src/components/ui/Stepper.tsx             |   4 +-
+ frontend/src/components/ui/Switch.tsx              |   8 +-
+ frontend/src/components/ui/Toast.tsx               |  10 +-
+ frontend/src/config/detection.ts                   |   3 +
+ frontend/src/content/practiceSample.json           |  28 ++++
+ frontend/src/index.css                             |  28 +++-
+ frontend/src/pages/AboutPage.tsx                   |  16 +-
+ frontend/src/pages/DetectPage.tsx                  |  24 +--
+ frontend/src/pages/HomePage.tsx                    |  16 +-
+ frontend/src/pages/LearnPage.tsx                   |   6 +-
+ frontend/src/pages/NotFoundPage.tsx                |   4 +-
+ frontend/src/pages/PracticePage.tsx                |  58 ++++---
+ frontend/src/pages/StyleGuidePage.tsx              |   9 +-
+ frontend/tsconfig.json                             |   1 +
+ 40 files changed, 775 insertions(+), 114 deletions(-)
+
+--- git log --oneline -n 4 ---
+77b80d1 Audit R2 re1: 有条件通过
+f2ed257 R2 fix1: 修复审核问题
+40d0a76 Audit R2: 不通过
+6c2d7f4 R2: 前端设计系统与页面框架
+
+--- git ls-remote origin refs/heads/main refs/tags/r2-done ---
+77b80d1e778e1c5263198613fe359f5d4bd89957	refs/heads/main
+6c2d7f47920635897bc853e4b17eb5a1707fcb68	refs/tags/r2-done
+
+--- git rev-parse r2-done ---
+6c2d7f47920635897bc853e4b17eb5a1707fcb68
+
+--- gh repo view --json visibility,url ---
+{"url":"https://github.com/159357xxj/pathlab","visibility":"PRIVATE"}
+
+--- git status --short（应只有本轮新增的 R2-fix2 材料）---
+?? "docs/\345\274\200\345\217\221\350\277\207\347\250\213/R2-fix2/"
