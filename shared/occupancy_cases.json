@@ -1,0 +1,120 @@
+[
+  {
+    "name": "无多边形",
+    "box": [10, 10, 50, 50],
+    "polygons": [],
+    "class_name": "bicycle",
+    "expected_status": "undetermined",
+    "expected_overlap_ratio": 0.0
+  },
+  {
+    "name": "接地点在多边形内",
+    "box": [30, 20, 70, 60],
+    "polygons": [[[0, 0], [100, 0], [100, 100], [0, 100]]],
+    "class_name": "bicycle",
+    "expected_status": "suspected",
+    "expected_overlap_ratio": 1.0
+  },
+  {
+    "name": "接地点恰好在边上",
+    "box": [80, 20, 120, 50],
+    "polygons": [[[0, 0], [100, 0], [100, 100], [0, 100]]],
+    "class_name": "motorcycle",
+    "expected_status": "suspected",
+    "expected_overlap_ratio": 0.5
+  },
+  {
+    "name": "接地点在外但重叠超过20%",
+    "box": [25, 50, 65, 80],
+    "polygons": [[[0, 0], [40, 0], [40, 100], [0, 100]]],
+    "class_name": "car",
+    "expected_status": "review",
+    "expected_overlap_ratio": 0.375
+  },
+  {
+    "name": "重叠恰好20%",
+    "box": [10, 10, 60, 60],
+    "polygons": [[[0, 0], [20, 0], [20, 100], [0, 100]]],
+    "class_name": "bicycle",
+    "expected_status": "review",
+    "expected_overlap_ratio": 0.2
+  },
+  {
+    "name": "重叠19.9%",
+    "box": [0, 50, 100, 150],
+    "polygons": [[[0, 0], [19.9, 0], [19.9, 200], [0, 200]]],
+    "class_name": "bicycle",
+    "expected_status": "clear",
+    "expected_overlap_ratio": 0.199
+  },
+  {
+    "name": "完全不重叠",
+    "box": [100, 100, 150, 150],
+    "polygons": [[[0, 0], [50, 0], [50, 50], [0, 50]]],
+    "class_name": "dog",
+    "expected_status": "clear",
+    "expected_overlap_ratio": 0.0
+  },
+  {
+    "name": "多个多边形",
+    "box": [20, 10, 80, 30],
+    "polygons": [
+      [[0, 0], [40, 0], [40, 40], [0, 40]],
+      [[60, 0], [100, 0], [100, 40], [60, 40]]
+    ],
+    "class_name": "bench",
+    "expected_status": "review",
+    "expected_overlap_ratio": 0.666667
+  },
+  {
+    "name": "框比多边形大",
+    "box": [0, 0, 100, 100],
+    "polygons": [[[40, 40], [60, 40], [60, 60], [40, 60]]],
+    "class_name": "potted plant",
+    "expected_status": "clear",
+    "expected_overlap_ratio": 0.04
+  },
+  {
+    "name": "凹多边形L形",
+    "box": [10, 10, 70, 50],
+    "polygons": [[[0, 0], [60, 0], [60, 20], [20, 20], [20, 60], [0, 60]]],
+    "class_name": "car",
+    "expected_status": "review",
+    "expected_overlap_ratio": 0.333333
+  },
+  {
+    "name": "接地点在凹口内",
+    "box": [30, 30, 50, 50],
+    "polygons": [[[0, 0], [60, 0], [60, 20], [20, 20], [20, 60], [0, 60]]],
+    "class_name": "chair",
+    "expected_status": "clear",
+    "expected_overlap_ratio": 0.0
+  },
+  {
+    "name": "行人原因追加说明",
+    "box": [20, 20, 60, 60],
+    "polygons": [[[0, 0], [100, 0], [100, 100], [0, 100]]],
+    "class_name": "person",
+    "expected_status": "suspected",
+    "expected_overlap_ratio": 1.0
+  },
+  {
+    "name": "框贴着图片边缘",
+    "box": [0, 0, 200, 100],
+    "polygons": [[[0, 0], [200, 0], [200, 50], [0, 50]]],
+    "class_name": "truck",
+    "expected_status": "review",
+    "expected_overlap_ratio": 0.5
+  },
+  {
+    "name": "接地点在第二个多边形内",
+    "box": [60, 50, 100, 90],
+    "polygons": [
+      [[0, 0], [40, 0], [40, 40], [0, 40]],
+      [[60, 60], [100, 60], [100, 100], [60, 100]]
+    ],
+    "class_name": "bicycle",
+    "expected_status": "suspected",
+    "expected_overlap_ratio": 0.75
+  }
+]

@@ -2,7 +2,7 @@
 
 PathLab 是面向计算机视觉初学者的盲道障碍识别与 YOLO 交互教学网站。
 以校园照片为场景，逐步讲解目标检测、区域判断和模型局限。
-当前完成 R0：前后端项目骨架与开发环境，尚未实现检测或教学业务。
+当前完成 R1：后端检测接口、占用判断规则与 YOLO 试跑。前端仍为 R0 骨架，教学界面从 R2/R3 开始。
 
 检测结果仅用于教学与辅助分析，不代表盲道安全可通行。
 
@@ -22,7 +22,9 @@ Set-Location D:\PathLab
 backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --port 8000
 ```
 
-访问 <http://127.0.0.1:8000/api/health>，应返回 `{"status":"ok"}`。
+访问 <http://127.0.0.1:8000/api/health>，应返回 `{"status":"ok","model_loaded":true,"model":"yolo11n"}`。
+首次启动若 `backend/models/yolo11n.pt` 不存在，后端会尝试自动下载；下载失败时健康检查返回 `model_loaded: false`，检测接口返回 503。
+接口文档：<http://127.0.0.1:8000/docs>。
 
 窗口二：启动前端。
 
@@ -49,6 +51,26 @@ Set-Location D:\PathLab\frontend
 npm ci --registry=https://registry.npmmirror.com
 ```
 
+## 检测接口（R1）
+
+`POST /api/detect` 使用 `multipart/form-data`：
+
+- `file`：JPEG 或 PNG 图片，最大 10MB。
+- `polygons`：盲道多边形的 JSON 字符串，例如 `[[[100,200],[500,200],[500,800],[100,800]]]`，没有标注时传 `[]`。坐标是 EXIF 方向校正后的原图像素坐标。
+
+返回图片尺寸、模型名、推理参数、耗时，以及按置信度排序的检测结果；每个目标带 `status`（`suspected` / `review` / `clear` / `undetermined`）、中文原因、接地点和重叠比例。
+
+最方便的试法：启动后端后打开 <http://127.0.0.1:8000/docs>，展开 `POST /api/detect`，点 Try it out 上传图片，`polygons` 填 `[]`，再点 Execute。
+
+用 `data/raw_photos/` 中的照片批量试跑并生成报告：
+
+```powershell
+Set-Location D:\PathLab
+backend\.venv\Scripts\python.exe backend\scripts\try_yolo.py data\raw_photos
+```
+
+画框图输出到 `data/r1_out/`（不提交 Git），报告写到 `docs/R1_YOLO试跑报告.md`。
+
 ## 自检
 
 在项目根目录运行后端测试：
@@ -72,11 +94,12 @@ R0 尚无前端业务测试，`test` 使用 Vitest 的 `--passWithNoTests`；后
 
 ## 目录说明
 
-- `backend/app/`：FastAPI 应用；R0 只提供健康检查。
-- `backend/models/`：本地模型权重目录，权重不提交 Git。
-- `backend/scripts/`、`backend/tests/`：脚本与后端测试。
+- `backend/app/`：FastAPI 应用；R1 提供健康检查和盲道障碍检测接口（`config.py`、`detect.py`、`occupancy.py`、`schemas.py`、`main.py`）。
+- `backend/models/`：本地模型权重目录，权重不提交 Git；`yolo11n.pt` 缺失时后端会尝试自动下载。
+- `backend/scripts/try_yolo.py`：批量试跑照片并生成 `docs/R1_YOLO试跑报告.md`。
+- `backend/tests/`：占用规则测试（读取 `shared/occupancy_cases.json`）和接口测试。
+- `shared/occupancy_cases.json`：前后端共用的占用判断用例，R3 前端实现也必须全部通过。
 - `frontend/src/`：React + TypeScript 前端，使用 Vite 和 Tailwind CSS。
 - `frontend/public/samples/`：后续预设示例目录。
-- `shared/`：后续前后端共用测试数据目录。
 - `data/`：照片与试跑输出，提交规则见 `data/README.md`。
 - `docs/`：需求文档与 UI 设计规范，开发时不修改原文。
