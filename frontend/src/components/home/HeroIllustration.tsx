@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import { DemoTag } from '../ui'
 
 export function HeroIllustration() {
@@ -57,10 +57,8 @@ export function HeroIllustration() {
           <text
             x="258"
             y="187"
-            fill="#ffffff"
-            fontSize="15"
-            fontWeight="600"
-            fontFamily="Microsoft YaHei, sans-serif"
+            fill="var(--surface)"
+            className="text-sm font-semibold"
           >
             自行车 87%
           </text>
@@ -73,8 +71,7 @@ export function HeroIllustration() {
             x="430"
             y="54"
             fill="var(--text-2)"
-            fontSize="13"
-            fontFamily="Microsoft YaHei, sans-serif"
+            className="text-sm"
           >
             疑似占用
           </text>

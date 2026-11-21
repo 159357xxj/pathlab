@@ -1,0 +1,18 @@
+﻿===== 原 R2 可核对备份信息（生成于 2026-11-21 15:31:24）=====
+
+--- git show -s 6c2d7f4 ---
+commit 6c2d7f47920635897bc853e4b17eb5a1707fcb68
+AuthorDate: 2026-11-21 14:55:45 +0800
+Subject: R2: 前端设计系统与页面框架
+
+--- git rev-parse r2-done ---
+6c2d7f47920635897bc853e4b17eb5a1707fcb68
+
+--- git ls-remote origin refs/heads/main refs/tags/r2-done ---
+40d0a766990db2729492f177a9c84e77f877ce46	refs/heads/main
+6c2d7f47920635897bc853e4b17eb5a1707fcb68	refs/tags/r2-done
+
+--- gh repo view --json visibility,url ---
+{"url":"https://github.com/159357xxj/pathlab","visibility":"PRIVATE"}
+
+说明：原 R2 提交为 6c2d7f47920635897bc853e4b17eb5a1707fcb68，r2-done 指向该提交；R2 完成推送后远端 main 也是该提交。之后审核提交（如 40d0a76）可能使远端 main 前移，但 r2-done 标签未移动。

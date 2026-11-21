@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import { Link } from 'react-router'
 
 export function Logo() {
@@ -6,9 +6,9 @@ export function Logo() {
     <Link
       to="/"
       aria-label="PathLab 首页"
-      className="inline-flex items-center gap-2.5 rounded-control py-1 text-primary"
+      className="inline-flex items-center gap-2 rounded-control py-1 text-primary"
     >
-      <span className="flex size-8 items-center justify-center rounded-[10px] bg-brand">
+      <span className="flex size-8 items-center justify-center rounded-control bg-brand">
         <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
           <g fill="currentColor">
             <circle cx="5" cy="5" r="2.2" />

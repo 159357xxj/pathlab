@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import { ArrowRight, GraduationCap, MousePointerClick, ScanLine } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -38,22 +38,22 @@ const features = [
 
 export function HomePage() {
   return (
-    <div className="space-y-14 md:space-y-16">
-      <section className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
+    <div className="space-y-16">
+      <section className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
         <div>
           <p className="inline-flex items-center rounded-pill bg-brand-soft px-3 py-1 text-sm font-medium text-brand-ink">
             盲道 × 目标检测 · 教学演示
           </p>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-primary sm:text-[44px] sm:leading-[1.18]">
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-primary">
             看见盲道上的问题，
             <br className="hidden sm:block" />
             理解 AI 怎么看
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-secondary">
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-secondary">
             上传一张校园盲道照片，圈出盲道，看 YOLO11n
             找到了什么，再用练习和讲解弄懂它为什么这样判断。
           </p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link to="/detect" className={buttonStyles('primary', 'lg')}>
               开始检测
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -65,7 +65,7 @@ export function HomePage() {
               学习原理
             </Link>
           </div>
-          <p className="mt-5 text-sm text-muted">
+          <p className="mt-6 text-sm text-muted">
             不需要账号，不保存照片和成绩；没有后端也可以先用预设示例体验。
           </p>
         </div>
@@ -87,7 +87,7 @@ export function HomePage() {
               <li
                 key={step.title}
                 className={[
-                  'p-5',
+                  'p-6',
                   index < steps.length - 1 ? 'border-b border-line sm:border-b-0 sm:border-r' : '',
                   index === 1 ? 'sm:border-r-0 lg:border-r' : '',
                   index < 2 ? 'lg:border-b-0' : '',

@@ -1,4 +1,4 @@
-/* 修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2 */
+/* 修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21 */
 @import "tailwindcss";
 
 :root {
@@ -21,17 +21,22 @@
 
   --st-suspected: #d64545;
   --st-suspected-soft: #fdecec;
+  --st-suspected-ink: #a61b1b;
   --st-review: #7c5cd6;
   --st-review-soft: #f0ebfc;
+  --st-review-ink: #6344b8;
   --st-clear: #2e9d6a;
   --st-clear-soft: #e6f5ee;
+  --st-clear-ink: #1f7a50;
   --st-undetermined: #8a8f98;
   --st-undetermined-soft: #f1f2f4;
+  --st-undetermined-ink: #5b616e;
 
   --ok: #2e9d6a;
   --err: #d64545;
   --info: #2f6fdb;
   --info-soft: #e8f0fd;
+  --info-ink: #275fbf;
 
   --font-family-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
 }
@@ -56,17 +61,22 @@
 
   --color-suspected: var(--st-suspected);
   --color-suspected-soft: var(--st-suspected-soft);
+  --color-suspected-ink: var(--st-suspected-ink);
   --color-review: var(--st-review);
   --color-review-soft: var(--st-review-soft);
+  --color-review-ink: var(--st-review-ink);
   --color-clear: var(--st-clear);
   --color-clear-soft: var(--st-clear-soft);
+  --color-clear-ink: var(--st-clear-ink);
   --color-undetermined: var(--st-undetermined);
   --color-undetermined-soft: var(--st-undetermined-soft);
+  --color-undetermined-ink: var(--st-undetermined-ink);
 
   --color-ok: var(--ok);
   --color-err: var(--err);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-info-ink: var(--info-ink);
 
   --font-sans: var(--font-family-sans);
   --text-sm: 14px;
@@ -119,7 +129,6 @@
   :focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
-    box-shadow: 0 0 0 1px var(--text);
   }
 
   .range-brand {
@@ -145,7 +154,7 @@
     border-radius: 999px;
     border: 2px solid var(--surface);
     background: var(--brand);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+    box-shadow: var(--shadow-card);
     cursor: pointer;
   }
 
@@ -161,7 +170,7 @@
     border-radius: 999px;
     border: 2px solid var(--surface);
     background: var(--brand);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+    box-shadow: var(--shadow-card);
     cursor: pointer;
   }
 
@@ -177,6 +186,17 @@
   textarea {
     font: inherit;
   }
+}
+
+/* 放在 layer 外，确保焦点内圈不会被 shadow-card 等 Tailwind 工具类覆盖 */
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 1px var(--text);
+}
+
+.shadow-card:focus-visible {
+  box-shadow: 0 0 0 1px var(--text), var(--shadow-card);
 }
 
 @media (prefers-reduced-motion: reduce) {

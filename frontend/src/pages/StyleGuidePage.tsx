@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import { Info } from 'lucide-react'
 import { useState } from 'react'
 
@@ -19,9 +19,10 @@ import {
   type ToastTone,
 } from '../components/ui'
 import { OCCUPANCY_STATUSES } from '../lib/status'
+import { CONF_FLOOR, DEFAULT_DISPLAY_THRESHOLD } from '../config/detection'
 
 export function StyleGuidePage() {
-  const [slider, setSlider] = useState(0.25)
+  const [slider, setSlider] = useState(DEFAULT_DISPLAY_THRESHOLD)
   const [enabled, setEnabled] = useState(true)
   const [segment, setSegment] = useState('suspected')
   const [toast, setToast] = useState<{ tone: ToastTone; title: string; body: string } | null>(null)
@@ -87,11 +88,11 @@ export function StyleGuidePage() {
           <Slider
             label="置信度阈值"
             value={slider}
-            min={0.05}
+            min={CONF_FLOOR}
             max={0.95}
             step={0.01}
             onChange={setSlider}
-            help="滑块只筛选同一次推理的结果，不会重新运行模型。"
+            help="滑块只筛选同一次推理的结果，不会重新运行模型；本次没检出的物体，调低阈值也不会出现。"
           />
           <div className="space-y-4">
             <Switch

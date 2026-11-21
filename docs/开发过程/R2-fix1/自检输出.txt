@@ -1,0 +1,181 @@
+﻿===== R2-fix1 自检时间：2026-11-21 15:29:51 =====
+
+===== 命令 1：backend\.venv\Scripts\python.exe -m pytest backend（目录 D:\PathLab）=====
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collected 43 items
+
+backend\tests\test_api.py .......................                        [ 53%]
+backend\tests\test_health.py .                                           [ 55%]
+backend\tests\test_occupancy.py ...................                      [100%]
+
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 43 passed, 1 warning in 8.04s ========================
+
+[exit code: 0]
+
+===== 命令：npm run typecheck（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+
+
+[exit code: 0]
+
+===== 命令：npm run lint（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+[exit code: 0]
+
+===== 命令：npm run test（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/status.test.ts (2 tests) 3ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  15:30:11
+   Duration  206ms (import 40%, transform 30%, worker 21%, tests 8%, environment 1%)
+
+
+[exit code: 0]
+
+===== 命令：npm run build（目录 frontend）=====
+
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2228 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:  0.45 kB
+dist/assets/index-CQ5q0z6G.css   23.39 kB │ gzip:  5.43 kB
+dist/assets/index-B-8huaZ1.js   301.31 kB │ gzip: 95.07 kB
+
+✓ built in 865ms
+
+[exit code: 0]
+
+===== 命令 2：npm run screenshots（Playwright 全部 21 项自查和截图）=====
+
+> pathlab-frontend@0.0.0 screenshots
+> playwright test --config=playwright.config.ts
+
+node.exe : [WebServer] (node:47832) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] INFO:     Started server process [17048]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+
+Running 21 tests using 1 worker
+
+(node:22772) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 screenshots\r2-fix1.screenshot.ts:48:3 › PathLab R2-fix1 截图 › 修复轮 1366/1920 截图 (10.9s)
+  ok  2 screenshots\r2.check.screenshot.ts:34:3 › PathLab R2 自查 › 浏览器标题随页面变化 (805ms)
+  ok  3 screenshots\r2.check.screenshot.ts:41:3 › PathLab R2 自查 › 首页 Tab 顺序能走到导航和三个入口，焦点框可见 (605ms)
+  ok  4 screenshots\r2.check.screenshot.ts:70:3 › PathLab R2 自查 › 主/次/文字按钮的焦点同时有黄色外框、深色内边和普通阴影 (567ms)
+  ok  5 screenshots\r2.check.screenshot.ts:103:3 › PathLab R2 自查 › 后端不可用时显示离线，恢复后显示在线 (1.4s)
+  ok  6 screenshots\r2.check.screenshot.ts:113:3 › PathLab R2 自查 › 跨页 hash 能滚到 IoU 小节，普通切页回到顶部 (2.3s)
+  ok  7 screenshots\r2.check.screenshot.ts:146:3 › PathLab R2 自查 › 1366 检测页侧栏内部滚动，页面和画布不跟着滚 (721ms)
+  ok  8 screenshots\r2.check.screenshot.ts:180:3 › PathLab R2 自查 › 滑块说明使用完整两句，置信度参数一致 (675ms)
+  ok  9 screenshots\r2.check.screenshot.ts:194:3 › PathLab R2 自查 › 首页主标题 40px，状态与对错徽章对比度达到 4.5 (732ms)
+saved D:\PathLab\docs\screenshots\R2\home_1366x768_20261121-1530.png
+  ok 10 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › home 1366x768 (1.5s)
+saved D:\PathLab\docs\screenshots\R2\detect_1366x768_20261121-1530.png
+  ok 11 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › detect 1366x768 (1.6s)
+saved D:\PathLab\docs\screenshots\R2\learn_1366x768_20261121-1530.png
+  ok 12 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › learn 1366x768 (1.6s)
+saved D:\PathLab\docs\screenshots\R2\practice_1366x768_20261121-1530.png
+  ok 13 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › practice 1366x768 (1.5s)
+saved D:\PathLab\docs\screenshots\R2\about_1366x768_20261121-1530.png
+  ok 14 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › about 1366x768 (1.6s)
+saved D:\PathLab\docs\screenshots\R2\styleguide_1366x768_20261121-1530.png
+  ok 15 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › styleguide 1366x768 (1.6s)
+saved D:\PathLab\docs\screenshots\R2\home_1920x1080_20261121-1530.png
+  ok 16 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › home 1920x1080 (1.6s)
+saved D:\PathLab\docs\screenshots\R2\detect_1920x1080_20261121-1531.png
+  ok 17 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › detect 1920x1080 (1.5s)
+saved D:\PathLab\docs\screenshots\R2\learn_1920x1080_20261121-1531.png
+  ok 18 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › learn 1920x1080 (1.7s)
+saved D:\PathLab\docs\screenshots\R2\practice_1920x1080_20261121-1531.png
+  ok 19 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › practice 1920x1080 (1.5s)
+saved D:\PathLab\docs\screenshots\R2\about_1920x1080_20261121-1531.png
+  ok 20 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › about 1920x1080 (1.6s)
+saved D:\PathLab\docs\screenshots\R2\styleguide_1920x1080_20261121-1531.png
+  ok 21 screenshots\r2.screenshot.ts:33:7 › PathLab R2 截图 › styleguide 1920x1080 (1.6s)
+
+  21 passed (48.7s)
+
+[exit code: 0]
+
+说明：为不向 docs/screenshots/R2/ 新增文件，重跑 npm run screenshots 产生的临时截图已清理（12 张）；原 R2 的 12 张 1454 截图未动，本轮修复截图在 docs/screenshots/R2-fix1/。
+
+===== 命令 3：在 frontend\dist 中搜索 https:// =====
+文件：index-B-8huaZ1.js，命中 3 处
+  p=o((e=>{var t=u();function n(e){var t=`https://react.dev/errors/`+e;if(1<arguments.length){t+=`?args[]=`+encodeURIComponent(arguments[1]);for(var n=2;n<argumen
+  must be used within a data router.  See https://reactrouter.com/en/main/routers/picking-a-router.`}function Vt(e){let t=_.useContext(nt);return S(t,Bt(e)),t}fun
+文件：index-CQ5q0z6G.css，命中 1 处
+  /*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+
+===== 命令 4：Git 状态与禁止提交路径 =====
+
+--- git status --short ---
+ M frontend/.gitignore
+ M frontend/screenshots/r2.check.screenshot.ts
+ M frontend/src/components/home/HeroIllustration.tsx
+ M frontend/src/components/layout/AppLayout.tsx
+ M frontend/src/components/layout/Logo.tsx
+ M frontend/src/components/ui/Badge.tsx
+ M frontend/src/components/ui/DemoTag.tsx
+ M frontend/src/components/ui/EmptyState.tsx
+ M frontend/src/components/ui/ProgressBar.tsx
+ M frontend/src/components/ui/SegmentedControl.tsx
+ M frontend/src/components/ui/Stepper.tsx
+ M frontend/src/components/ui/Switch.tsx
+ M frontend/src/components/ui/Toast.tsx
+ M frontend/src/index.css
+ M frontend/src/pages/AboutPage.tsx
+ M frontend/src/pages/DetectPage.tsx
+ M frontend/src/pages/HomePage.tsx
+ M frontend/src/pages/LearnPage.tsx
+ M frontend/src/pages/NotFoundPage.tsx
+ M frontend/src/pages/PracticePage.tsx
+ M frontend/src/pages/StyleGuidePage.tsx
+ M frontend/tsconfig.json
+?? docs/screenshots/R2-fix1/
+?? "docs/\345\274\200\345\217\221\350\277\207\347\250\213/R2-fix1/"
+?? frontend/screenshots/r2-fix1.screenshot.ts
+?? frontend/src/config/
+?? frontend/src/content/practiceSample.json
+
+--- git check-ignore -v ---
+.gitignore:10:backend/models/*	backend/models/yolo11n.pt
+.gitignore:14:data/r1_out/*	data/r1_out/05_Bridgwater station platform warning tiles_detected.jpg
+
+--- git ls-files 中的 .pt / data/r1_out 图片（应为空）---
+（空）

@@ -1,17 +1,14 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import { ArrowRight, Info } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { Button, Card, DemoTag, ProgressBar, ResultBadge, buttonStyles } from '../components/ui'
-
-const options = [
-  { label: '画得对', selected: false },
-  { label: '框的位置偏了', selected: true },
-  { label: '类别认错了', selected: false },
-  { label: '这里根本没有障碍物', selected: false },
-]
+import practiceSample from '../content/practiceSample.json'
 
 export function PracticePage() {
+  const { sample } = practiceSample
+  const { reveal, feedback } = sample
+
   return (
     <div className="mx-auto max-w-3xl">
       <header className="mb-6">
@@ -27,14 +24,20 @@ export function PracticePage() {
 
       <Card>
         <div className="flex items-center justify-between gap-4">
-          <p className="text-sm font-semibold text-primary">第 2 / 6 题</p>
-          <span className="text-sm text-muted">这一题：检测框</span>
+          <p className="text-sm font-semibold text-primary">
+            第 {sample.questionIndex} / {sample.questionCount} 题
+          </p>
+          <span className="text-sm text-muted">这一题：{sample.questionKind}</span>
         </div>
-        <ProgressBar className="mt-3" value={2} max={6} />
+        <ProgressBar
+          className="mt-3"
+          value={sample.questionIndex}
+          max={sample.questionCount}
+        />
 
-        <h2 className="mt-6 text-lg font-semibold text-primary">你觉得这个框画得对吗？</h2>
+        <h2 className="mt-6 text-lg font-semibold text-primary">{sample.question}</h2>
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          {options.map((option) => (
+          {sample.options.map((option) => (
             <button
               key={option.label}
               type="button"
@@ -59,33 +62,30 @@ export function PracticePage() {
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <div className="rounded-control bg-panel p-4">
               <p className="text-sm text-secondary">你的选择</p>
-              <p className="mt-1 font-semibold text-primary">框的位置偏了</p>
-              <ResultBadge className="mt-2" correct />
+              <p className="mt-1 font-semibold text-primary">{reveal.userChoice}</p>
+              <ResultBadge className="mt-2" correct={reveal.userCorrect} />
             </div>
             <div className="rounded-control bg-panel p-4">
               <p className="text-sm text-secondary">AI 的结果</p>
-              <p className="mt-1 font-semibold text-primary">画得对</p>
-              <ResultBadge className="mt-2" correct={false} />
+              <p className="mt-1 font-semibold text-primary">{reveal.aiResult}</p>
+              <ResultBadge className="mt-2" correct={reveal.aiCorrect} />
             </div>
             <div className="rounded-control bg-panel p-4">
               <p className="text-sm text-secondary">标准答案</p>
-              <p className="mt-1 font-semibold text-primary">框的位置偏了</p>
-              <span className="mt-2 inline-flex text-sm text-muted">IoU = 0.42</span>
+              <p className="mt-1 font-semibold text-primary">{reveal.standardAnswer}</p>
+              <span className="mt-2 inline-flex text-sm text-muted">IoU = {reveal.iou.toFixed(2)}</span>
             </div>
           </div>
 
-          <div className="mt-4 flex items-start gap-3 rounded-control bg-clear-soft p-4 text-sm text-clear">
-            <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+          <div className="mt-4 flex items-start gap-3 rounded-control bg-clear-soft p-4 text-sm text-clear-ink">
+            <Info className="mt-1 size-5 shrink-0" aria-hidden="true" />
             <div>
-              <p className="font-semibold">这次你比 AI 判断得更准！</p>
-              <p className="mt-1 text-secondary">
-                标准答案认为框的位置偏了，AI 却给出了很高的置信度。可以对照 IoU
-                看看两个框差在哪里。
-              </p>
+              <p className="font-semibold">{feedback.title}</p>
+              <p className="mt-1 text-secondary">{feedback.body}</p>
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
             <Link to="/learn#iou" className="text-sm font-semibold text-brand-ink hover:underline">
               去 IoU 量尺看看
             </Link>
@@ -98,9 +98,7 @@ export function PracticePage() {
       </Card>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">
-          此页为界面样例，练习功能将在 R5B 实现。
-        </p>
+        <p className="text-sm text-muted">{sample.note}</p>
         <Link to="/detect" className={buttonStyles('text', 'md')}>
           回到检测页
         </Link>

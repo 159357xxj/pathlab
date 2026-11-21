@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import { Image as ImageIcon, Pencil, Trash, Undo2, Upload } from 'lucide-react'
 
 import {
@@ -10,12 +10,13 @@ import {
   Stepper,
   Switch,
 } from '../components/ui'
+import { CONF_FLOOR, DEFAULT_DISPLAY_THRESHOLD } from '../config/detection'
 import { OCCUPANCY_STATUSES } from '../lib/status'
 
 export function DetectPage() {
   return (
-    <div>
-      <header className="mb-6">
+    <div className="flex min-h-0 flex-col lg:h-[calc(100svh-13.5rem)]">
+      <header className="mb-6 shrink-0">
         <p className="text-sm font-medium text-brand-ink">应用模式</p>
         <h1 className="mt-1 text-2xl font-bold text-primary">盲道检测</h1>
         <p className="mt-1 text-sm text-secondary">
@@ -23,9 +24,9 @@ export function DetectPage() {
         </p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <section aria-label="图片画布" className="space-y-3">
-          <Card padded={false} className="p-3">
+      <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <section aria-label="图片画布" className="flex min-h-0 flex-col gap-3">
+          <Card padded={false} className="shrink-0 p-3">
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="secondary" size="md" disabled>
                 <Upload className="size-4" aria-hidden="true" />
@@ -60,7 +61,7 @@ export function DetectPage() {
 
           <Card
             padded={false}
-            className="flex min-h-[480px] items-center justify-center border-dashed bg-panel/40"
+            className="flex min-h-[320px] flex-1 items-center justify-center border-dashed bg-panel/40 lg:min-h-0"
           >
             <EmptyState
               icon={ImageIcon}
@@ -81,7 +82,10 @@ export function DetectPage() {
           </Card>
         </section>
 
-        <aside className="space-y-4" aria-label="检测操作面板">
+        <aside
+          aria-label="检测操作面板"
+          className="min-h-0 space-y-4 lg:overflow-y-auto lg:overscroll-contain lg:pr-1"
+        >
           <Card>
             <h2 className="text-sm font-semibold text-primary">操作步骤</h2>
             <Stepper className="mt-4" steps={['图片', '盲道', '检测']} current={0} />
@@ -96,8 +100,8 @@ export function DetectPage() {
           <Card>
             <Slider
               label="显示置信度阈值"
-              value={0.25}
-              min={0.05}
+              value={DEFAULT_DISPLAY_THRESHOLD}
+              min={CONF_FLOOR}
               max={0.95}
               step={0.01}
               disabled

@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import {
   CircleCheck,
   DatabaseZap,
@@ -80,8 +80,8 @@ export function AboutPage() {
             <tbody>
               {categories.map(([english, chinese]) => (
                 <tr key={english} className="border-t border-line">
-                  <td className="px-6 py-2.5 font-mono text-secondary">{english}</td>
-                  <td className="px-6 py-2.5 text-primary">{chinese}</td>
+                  <td className="px-6 py-2 font-mono text-secondary">{english}</td>
+                  <td className="px-6 py-2 text-primary">{chinese}</td>
                 </tr>
               ))}
             </tbody>
@@ -127,15 +127,15 @@ export function AboutPage() {
         <h2 className="text-xl font-bold text-primary">隐私与数据处理</h2>
         <ul className="mt-3 space-y-3 text-sm text-secondary">
           <li className="flex items-start gap-3">
-            <DatabaseZap className="mt-0.5 size-5 shrink-0 text-clear" aria-hidden="true" />
+            <DatabaseZap className="mt-1 size-5 shrink-0 text-clear" aria-hidden="true" />
             上传的图片只在服务器内存中处理，不写入磁盘、不保存，也不会出现在日志里。
           </li>
           <li className="flex items-start gap-3">
-            <EyeOff className="mt-0.5 size-5 shrink-0 text-clear" aria-hidden="true" />
+            <EyeOff className="mt-1 size-5 shrink-0 text-clear" aria-hidden="true" />
             内置示例图片中的人脸和车牌已做模糊处理。
           </li>
           <li className="flex items-start gap-3">
-            <CircleCheck className="mt-0.5 size-5 shrink-0 text-clear" aria-hidden="true" />
+            <CircleCheck className="mt-1 size-5 shrink-0 text-clear" aria-hidden="true" />
             练习和测验成绩只在当前页面显示，不保存、不排名，也不需要账号。
           </li>
         </ul>
@@ -143,7 +143,7 @@ export function AboutPage() {
 
       <Card className="border-suspected/30 bg-suspected-soft">
         <div className="flex items-start gap-3">
-          <ShieldAlert className="mt-0.5 size-6 shrink-0 text-suspected" aria-hidden="true" />
+          <ShieldAlert className="mt-1 size-6 shrink-0 text-suspected" aria-hidden="true" />
           <div>
             <h2 className="text-lg font-bold text-suspected">免责声明</h2>
             <p className="mt-1 text-body font-semibold text-suspected">
@@ -158,7 +158,7 @@ export function AboutPage() {
 
       <Card>
         <div className="flex items-start gap-3">
-          <Info className="mt-0.5 size-5 shrink-0 text-info" aria-hidden="true" />
+          <Info className="mt-1 size-5 shrink-0 text-info" aria-hidden="true" />
           <div>
             <h2 className="text-xl font-bold text-primary">开源组件说明</h2>
             <p className="mt-2 text-sm text-secondary">

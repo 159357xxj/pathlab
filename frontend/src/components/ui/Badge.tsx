@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import { CircleCheck, CircleQuestionMark, CircleX, Eye, TriangleExclamationPoint } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -11,10 +11,13 @@ interface StatusStyle {
 }
 
 const STATUS_STYLES: Record<OccupancyStatus, StatusStyle> = {
-  suspected: { icon: TriangleExclamationPoint, className: 'bg-suspected-soft text-suspected' },
-  review: { icon: Eye, className: 'bg-review-soft text-review' },
-  clear: { icon: CircleCheck, className: 'bg-clear-soft text-clear' },
-  undetermined: { icon: CircleQuestionMark, className: 'bg-undetermined-soft text-undetermined' },
+  suspected: { icon: TriangleExclamationPoint, className: 'bg-suspected-soft text-suspected-ink' },
+  review: { icon: Eye, className: 'bg-review-soft text-review-ink' },
+  clear: { icon: CircleCheck, className: 'bg-clear-soft text-clear-ink' },
+  undetermined: {
+    icon: CircleQuestionMark,
+    className: 'bg-undetermined-soft text-undetermined-ink',
+  },
 }
 
 export function StatusBadge({
@@ -28,8 +31,10 @@ export function StatusBadge({
   const Icon = meta.icon
   return (
     <span
+      data-testid="status-badge"
+      data-status={status}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-pill px-3 py-1 text-sm font-medium',
+        'inline-flex items-center gap-2 rounded-pill px-3 py-1 text-sm font-medium',
         meta.className,
         className,
       )}
@@ -50,9 +55,11 @@ export function ResultBadge({
   const Icon = correct ? CircleCheck : CircleX
   return (
     <span
+      data-testid="result-badge"
+      data-correct={correct ? 'true' : 'false'}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-pill px-3 py-1 text-sm font-medium',
-        correct ? 'bg-clear-soft text-clear' : 'bg-suspected-soft text-suspected',
+        'inline-flex items-center gap-2 rounded-pill px-3 py-1 text-sm font-medium',
+        correct ? 'bg-clear-soft text-clear-ink' : 'bg-suspected-soft text-suspected-ink',
         className,
       )}
     >

@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import { cn } from '../../lib/cn'
 
 export interface StepperProps {
@@ -32,7 +32,7 @@ export function Stepper({ steps, current, className }: StepperProps) {
               </span>
             </div>
             {index < steps.length - 1 && (
-              <span className="mx-2 mt-3.5 h-px flex-1 bg-line" aria-hidden="true" />
+              <span className="mx-2 mt-4 h-px flex-1 bg-line" aria-hidden="true" />
             )}
           </li>
         )

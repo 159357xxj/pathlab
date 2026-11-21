@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 
@@ -23,11 +23,21 @@ const PAGE_TITLES: Record<string, string> = {
 }
 
 export function AppLayout() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
 
   useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+    if (!hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      return
+    }
+    const id = decodeURIComponent(hash.slice(1))
+    let frame = window.requestAnimationFrame(() => {
+      frame = window.requestAnimationFrame(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'instant', block: 'start' })
+      })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [pathname, hash])
 
   useEffect(() => {
     const pageTitle = PAGE_TITLES[pathname]
@@ -52,7 +62,7 @@ export function AppLayout() {
                     end={item.end}
                     className={({ isActive }) =>
                       cn(
-                        'inline-flex whitespace-nowrap rounded-pill px-3 py-1.5 text-sm transition-colors duration-150',
+                        'inline-flex whitespace-nowrap rounded-pill px-3 py-2 text-sm transition-colors duration-150',
                         isActive
                           ? 'bg-brand-soft font-semibold text-brand-ink'
                           : 'text-secondary hover:bg-panel hover:text-primary',
@@ -71,7 +81,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-28 pt-8 md:px-8 md:pt-10">
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-28 pt-8 md:px-8">
         <Outlet />
       </main>
 

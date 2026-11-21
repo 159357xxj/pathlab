@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import { cn } from '../../lib/cn'
 
 export interface ProgressBarProps {
@@ -20,7 +20,7 @@ export function ProgressBar({
   const percent = Math.min(100, Math.max(0, (value / safeMax) * 100))
 
   return (
-    <div className={cn('space-y-1.5', className)}>
+    <div className={cn('space-y-2', className)}>
       {(label || showValue) && (
         <div className="flex items-center justify-between gap-3 text-sm">
           {label && <span className="font-medium text-primary">{label}</span>}

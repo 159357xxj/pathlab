@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import { cn } from '../../lib/cn'
 
 export interface SwitchProps {
@@ -28,14 +28,14 @@ export function Switch({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn(
-          'mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-pill p-0.5 transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
+          'mt-1 inline-flex h-6 w-11 shrink-0 items-center rounded-pill p-0 transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
           checked ? 'bg-brand' : 'bg-line',
         )}
       >
         <span
           className={cn(
-            'size-5 rounded-pill bg-surface shadow-sm transition-transform duration-150',
-            checked && 'translate-x-5',
+            'size-5 rounded-pill bg-surface transition-transform duration-150',
+            checked && 'translate-x-6',
           )}
         />
       </button>

@@ -1,0 +1,28 @@
+{
+  "draft": true,
+  "sample": {
+    "questionIndex": 2,
+    "questionCount": 6,
+    "questionKind": "检测框",
+    "question": "你觉得这个框画得对吗？",
+    "options": [
+      { "label": "画得对", "selected": false },
+      { "label": "框的位置偏了", "selected": true },
+      { "label": "类别认错了", "selected": false },
+      { "label": "这里根本没有障碍物", "selected": false }
+    ],
+    "reveal": {
+      "userChoice": "框的位置偏了",
+      "userCorrect": true,
+      "aiResult": "画得对",
+      "aiCorrect": false,
+      "standardAnswer": "框的位置偏了",
+      "iou": 0.42
+    },
+    "feedback": {
+      "title": "这次你比 AI 判断得更准！",
+      "body": "标准答案认为框的位置偏了，AI 却给出了很高的置信度。可以对照 IoU 看看两个框差在哪里。"
+    },
+    "note": "此页为界面样例，练习功能将在 R5B 实现。"
+  }
+}

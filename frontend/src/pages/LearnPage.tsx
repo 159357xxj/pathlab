@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import { Image as ImageIcon } from 'lucide-react'
 
 import { Button, Card } from '../components/ui'
@@ -45,7 +45,7 @@ export function LearnPage() {
                   <li key={section.id}>
                     <a
                       href={`#${section.id}`}
-                      className="flex items-center gap-2 rounded-control px-2 py-1.5 text-sm text-secondary transition-colors hover:bg-panel hover:text-primary"
+                      className="flex items-center gap-2 rounded-control px-2 py-2 text-sm text-secondary transition-colors hover:bg-panel hover:text-primary"
                     >
                       <span className="w-4 text-right text-muted">{index + 1}</span>
                       {section.title}
@@ -77,7 +77,7 @@ export function LearnPage() {
                   <span className="font-medium text-primary">学完这节你会知道：</span>
                   {section.know}
                 </p>
-                <div className="mt-5 rounded-control border border-dashed border-line bg-panel/50 px-6 py-10 text-center">
+                <div className="mt-6 rounded-control border border-dashed border-line bg-panel/50 px-6 py-12 text-center">
                   <p className="text-sm text-muted">本节内容将在后续轮次加入</p>
                 </div>
               </Card>

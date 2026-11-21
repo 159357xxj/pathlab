@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
 import { CircleCheck, Info, TriangleExclamationPoint, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -9,10 +9,10 @@ import { cn } from '../../lib/cn'
 export type ToastTone = 'info' | 'success' | 'error'
 
 const TONE_STYLES: Record<ToastTone, { className: string; icon: LucideIcon }> = {
-  info: { className: 'border-info/20 bg-info-soft text-info', icon: Info },
-  success: { className: 'border-clear/20 bg-clear-soft text-clear', icon: CircleCheck },
+  info: { className: 'border-info/20 bg-info-soft text-info-ink', icon: Info },
+  success: { className: 'border-clear/20 bg-clear-soft text-clear-ink', icon: CircleCheck },
   error: {
-    className: 'border-suspected/20 bg-suspected-soft text-suspected',
+    className: 'border-suspected/20 bg-suspected-soft text-suspected-ink',
     icon: TriangleExclamationPoint,
   },
 }
@@ -55,7 +55,7 @@ export function Toast({
         className,
       )}
     >
-      <Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+      <Icon className="mt-1 size-5 shrink-0" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{title}</p>
         {children && <div className="mt-1 text-sm text-secondary">{children}</div>}
