@@ -1,5 +1,5 @@
-# AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R1
-"""YOLO11n 模型加载与单张图片推理。"""
+# AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R1；修改：R1-fix1 2026-11-21
+"""YOLO11n 本地模型加载与单张图片推理。"""
 
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ from backend.app.config import (
     CONF_FLOOR,
     IMG_SIZE,
     MAX_DET,
-    MODEL_DIR,
     MODEL_PATH,
     NMS_IOU,
 )
@@ -35,15 +34,12 @@ def load_model():
         return _model
 
     if not MODEL_PATH.exists():
-        MODEL_DIR.mkdir(parents=True, exist_ok=True)
-        try:
-            from ultralytics.utils.downloads import attempt_download_asset
-
-            attempt_download_asset(str(MODEL_PATH), progress=False)
-            logger.info("已下载 YOLO11n 权重到 %s", MODEL_PATH)
-        except Exception as exc:  # noqa: BLE001 - 下载失败不应导致服务崩溃
-            logger.warning("模型文件缺失且自动下载失败：%s", exc)
-            return None
+        logger.warning(
+            "模型文件缺失：%s。应用只使用本地权重，请先运行准备脚本 "
+            "backend\\scripts\\download_model.py",
+            MODEL_PATH,
+        )
+        return None
 
     try:
         from ultralytics import YOLO

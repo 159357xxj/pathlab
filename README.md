@@ -23,8 +23,8 @@ backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --por
 ```
 
 访问 <http://127.0.0.1:8000/api/health>，应返回 `{"status":"ok","model_loaded":true,"model":"yolo11n"}`。
-首次启动若 `backend/models/yolo11n.pt` 不存在，后端会尝试自动下载；下载失败时健康检查返回 `model_loaded: false`，检测接口返回 503。
-接口文档：<http://127.0.0.1:8000/docs>。
+应用启动时只加载本地 `backend/models/yolo11n.pt`，不会联网下载。首次使用前请先执行下面的“准备模型”命令；模型缺失时健康检查返回 `model_loaded: false`，检测接口返回 503。
+接口文档：<http://127.0.0.1:8000/docs>（Swagger UI 的 JS、CSS、图标均为本地文件，断网可用）。
 
 窗口二：启动前端。
 
@@ -50,6 +50,17 @@ backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt -i h
 Set-Location D:\PathLab\frontend
 npm ci --registry=https://registry.npmmirror.com
 ```
+
+## 准备模型
+
+模型权重不提交 Git。首次使用前联网执行一次准备脚本，把 YOLO11n 权重下载到 `backend/models/`：
+
+```powershell
+Set-Location D:\PathLab
+backend\.venv\Scripts\python.exe backend\scripts\download_model.py
+```
+
+网站运行时不下载任何外部资源；模型缺失时服务仍能启动，但检测接口返回 503，按提示放入权重即可。
 
 ## 检测接口（R1）
 
@@ -95,7 +106,8 @@ R0 尚无前端业务测试，`test` 使用 Vitest 的 `--passWithNoTests`；后
 ## 目录说明
 
 - `backend/app/`：FastAPI 应用；R1 提供健康检查和盲道障碍检测接口（`config.py`、`detect.py`、`occupancy.py`、`schemas.py`、`main.py`）。
-- `backend/models/`：本地模型权重目录，权重不提交 Git；`yolo11n.pt` 缺失时后端会尝试自动下载。
+- `backend/models/`：本地模型权重目录，权重不提交 Git；用 `backend/scripts/download_model.py` 在准备阶段下载，运行时不联网。
+- `backend/scripts/download_model.py`：准备步骤，下载 YOLO11n 权重到 `backend/models/`。
 - `backend/scripts/try_yolo.py`：批量试跑照片并生成 `docs/R1_YOLO试跑报告.md`。
 - `backend/tests/`：占用规则测试（读取 `shared/occupancy_cases.json`）和接口测试。
 - `shared/occupancy_cases.json`：前后端共用的占用判断用例，R3 前端实现也必须全部通过。

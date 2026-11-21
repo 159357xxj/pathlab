@@ -1,14 +1,20 @@
-# AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R1
+# AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R1；修改：R1-fix1 2026-11-21
 """检测接口与健康检查的测试。"""
 
 from __future__ import annotations
 
 import io
+import struct
+import tempfile
+import zlib
+from pathlib import Path
 
 import pytest
+import starlette.formparsers
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from backend.app import detect as detector
 from backend.app.config import MAX_UPLOAD_BYTES
 from backend.app.main import app
 
@@ -24,6 +30,20 @@ def _png_bytes(width: int = 320, height: int = 240) -> bytes:
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     return buffer.getvalue()
+
+
+def _png_bytes_with_total_size(total_bytes: int) -> bytes:
+    """在合法 PNG 的 IEND 前插入 tEXt 块，得到精确字节数的有效图片。"""
+    base = _png_bytes(64, 64)
+    # IEND 块固定 12 字节：长度 0 + "IEND" + CRC
+    overhead = 4 + 4 + 4 + 4  # 长度、类型、关键字末尾的 \0、CRC
+    padding_length = total_bytes - len(base) - overhead
+    if padding_length < 0:
+        raise ValueError("目标字节数太小")
+    text_data = b"pad\x00" + b"A" * padding_length
+    chunk = struct.pack(">I", len(text_data)) + b"tEXt" + text_data
+    chunk += struct.pack(">I", zlib.crc32(b"tEXt" + text_data) & 0xFFFFFFFF)
+    return base[:-12] + chunk + base[-12:]
 
 
 def _jpeg_with_orientation_6(width: int = 80, height: int = 40) -> bytes:
@@ -150,3 +170,205 @@ def test_detect_without_polygons_returns_undetermined(client: TestClient) -> Non
         assert item["status"] == "undetermined"
         assert len(item["box"]) == 4
         assert len(item["ground_point"]) == 2
+
+
+def test_missing_boundary_returns_json_400(client: TestClient) -> None:
+    response = client.post(
+        "/api/detect",
+        content=b"x",
+        headers={"Content-Type": "multipart/form-data"},
+    )
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "invalid_format"
+    assert "boundary" in body["error"]["message"]
+
+
+def test_overflowing_coordinate_returns_json_422(client: TestClient) -> None:
+    huge_integer = "1" + "0" * 400
+    polygons = f"[[[0,0],[100,0],[{huge_integer},100]]]"
+    response = client.post(
+        "/api/detect",
+        files={"file": ("road.png", _png_bytes(), "image/png")},
+        data={"polygons": polygons},
+    )
+    assert response.status_code == 422
+    body = response.json()
+    assert body["error"]["code"] == "bad_polygons"
+    assert "超出可处理范围" in body["error"]["message"]
+
+
+def test_zero_area_bowtie_reports_crossing(client: TestClient) -> None:
+    response = client.post(
+        "/api/detect",
+        files={"file": ("road.png", _png_bytes(), "image/png")},
+        data={"polygons": "[[[0,0],[100,100],[0,100],[100,0]]]"},
+    )
+    assert response.status_code == 422
+    body = response.json()
+    assert body["error"]["code"] == "bad_polygons"
+    assert body["error"]["message"] == "盲道区域的边线有交叉，请调整顶点"
+
+
+def test_truly_zero_area_still_reports_area(client: TestClient) -> None:
+    response = client.post(
+        "/api/detect",
+        files={"file": ("road.png", _png_bytes(), "image/png")},
+        data={"polygons": "[[[0,0],[50,0],[100,0]]]"},
+    )
+    assert response.status_code == 422
+    body = response.json()
+    assert body["error"]["code"] == "bad_polygons"
+    assert "面积为 0" in body["error"]["message"]
+
+
+def test_docs_and_assets_are_local(client: TestClient) -> None:
+    response = client.get("/docs")
+    assert response.status_code == 200
+    html = response.text
+    assert "cdn.jsdelivr.net" not in html
+    assert "fastapi.tiangolo.com" not in html
+    assert "https://" not in html
+    assets = (
+        "/static/swagger-ui/swagger-ui-bundle.js",
+        "/static/swagger-ui/swagger-ui.css",
+        "/static/swagger-ui/favicon-32x32.png",
+    )
+    for asset in assets:
+        assert asset in html
+        asset_response = client.get(asset)
+        assert asset_response.status_code == 200
+        assert len(asset_response.content) > 0
+
+
+def test_unknown_api_path_returns_json(client: TestClient) -> None:
+    response = client.get("/api/does-not-exist")
+    assert response.status_code == 404
+    body = response.json()
+    assert body["error"]["code"] == "invalid_format"
+    assert body["error"]["message"] == "接口不存在"
+
+
+def test_model_unavailable_returns_503(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(detector, "_model", None)
+    response = client.post(
+        "/api/detect",
+        files={"file": ("road.png", _png_bytes(), "image/png")},
+        data={"polygons": "[]"},
+    )
+    assert response.status_code == 503
+    body = response.json()
+    assert body["error"]["code"] == "model_unavailable"
+    assert "yolo11n.pt" in body["error"]["message"]
+
+
+def test_health_without_model_returns_false(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(detector, "_model", None)
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "model_loaded": False}
+
+
+def test_runtime_loader_does_not_download_model() -> None:
+    source = Path(detector.__file__).read_text(encoding="utf-8")
+    assert "attempt_download_asset" not in source
+    download_script = Path(__file__).resolve().parents[1] / "scripts" / "download_model.py"
+    assert "attempt_download_asset" in download_script.read_text(encoding="utf-8")
+
+
+def test_large_valid_png_never_creates_temp_files(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    payload = _png_bytes_with_total_size(2 * 1024 * 1024)
+    model_ready = _model_ready(client)
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("上传链路不应创建磁盘临时文件")
+
+    monkeypatch.setattr(tempfile, "SpooledTemporaryFile", forbidden)
+    monkeypatch.setattr(tempfile, "NamedTemporaryFile", forbidden)
+    monkeypatch.setattr(tempfile, "TemporaryFile", forbidden)
+    monkeypatch.setattr(starlette.formparsers, "SpooledTemporaryFile", forbidden)
+
+    response = client.post(
+        "/api/detect",
+        files={"file": ("large.png", payload, "image/png")},
+        data={"polygons": "[]"},
+    )
+    if model_ready:
+        assert response.status_code == 200
+    else:
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "model_unavailable"
+
+
+def test_exactly_ten_megabyte_png_is_accepted(client: TestClient) -> None:
+    payload = _png_bytes_with_total_size(MAX_UPLOAD_BYTES)
+    assert len(payload) == MAX_UPLOAD_BYTES
+    model_ready = _model_ready(client)
+    response = client.post(
+        "/api/detect",
+        files={"file": ("boundary.png", payload, "image/png")},
+        data={"polygons": "[]"},
+    )
+    if model_ready:
+        assert response.status_code == 200
+    else:
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "model_unavailable"
+
+
+def test_ten_megabyte_plus_one_is_rejected(client: TestClient) -> None:
+    payload = _png_bytes_with_total_size(MAX_UPLOAD_BYTES + 1)
+    assert len(payload) == MAX_UPLOAD_BYTES + 1
+    response = client.post(
+        "/api/detect",
+        files={"file": ("boundary.png", payload, "image/png")},
+        data={"polygons": "[]"},
+    )
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "too_large"
+
+
+def test_oversized_multipart_body_is_rejected(client: TestClient) -> None:
+    payload = b"\xff\xd8\xff" + b"0" * (12 * 1024 * 1024)
+    response = client.post(
+        "/api/detect",
+        files={"file": ("huge.jpg", payload, "image/jpeg")},
+        data={"polygons": "[]"},
+    )
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "too_large"
+
+
+def test_error_paths_never_create_temp_files(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("错误路径也不应创建磁盘临时文件")
+
+    monkeypatch.setattr(tempfile, "SpooledTemporaryFile", forbidden)
+    monkeypatch.setattr(tempfile, "NamedTemporaryFile", forbidden)
+    monkeypatch.setattr(tempfile, "TemporaryFile", forbidden)
+    monkeypatch.setattr(starlette.formparsers, "SpooledTemporaryFile", forbidden)
+
+    bad_format = client.post(
+        "/api/detect",
+        files={"file": ("note.txt", b"hello", "text/plain")},
+        data={"polygons": "[]"},
+    )
+    assert bad_format.status_code == 400
+
+    missing_boundary = client.post(
+        "/api/detect",
+        content=b"x",
+        headers={"Content-Type": "multipart/form-data"},
+    )
+    assert missing_boundary.status_code == 400
+
+    too_large_body = client.post(
+        "/api/detect",
+        files={"file": ("huge.jpg", b"\xff\xd8\xff" + b"0" * (12 * 1024 * 1024), "image/jpeg")},
+        data={"polygons": "[]"},
+    )
+    assert too_large_body.status_code == 413

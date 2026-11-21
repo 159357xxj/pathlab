@@ -1,5 +1,5 @@
-# 补充注释：DeepSeek Harness，2026-11-21，R0补记；修改：R1 2026-11-21
-"""PathLab 后端入口：健康检查与盲道障碍检测接口。"""
+# 补充注释：DeepSeek Harness，2026-11-21，R0补记；修改：R1 2026-11-21；修改：R1-fix1 2026-11-21
+"""PathLab 后端入口：健康检查、离线接口文档与盲道障碍检测接口。"""
 
 from __future__ import annotations
 
@@ -8,11 +8,17 @@ import json
 import logging
 import math
 from contextlib import asynccontextmanager
+from email.message import Message
+from pathlib import Path
 
-from fastapi import FastAPI, File, Form, UploadFile
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
+from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app import detect as detector
 from backend.app.config import (
@@ -30,19 +36,131 @@ MAX_POLYGONS = 20
 MIN_POLYGON_POINTS = 3
 MAX_POLYGON_POINTS = 200
 BOUNDARY_TOLERANCE = 0.05
+MAX_MULTIPART_BYTES = MAX_UPLOAD_BYTES + 1024 * 1024
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 JPEG_MAGIC = b"\xff\xd8\xff"
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 MODEL_MISSING_MESSAGE = "模型文件缺失，请把 yolo11n.pt 放到 backend/models/ 目录"
 
+DETECT_OPENAPI_EXTRA = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "multipart/form-data": {
+                "schema": {
+                    "type": "object",
+                    "required": ["file"],
+                    "properties": {
+                        "file": {"type": "string", "format": "binary", "description": "JPEG 或 PNG 图片"},
+                        "polygons": {
+                            "type": "string",
+                            "default": "[]",
+                            "description": "盲道多边形 JSON，例如 [[[100,200],[500,200],[500,800]]]",
+                        },
+                    },
+                }
+            }
+        },
+    }
+}
+
 
 class PolygonError(ValueError):
     """盲道多边形不合法。"""
 
 
+class MultipartError(ValueError):
+    """multipart 请求无法解析。"""
+
+
+class UploadTooLargeError(ValueError):
+    """请求体或文件超过大小限制。"""
+
+
 def _error(status_code: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(status_code=status_code, content={"error": {"code": code, "message": message}})
+
+
+async def _read_multipart_body(request: Request) -> tuple[str, bytes]:
+    """在内存里读取 multipart 请求体，超过上限立即拒绝，不交给框架的临时文件解析器。"""
+    content_type = request.headers.get("content-type", "")
+    if not content_type.lower().startswith("multipart/form-data"):
+        raise MultipartError("请求必须是 multipart/form-data")
+
+    declared_length = request.headers.get("content-length")
+    if declared_length is not None:
+        try:
+            declared = int(declared_length)
+        except ValueError as exc:
+            raise MultipartError("Content-Length 不是有效数字") from exc
+        if declared > MAX_MULTIPART_BYTES:
+            raise UploadTooLargeError
+
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > MAX_MULTIPART_BYTES:
+            raise UploadTooLargeError
+    return content_type, bytes(body)
+
+
+def _multipart_boundary(content_type: str) -> bytes:
+    message = Message()
+    message["content-type"] = content_type
+    boundary = message.get_param("boundary")
+    if not boundary or not isinstance(boundary, str):
+        raise MultipartError("multipart 请求缺少 boundary，请使用标准表单上传")
+    return boundary.encode("latin-1")
+
+
+def _parse_part_headers(header_block: bytes) -> Message:
+    headers = Message()
+    for line in header_block.split(b"\r\n"):
+        if not line:
+            continue
+        if b":" not in line:
+            raise MultipartError("multipart 请求头格式不正确")
+        name, value = line.split(b":", 1)
+        headers[name.decode("latin-1").strip()] = value.decode("latin-1").strip()
+    return headers
+
+
+def _parse_multipart(content_type: str, body: bytes) -> tuple[bytes | None, str]:
+    """内存解析 multipart 表单，返回 file 字节和 polygons 文本。"""
+    boundary = _multipart_boundary(content_type)
+    delimiter = b"--" + boundary
+    if delimiter not in body:
+        raise MultipartError("multipart 请求缺少 boundary 分隔符")
+
+    file_data: bytes | None = None
+    polygons_text = "[]"
+    for raw_part in body.split(delimiter)[1:]:
+        if raw_part.startswith(b"--"):
+            break
+        part = raw_part
+        if part.startswith(b"\r\n"):
+            part = part[2:]
+        if part.endswith(b"\r\n"):
+            part = part[:-2]
+        if not part:
+            continue
+        if b"\r\n\r\n" not in part:
+            raise MultipartError("multipart 请求格式不正确")
+        header_block, payload = part.split(b"\r\n\r\n", 1)
+        headers = _parse_part_headers(header_block)
+        name = headers.get_param("name", header="content-disposition")
+        if name == "file" and file_data is None:
+            file_data = payload
+        elif name == "polygons":
+            try:
+                polygons_text = payload.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise MultipartError("polygons 必须是 UTF-8 文本") from exc
+
+    return file_data, polygons_text
 
 
 def _parse_polygons(raw: str, width: int, height: int) -> list[list[list[float]]]:
@@ -51,7 +169,7 @@ def _parse_polygons(raw: str, width: int, height: int) -> list[list[list[float]]
         raw = "[]"
     try:
         data = json.loads(raw)
-    except (TypeError, json.JSONDecodeError) as exc:
+    except (TypeError, ValueError, RecursionError) as exc:
         raise PolygonError("polygons 不是合法的 JSON") from exc
 
     if not isinstance(data, list):
@@ -77,7 +195,10 @@ def _parse_polygons(raw: str, width: int, height: int) -> list[list[list[float]]
                 raise PolygonError("每个顶点必须是 [x, y] 两个数字")
             if any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in point):
                 raise PolygonError("顶点坐标必须是数字")
-            x, y = float(point[0]), float(point[1])
+            try:
+                x, y = float(point[0]), float(point[1])
+            except (OverflowError, ValueError) as exc:
+                raise PolygonError("顶点坐标超出可处理范围") from exc
             if not (math.isfinite(x) and math.isfinite(y)):
                 raise PolygonError("顶点坐标必须是有限数字")
             if x < -tolerance_x or x > width + tolerance_x or y < -tolerance_y or y > height + tolerance_y:
@@ -119,16 +240,44 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="PathLab",
-    docs_url="/docs",
+    docs_url=None,
     redoc_url=None,
     openapi_url="/openapi.json",
     lifespan=lifespan,
 )
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/docs", include_in_schema=False)
+def swagger_ui():
+    """使用本地 Swagger UI 资源提供接口文档，断网也能打开。"""
+    return get_swagger_ui_html(
+        openapi_url=app.openapi_url,
+        title="PathLab API",
+        swagger_js_url="/static/swagger-ui/swagger-ui-bundle.js",
+        swagger_css_url="/static/swagger-ui/swagger-ui.css",
+        swagger_favicon_url="/static/swagger-ui/favicon-32x32.png",
+        swagger_ui_parameters={"validatorUrl": None},
+    )
 
 
 @app.exception_handler(RequestValidationError)
 async def _request_validation_error(_request, _exc: RequestValidationError) -> JSONResponse:
     return _error(422, "invalid_format", "请求格式不正确，请检查 file 和 polygons 字段")
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_exception(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    if request.url.path.startswith("/api/"):
+        message = "接口不存在" if exc.status_code == 404 else "请求处理失败"
+        return _error(exc.status_code, "invalid_format", message)
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers=exc.headers)
+
+
+@app.exception_handler(Exception)
+async def _unhandled_exception(request: Request, exc: Exception) -> JSONResponse:
+    logger.exception("未处理的异常：%s", exc)
+    return _error(500, "internal_error", "服务器处理请求时出错，请稍后重试")
 
 
 @app.get("/api/health", response_model=HealthResponse, response_model_exclude_none=True)
@@ -138,26 +287,35 @@ def health() -> dict[str, object]:
     return {"status": "ok", "model_loaded": False}
 
 
-@app.post("/api/detect", response_model=DetectResponse)
-def detect_endpoint(
-    file: UploadFile = File(...),
-    polygons: str = Form("[]"),
-) -> dict[str, object] | JSONResponse:
-    data = file.file.read(MAX_UPLOAD_BYTES + 1)
-    if len(data) > MAX_UPLOAD_BYTES:
+@app.post("/api/detect", response_model=DetectResponse, openapi_extra=DETECT_OPENAPI_EXTRA)
+async def detect_endpoint(request: Request) -> dict[str, object] | JSONResponse:
+    try:
+        content_type, body = await _read_multipart_body(request)
+    except UploadTooLargeError:
         return _error(413, "too_large", "图片超过 10MB，请压缩后再上传")
+    except MultipartError as exc:
+        return _error(400, "invalid_format", str(exc))
 
-    if not (data.startswith(JPEG_MAGIC) or data.startswith(PNG_MAGIC)):
+    try:
+        file_data, polygons_raw = _parse_multipart(content_type, body)
+    except MultipartError as exc:
+        return _error(400, "invalid_format", str(exc))
+
+    if file_data is None:
+        return _error(400, "invalid_format", "请求中缺少 file 文件字段")
+    if len(file_data) > MAX_UPLOAD_BYTES:
+        return _error(413, "too_large", "图片超过 10MB，请压缩后再上传")
+    if not (file_data.startswith(JPEG_MAGIC) or file_data.startswith(PNG_MAGIC)):
         return _error(400, "invalid_format", "只支持 JPEG 或 PNG 图片，请重新选择文件")
 
     try:
-        image = _decode_image(data)
+        image = _decode_image(file_data)
     except ValueError:
         return _error(400, "invalid_format", "图片无法读取，请上传有效的 JPEG 或 PNG 图片")
 
     width, height = image.size
     try:
-        polygon_list = _parse_polygons(polygons, width, height)
+        polygon_list = _parse_polygons(polygons_raw, width, height)
     except PolygonError as exc:
         return _error(422, "bad_polygons", str(exc))
 
@@ -165,7 +323,7 @@ def detect_endpoint(
         return _error(503, "model_unavailable", MODEL_MISSING_MESSAGE)
 
     try:
-        detections, inference_ms = detector.detect(image, polygon_list)
+        detections, inference_ms = await run_in_threadpool(detector.detect, image, polygon_list)
     except detector.ModelUnavailableError:
         return _error(503, "model_unavailable", MODEL_MISSING_MESSAGE)
     except Exception:  # noqa: BLE001 - 推理异常统一返回 internal_error
