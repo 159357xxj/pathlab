@@ -1,5 +1,5 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21
-import { Check, CircleX, Pencil, Trash2, Undo2, Upload } from 'lucide-react'
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R4A 2026-11-22
+import { Check, CircleX, Images, Pencil, Trash2, Undo2, Upload } from 'lucide-react'
 
 import { Button, Card, Switch } from '../ui'
 import { useCaseStore } from '../../store/caseStore'
@@ -9,6 +9,7 @@ interface CanvasToolbarProps {
   hasImage: boolean
   uploading: boolean
   onUploadClick: () => void
+  onSelectSample: () => void
   onDraw: () => void
   onFinish: () => void
   onUndo: () => void
@@ -27,6 +28,7 @@ export function CanvasToolbar({
   hasImage,
   uploading,
   onUploadClick,
+  onSelectSample,
   onDraw,
   onFinish,
   onUndo,
@@ -56,12 +58,16 @@ export function CanvasToolbar({
           <Upload className="size-4" aria-hidden="true" />
           上传图片
         </Button>
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" size="md" disabled title="R4A 提供">
-            选择示例
-          </Button>
-          <span className="text-sm text-muted">R4A 提供</span>
-        </div>
+        <Button
+          variant="secondary"
+          size="md"
+          onClick={onSelectSample}
+          disabled={uploading}
+          data-testid="open-sample-gallery"
+        >
+          <Images className="size-4" aria-hidden="true" />
+          选择示例
+        </Button>
 
         <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
 

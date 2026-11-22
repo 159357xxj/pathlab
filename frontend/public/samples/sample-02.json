@@ -1,0 +1,119 @@
+{
+  "id": "sample-02",
+  "title": "框偏了，还有一个误检",
+  "description": "自行车框明显偏了，右侧空地上多出一个误检框；盆栽需要人工复核。",
+  "image": "sample-02.jpg",
+  "width": 1600,
+  "height": 1200,
+  "featured": false,
+  "errorCase": "false_positive",
+  "placeholder": true,
+  "polygons": [
+    [
+      [
+        500,
+        1200
+      ],
+      [
+        930,
+        1200
+      ],
+      [
+        820,
+        690
+      ],
+      [
+        620,
+        690
+      ]
+    ]
+  ],
+  "detections": [
+    {
+      "id": "d1",
+      "class_name": "potted plant",
+      "label_zh": "盆栽",
+      "confidence": 0.76,
+      "box": [
+        800.0,
+        770.0,
+        1055.0,
+        1040.0
+      ],
+      "status": "review",
+      "reason": "检测框与盲道重叠 26%，但接地点在盲道外",
+      "ground_point": [
+        927.5,
+        1040.0
+      ],
+      "overlap_ratio": 0.2603
+    },
+    {
+      "id": "d2",
+      "class_name": "bicycle",
+      "label_zh": "自行车",
+      "confidence": 0.62,
+      "box": [
+        530.0,
+        890.0,
+        890.0,
+        1185.0
+      ],
+      "status": "suspected",
+      "reason": "底边中心点位于盲道区域内",
+      "ground_point": [
+        710.0,
+        1185.0
+      ],
+      "overlap_ratio": 0.9474
+    },
+    {
+      "id": "d3",
+      "class_name": "dog",
+      "label_zh": "狗",
+      "confidence": 0.32,
+      "box": [
+        1180.0,
+        880.0,
+        1310.0,
+        1010.0
+      ],
+      "status": "clear",
+      "reason": "接地点不在盲道内，重叠比例 0%",
+      "ground_point": [
+        1245.0,
+        1010.0
+      ],
+      "overlap_ratio": 0.0
+    }
+  ],
+  "groundTruth": [
+    {
+      "id": "g1",
+      "class_name": "bicycle",
+      "label_zh": "自行车",
+      "box": [
+        430,
+        820,
+        790,
+        1115
+      ],
+      "occupies": "yes",
+      "note": "自行车停在盲道上，AI 框整体向右下偏移。"
+    },
+    {
+      "id": "g2",
+      "class_name": "potted plant",
+      "label_zh": "盆栽",
+      "box": [
+        805,
+        775,
+        1050,
+        1035
+      ],
+      "occupies": "unsure",
+      "note": "盆栽压到盲道边缘，接地点在外，重叠较多，需要人工复核。"
+    }
+  ],
+  "errorExplanation": "右侧空地上没有任何物体，模型却给出了 0.32 的低分“狗”框。这是典型的误检：低置信度不等于一定存在，调高阈值可以过滤掉它；但真实遮挡或小目标也可能分数偏低，所以仍要人工看。"
+}

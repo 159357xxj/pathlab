@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R4A 2026-11-22
 import { cn } from '../../lib/cn'
 import { useCaseStore } from '../../store/caseStore'
 
@@ -10,7 +10,7 @@ function boundsOf(points: ReadonlyArray<{ x: number; y: number }>): string {
 }
 
 /**
- * 已画盲道区域的键盘入口：画布本身是 role="img"，不能让键盘选中某个区域。
+ * 已画盲道区域的键盘入口：画布上的图形本身不能由键盘选中。
  * 这里给每个区域一个可 Tab 的按钮，Enter/Space 等同于点击画布上的区域。
  * 区域多时列表在自身范围内滚动（最多两行高度），不会顶出画布可用高度、也不会被固定页脚盖住。
  */

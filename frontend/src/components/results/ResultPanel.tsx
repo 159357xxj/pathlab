@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B；修改：R3B-fix1 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22
 import { CircleQuestionMark } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router'
@@ -14,10 +14,13 @@ import { Button, Card, EmptyState, Slider, StatusBadge } from '../ui'
 
 const THRESHOLD_HELP =
   '滑块只是筛选本次识别的结果，不会重新运行模型；模型本次没有检出的物体，调低阈值也不会出现。'
+const SAMPLE_THRESHOLD_HELP =
+  '滑块只是筛选这份预存结果，不会重新运行模型；模型这次没有检出的物体，调低阈值也不会出现。'
 
 export function ResultPanel() {
   const navigate = useNavigate()
   const imageUrl = useCaseStore((state) => state.imageUrl)
+  const sample = useCaseStore((state) => state.sample)
   const threshold = useCaseStore((state) => state.threshold)
   const setThreshold = useCaseStore((state) => state.setThreshold)
   const selectedTargetId = useCaseStore((state) => state.selectedTargetId)
@@ -59,11 +62,17 @@ export function ResultPanel() {
     }
   }
 
+  const goPractice = () => {
+    if (sample) {
+      navigate('/practice')
+    }
+  }
+
   return (
     <Card className="p-4" data-testid="result-panel">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-semibold text-primary">检测结果</h2>
-        <span className="text-sm text-muted">本次推理</span>
+        <span className="text-sm text-muted">{sample ? '预存结果' : '本次推理'}</span>
       </div>
 
       <Slider
@@ -75,7 +84,7 @@ export function ResultPanel() {
         step={0.01}
         disabled={!detections}
         onChange={setThreshold}
-        help={THRESHOLD_HELP}
+        help={sample ? SAMPLE_THRESHOLD_HELP : THRESHOLD_HELP}
       />
 
       <p
@@ -206,12 +215,17 @@ export function ResultPanel() {
         <Button
           className="mt-2 w-full"
           variant="secondary"
-          disabled
-          title="在预设示例上可用"
+          disabled={!sample}
+          onClick={goPractice}
+          title={!sample ? '在预设示例上可用' : undefined}
         >
           先猜后看练习
         </Button>
-        <p className="mt-2 text-center text-sm text-muted">先猜后看练习在预设示例上可用。</p>
+        <p className="mt-2 text-center text-sm text-muted">
+          {sample
+            ? '练习只用于有标准答案的预设示例。'
+            : '先猜后看练习在预设示例上可用。'}
+        </p>
       </div>
     </Card>
   )

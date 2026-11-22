@@ -1,0 +1,30 @@
+[
+  {
+    "id": "sample-01",
+    "title": "自行车停在盲道上",
+    "description": "自行车占住盲道，AI 判断正确；锥桶不在模型认识的类别里。",
+    "tags": [
+      "含 AI 错误",
+      "占位",
+      "模型局限"
+    ],
+    "featured": true,
+    "errorCase": "unknown_class",
+    "placeholder": true,
+    "thumbnail": "sample-01.jpg"
+  },
+  {
+    "id": "sample-02",
+    "title": "框偏了，还有一个误检",
+    "description": "自行车框明显偏了，右侧空地上多出一个误检框；盆栽需要人工复核。",
+    "tags": [
+      "含 AI 错误",
+      "占位",
+      "误检"
+    ],
+    "featured": false,
+    "errorCase": "false_positive",
+    "placeholder": true,
+    "thumbnail": "sample-02.jpg"
+  }
+]

@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R4A 2026-11-22
 // R3A 截图：空状态、上传后、画好两个盲道区域；1366×768 与 1920×1080 各一套。
 // 默认输出到 docs/screenshots/R3A；用 PATHLAB_ROUND=R3A-fix1 可输出到对应的修复轮目录。
 import { mkdir } from 'node:fs/promises'
@@ -96,7 +96,7 @@ test.describe('PathLab R3A 截图', () => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height })
       await page.goto('/detect', { waitUntil: 'networkidle' })
       await expect(page.getByRole('heading', { name: '盲道检测' })).toBeVisible()
-      await expect(page.getByRole('button', { name: '选择示例' }).first()).toBeDisabled()
+      await expect(page.getByRole('button', { name: '选择示例' }).first()).toBeEnabled()
       await screenshot(page, outputDir, 'detect_empty', viewport.name)
 
       await uploadSample(page)

@@ -1,0 +1,113 @@
+{
+  "id": "sample-01",
+  "title": "自行车停在盲道上",
+  "description": "自行车占住盲道，AI 判断正确；锥桶不在模型认识的类别里。",
+  "image": "sample-01.jpg",
+  "width": 1600,
+  "height": 1200,
+  "featured": true,
+  "errorCase": "unknown_class",
+  "placeholder": true,
+  "polygons": [
+    [
+      [
+        500,
+        1200
+      ],
+      [
+        930,
+        1200
+      ],
+      [
+        820,
+        690
+      ],
+      [
+        620,
+        690
+      ]
+    ]
+  ],
+  "detections": [
+    {
+      "id": "d1",
+      "class_name": "bicycle",
+      "label_zh": "自行车",
+      "confidence": 0.92,
+      "box": [
+        548.0,
+        872.0,
+        898.0,
+        1122.0
+      ],
+      "status": "suspected",
+      "reason": "底边中心点位于盲道区域内",
+      "ground_point": [
+        723.0,
+        1122.0
+      ],
+      "overlap_ratio": 0.9396
+    },
+    {
+      "id": "d2",
+      "class_name": "person",
+      "label_zh": "行人",
+      "confidence": 0.83,
+      "box": [
+        1160.0,
+        755.0,
+        1300.0,
+        1143.0
+      ],
+      "status": "clear",
+      "reason": "接地点不在盲道内，重叠比例 0%（行人多为临时经过）",
+      "ground_point": [
+        1230.0,
+        1143.0
+      ],
+      "overlap_ratio": 0.0
+    }
+  ],
+  "groundTruth": [
+    {
+      "id": "g1",
+      "class_name": "bicycle",
+      "label_zh": "自行车",
+      "box": [
+        545,
+        875,
+        900,
+        1120
+      ],
+      "occupies": "yes",
+      "note": "车轮压在盲道上，接地点在盲道内。"
+    },
+    {
+      "id": "g2",
+      "class_name": "traffic_cone",
+      "label_zh": "锥桶",
+      "box": [
+        665,
+        700,
+        775,
+        860
+      ],
+      "occupies": "yes",
+      "note": "锥桶立在盲道中间；COCO 80 类里没有锥桶，模型无法检出。"
+    },
+    {
+      "id": "g3",
+      "class_name": "person",
+      "label_zh": "行人",
+      "box": [
+        1165,
+        760,
+        1295,
+        1140
+      ],
+      "occupies": "no",
+      "note": "行人站在盲道外，只是临时经过。"
+    }
+  ],
+  "errorExplanation": "锥桶是校园盲道常见的障碍物，但 COCO 80 类里没有锥桶。模型不是“看见了却画错”，而是根本没有这个概念；这类目标只能靠人工复核或补充训练数据。"
+}

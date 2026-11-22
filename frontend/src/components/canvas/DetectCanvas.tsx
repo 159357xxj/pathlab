@@ -1,6 +1,6 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22
 import type { KonvaEventObject } from 'konva/lib/Node'
-import { Pencil } from 'lucide-react'
+import { Pencil, WifiOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import { Image as KonvaImage, Layer, Rect, Stage } from 'react-konva'
@@ -11,6 +11,7 @@ import { useCaseStore } from '../../store/caseStore'
 import { BlindPathHandles } from './BlindPathHandles'
 import { BlindPathLayer } from './BlindPathLayer'
 import { DetectionBoxes } from './DetectionBoxes'
+import { SampleErrorBadges } from './SampleErrorBadges'
 import { fitImageToCanvas, stageToImagePoint } from './canvasGeometry'
 import { useCanvasImage } from './useCanvasImage'
 import { useElementSize } from './useElementSize'
@@ -39,6 +40,7 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
   const isDrawing = useCaseStore((state) => state.isDrawing)
   const draftPoints = useCaseStore((state) => state.draftPoints)
   const showImage = useCaseStore((state) => state.layers.image)
+  const sample = useCaseStore((state) => state.sample)
   const detections = useCaseStore((state) => state.detections)
   const threshold = useCaseStore((state) => state.threshold)
   const selectedTargetId = useCaseStore((state) => state.selectedTargetId)
@@ -191,8 +193,10 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
       data-image-rect={`${Math.round(metrics.offsetX)},${Math.round(metrics.offsetY)},${Math.round(metrics.displayWidth)},${Math.round(metrics.displayHeight)}`}
       data-visible-boxes={visibleDetectionCount}
       data-highlighted-target={highlightedTargetId ?? ''}
+      data-sample-id={sample?.id ?? ''}
+      data-offline-sample={sample ? 'true' : 'false'}
       aria-label="盲道标注画布"
-      role="img"
+      role="group"
     >
       {size.width > 0 && size.height > 0 && (
         <Stage
@@ -227,6 +231,23 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
           </Layer>
         </Stage>
       )}
+
+      {sample ? (
+        <div className="pointer-events-none absolute left-3 top-3 z-20 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2">
+          <span className="inline-flex items-center gap-2 rounded-pill bg-brand-soft px-3 py-1 text-sm font-semibold text-brand-ink shadow-card">
+            <WifiOff className="size-3.5" aria-hidden="true" />
+            预设示例 · 离线可用
+          </span>
+          {sample.placeholder ? (
+            <span className="inline-flex items-center gap-2 rounded-pill bg-info-soft px-3 py-1 text-sm font-medium text-info-ink shadow-card">
+              <span aria-hidden="true">ⓘ</span>
+              教学示意 · 占位示例，待替换为真实照片
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {sample ? <SampleErrorBadges key={sample.id} metrics={metrics} /> : null}
 
       {/* 绘制时接管点击：覆盖层只监听点击，不遮挡画布上的悬停预览 */}
       {isDrawing && (

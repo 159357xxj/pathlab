@@ -1,14 +1,17 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22
-import { Image as ImageIcon, LoaderCircle, Upload } from 'lucide-react'
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22
+import { Images, Image as ImageIcon, LoaderCircle, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { CanvasToolbar } from '../components/canvas/CanvasToolbar'
 import { DetectCanvas } from '../components/canvas/DetectCanvas'
 import { RegionList } from '../components/canvas/RegionList'
+import { SampleGallery } from '../components/canvas/SampleGallery'
 import { ResultPanel } from '../components/results/ResultPanel'
 import {
   Button,
   Card,
+  DemoTag,
   EmptyState,
   Stepper,
   Toast,
@@ -26,6 +29,7 @@ import {
   orientationMatches,
   validateImageFile,
 } from '../lib/image'
+import { loadSample, sampleImageSrc } from '../lib/samples'
 import { useCaseStore } from '../store/caseStore'
 
 interface Notice {
@@ -53,6 +57,8 @@ export function DetectPage() {
   const imageHeight = useCaseStore((state) => state.imageHeight)
   const imageName = useCaseStore((state) => state.imageName)
   const source = useCaseStore((state) => state.source)
+  const sample = useCaseStore((state) => state.sample)
+  const sampleId = useCaseStore((state) => state.sampleId)
   const polygons = useCaseStore((state) => state.polygons)
   const detections = useCaseStore((state) => state.detections)
   const isDrawing = useCaseStore((state) => state.isDrawing)
@@ -66,18 +72,24 @@ export function DetectPage() {
   const clearPolygons = useCaseStore((state) => state.clearPolygons)
   const setImage = useCaseStore((state) => state.setImage)
   const setDetections = useCaseStore((state) => state.setDetections)
+  const loadSampleCase = useCaseStore((state) => state.loadSampleCase)
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const [notice, setNotice] = useState<Notice | null>(null)
   const [confirmClear, setConfirmClear] = useState(false)
   const [confirmUnlabeledDetect, setConfirmUnlabeledDetect] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [detecting, setDetecting] = useState(false)
+  const [sampleLoading, setSampleLoading] = useState(false)
+  const [galleryOpen, setGalleryOpen] = useState(false)
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const asideRef = useRef<HTMLElement>(null)
   const resultRef = useRef<HTMLDivElement>(null)
   const dragDepth = useRef(0)
   const uploadSequence = useRef(0)
+  const sampleSequence = useRef(0)
+  const requestedSample = useRef<string | null>(null)
   const detectionSequence = useRef(0)
   const noticeSequence = useRef(0)
   const hadDetection = useRef(detections !== null)
@@ -89,9 +101,50 @@ export function DetectPage() {
 
   const closeNotice = useCallback(() => setNotice(null), [])
 
+  const loadSampleById = useCallback(
+    async (id: string) => {
+      sampleSequence.current += 1
+      const sequence = sampleSequence.current
+      setSampleLoading(true)
+      setDetecting(false)
+      try {
+        const loaded = await loadSample(id)
+        if (sequence !== sampleSequence.current) {
+          return
+        }
+        const previousUrl = useCaseStore.getState().imageUrl
+        loadSampleCase(loaded, sampleImageSrc(loaded.image))
+        if (previousUrl?.startsWith('blob:')) {
+          URL.revokeObjectURL(previousUrl)
+        }
+        setGalleryOpen(false)
+        showNotice(
+          'success',
+          '预设示例已载入',
+          'AI 结果和标准答案都已保存在本地，不连接后端也能查看。',
+        )
+      } catch (error) {
+        if (sequence !== sampleSequence.current) {
+          return
+        }
+        const message =
+          error instanceof Error ? error.message : '示例载入失败，请稍后重试。'
+        showNotice('error', '示例载入失败', message)
+        throw error
+      } finally {
+        if (sequence === sampleSequence.current) {
+          setSampleLoading(false)
+        }
+      }
+    },
+    [loadSampleCase, showNotice],
+  )
+
   const uploadFile = useCallback(
     async (file: File) => {
       uploadSequence.current += 1
+      sampleSequence.current += 1
+      setSampleLoading(false)
       detectionSequence.current += 1
       const sequence = uploadSequence.current
       setUploading(true)
@@ -340,16 +393,38 @@ export function DetectPage() {
     showNotice,
   ])
 
+  const requestedSampleId = searchParams.get('sample')
+  useEffect(() => {
+    if (!requestedSampleId || requestedSample.current === requestedSampleId) {
+      return
+    }
+    requestedSample.current = requestedSampleId
+    void loadSampleById(requestedSampleId)
+      .then(() => {
+        setSearchParams({}, { replace: true })
+      })
+      .catch(() => {
+        requestedSample.current = null
+      })
+  }, [loadSampleById, requestedSampleId, setSearchParams])
+
+  const sampleStepMessage = sample
+    ? sample.placeholder
+      ? '预设占位示例已载入：结果已保存，可切换图层、调阈值、拖动盲道，完全不依赖后端。'
+      : '预设示例已载入：结果和标准答案都已保存，可离线体验全部功能。'
+    : null
   const step = progressFor(imageUrl, polygons.length, detections !== null)
   const stepMessage = !imageUrl
     ? '先上传一张盲道照片。'
     : detecting
       ? '正在识别，请稍候。'
-      : detections !== null
-        ? `检测完成，共 ${detections.length} 个结果，可在下方按阈值筛选。`
-        : polygons.length === 0
-          ? '还没画盲道也可以检测，但所有目标会显示为未判定。'
-          : `已画好 ${polygons.length} 个区域，可以开始检测。`
+      : sampleStepMessage
+        ? sampleStepMessage
+        : detections !== null
+          ? `检测完成，共 ${detections.length} 个结果，可在下方按阈值筛选。`
+          : polygons.length === 0
+            ? '还没画盲道也可以检测，但所有目标会显示为未判定。'
+            : `已画好 ${polygons.length} 个区域，可以开始检测。`
 
   // 检测完成后把右侧面板滚到结果区，1366×768 下不用再找列表；
   // 这里只改面板自己的滚动位置，画布不跟着动。
@@ -385,6 +460,7 @@ export function DetectPage() {
             hasImage={Boolean(imageUrl)}
             uploading={uploading}
             onUploadClick={() => inputRef.current?.click()}
+            onSelectSample={() => setGalleryOpen(true)}
             onDraw={handleDraw}
             onFinish={handleFinish}
             onUndo={handleUndo}
@@ -411,7 +487,7 @@ export function DetectPage() {
                 className="m-auto"
                 icon={ImageIcon}
                 title="还没有图片"
-                description="把 JPG 或 PNG 照片拖到这里，或点下面的按钮上传。单张不超过 10MB。"
+                description="把 JPG 或 PNG 照片拖到这里，或选择一张内置示例。单张不超过 10MB。"
                 action={
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     <Button
@@ -422,12 +498,14 @@ export function DetectPage() {
                       <Upload className="size-4" aria-hidden="true" />
                       上传图片
                     </Button>
-                    <div className="flex items-center gap-2">
-                      <Button variant="secondary" disabled title="R4A 提供">
-                        选择示例
-                      </Button>
-                      <span className="text-sm text-muted">R4A 提供</span>
-                    </div>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setGalleryOpen(true)}
+                      disabled={uploading}
+                    >
+                      <Images className="size-4" aria-hidden="true" />
+                      选择示例
+                    </Button>
                   </div>
                 }
               />
@@ -448,6 +526,23 @@ export function DetectPage() {
                   <p className="mt-3 text-lg font-semibold text-primary">
                     正在识别…（首次可能需要几秒）
                   </p>
+                </div>
+              </div>
+            )}
+
+            {sampleLoading && (
+              <div
+                className="absolute inset-0 z-30 flex items-center justify-center bg-surface/80 backdrop-blur-[1px]"
+                data-testid="sample-loading-overlay"
+                role="status"
+                aria-live="polite"
+              >
+                <div className="px-6 text-center">
+                  <LoaderCircle
+                    className="mx-auto size-8 animate-spin text-brand-ink"
+                    aria-hidden="true"
+                  />
+                  <p className="mt-3 text-lg font-semibold text-primary">正在载入示例…</p>
                 </div>
               </div>
             )}
@@ -474,15 +569,21 @@ export function DetectPage() {
           <Card className="p-4">
             <Stepper steps={['图片', '盲道', '检测']} current={step} />
             <p className="mt-3 text-sm leading-relaxed text-secondary">{stepMessage}</p>
+            {sample ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <DemoTag text="离线可用" />
+                <span className="text-sm text-muted">此示例不会请求后端</span>
+              </div>
+            ) : null}
             <Button
               className="mt-3 w-full"
               size="lg"
               loading={detecting}
-              disabled={!imageUrl || !imageFile || detecting || uploading}
+              disabled={!imageUrl || !imageFile || detecting || uploading || Boolean(sample)}
               onClick={handleStartDetect}
               data-testid="start-detect"
             >
-              {detecting ? '正在识别…' : '开始检测'}
+              {detecting ? '正在识别…' : sample ? '示例结果已载入' : '开始检测'}
             </Button>
           </Card>
 
@@ -490,16 +591,27 @@ export function DetectPage() {
             <ResultPanel />
           </div>
 
-          <Card className="p-4">
+          <Card className="p-4" data-testid="current-case-panel" data-sample-id={sampleId ?? ''}>
             <h2 className="text-sm font-semibold text-primary">当前案例</h2>
             {imageUrl ? (
               <dl className="mt-3 space-y-2 text-sm">
                 <div className="flex items-start justify-between gap-3">
                   <dt className="shrink-0 text-secondary">来源</dt>
                   <dd className="text-right font-medium text-primary">
-                    {source === 'sample' ? '预设示例' : '本地上传'}
+                    {source === 'sample' ? '预设示例 · 离线' : '本地上传'}
                   </dd>
                 </div>
+                {sample ? (
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="shrink-0 text-secondary">标题</dt>
+                    <dd
+                      className="min-w-0 text-right font-medium break-words text-primary"
+                      data-testid="current-sample-title"
+                    >
+                      {sample.title}
+                    </dd>
+                  </div>
+                ) : null}
                 <div className="flex items-start justify-between gap-3">
                   <dt className="shrink-0 text-secondary">图片</dt>
                   <dd className="min-w-0 text-right font-medium break-all text-primary">
@@ -524,6 +636,11 @@ export function DetectPage() {
                 还没有图片。上传后，这里会显示文件名、原图尺寸和已画的盲道区域数量。
               </p>
             )}
+            {sample?.placeholder ? (
+              <p className="mt-3 rounded-control bg-info-soft px-3 py-2 text-sm leading-relaxed text-info-ink">
+                这是教学示意占位图，待组员替换为真实照片。
+              </p>
+            ) : null}
           </Card>
         </aside>
       </div>
@@ -601,6 +718,12 @@ export function DetectPage() {
           </div>
         </div>
       )}
+
+      <SampleGallery
+        open={galleryOpen}
+        onClose={() => setGalleryOpen(false)}
+        onSelect={loadSampleById}
+      />
 
       <span className="sr-only" aria-live="polite">
         {isDrawing ? `正在绘制盲道，已有 ${draftPoints.length} 个顶点` : ''}

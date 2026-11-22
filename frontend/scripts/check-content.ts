@@ -1,0 +1,299 @@
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A
+/**
+ * 校验 frontend/public/samples 下的全部预设示例。
+ * 运行：npm run check:content
+ * 不依赖浏览器或后端；图片只读文件头，不加载到内存解码。
+ */
+import { readFile, readdir } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import type { ZodError } from 'zod'
+
+import {
+  sampleIndexSchema,
+  sampleSchema,
+  type Sample,
+} from '../src/content/schema.ts'
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const FRONTEND_ROOT = path.resolve(HERE, '..')
+const SAMPLES_DIR = path.join(FRONTEND_ROOT, 'public', 'samples')
+
+interface ImageSize {
+  width: number
+  height: number
+}
+
+function formatPath(segments: ReadonlyArray<string | number>): string {
+  let result = ''
+  for (const segment of segments) {
+    if (typeof segment === 'number') {
+      result += `[${segment}]`
+    } else {
+      result += result ? `.${segment}` : segment
+    }
+  }
+  return result
+}
+
+function formatZodError(fileName: string, error: ZodError): string[] {
+  return error.issues.map((issue) => {
+    const field = formatPath(issue.path)
+    return field
+      ? `${fileName} 的 ${field} ${issue.message}`
+      : `${fileName} ${issue.message}`
+  })
+}
+
+async function readJson(fileName: string): Promise<{ body?: unknown; errors: string[] }> {
+  const filePath = path.join(SAMPLES_DIR, fileName)
+  let text: string
+  try {
+    text = await readFile(filePath, 'utf8')
+  } catch {
+    return { errors: [`找不到文件 ${fileName}`] }
+  }
+  try {
+    return { body: JSON.parse(text) as unknown, errors: [] }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { errors: [`${fileName} 不是有效的 JSON：${message}`] }
+  }
+}
+
+function pngSize(buffer: Buffer): ImageSize | null {
+  if (buffer.length < 24 || buffer.readUInt32BE(0) !== 0x89504e47) {
+    return null
+  }
+  return {
+    width: buffer.readUInt32BE(16),
+    height: buffer.readUInt32BE(20),
+  }
+}
+
+function jpegSize(buffer: Buffer): ImageSize | null {
+  if (buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8) {
+    return null
+  }
+
+  let offset = 2
+  while (offset + 3 < buffer.length) {
+    if (buffer[offset] !== 0xff) {
+      offset += 1
+      continue
+    }
+    let marker = buffer[offset + 1]
+    while (marker === 0xff) {
+      offset += 1
+      marker = buffer[offset + 1]
+    }
+    offset += 2
+
+    if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      continue
+    }
+    if (marker === 0xd9 || marker === 0xda) {
+      return null
+    }
+    if (offset + 2 > buffer.length) {
+      return null
+    }
+    const length = buffer.readUInt16BE(offset)
+    if (length < 2 || offset + length > buffer.length) {
+      return null
+    }
+
+    const isStartOfFrame =
+      marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)
+    if (isStartOfFrame && length >= 7) {
+      return {
+        height: buffer.readUInt16BE(offset + 3),
+        width: buffer.readUInt16BE(offset + 5),
+      }
+    }
+    offset += length
+  }
+  return null
+}
+
+async function imageSize(fileName: string): Promise<ImageSize | null> {
+  const buffer = await readFile(path.join(SAMPLES_DIR, fileName))
+  if (fileName.toLowerCase().endsWith('.png')) {
+    return pngSize(buffer)
+  }
+  if (/\.(?:jpe?g)$/i.test(fileName)) {
+    return jpegSize(buffer)
+  }
+  return pngSize(buffer) ?? jpegSize(buffer)
+}
+
+function checkGeometry(sample: Sample): string[] {
+  const errors: string[] = []
+  const within = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x <= sample.width && y <= sample.height
+
+  const duplicateIds = (kind: 'detections' | 'groundTruth') => {
+    const seen = new Set<string>()
+    sample[kind].forEach((item, index) => {
+      if (seen.has(item.id)) {
+        errors.push(`${sample.id}.json 的 ${kind}[${index}].id“${item.id}”重复`)
+      }
+      seen.add(item.id)
+    })
+  }
+  duplicateIds('detections')
+  duplicateIds('groundTruth')
+
+  sample.polygons.forEach((polygon, polygonIndex) => {
+    polygon.forEach(([x, y], pointIndex) => {
+      if (!within(x, y)) {
+        errors.push(
+          `${sample.id}.json 的 polygons[${polygonIndex}][${pointIndex}] 超出图片 ${sample.width}×${sample.height} 的范围`,
+        )
+      }
+    })
+  })
+
+  const checkBox = (kind: 'detections' | 'groundTruth', index: number, box: number[]) => {
+    const [x1, y1, x2, y2] = box
+    if (!within(x1, y1) || !within(x2, y2)) {
+      errors.push(
+        `${sample.id}.json 的 ${kind}[${index}].box 超出图片 ${sample.width}×${sample.height} 的范围`,
+      )
+    }
+    if (x2 <= x1 || y2 <= y1) {
+      errors.push(
+        `${sample.id}.json 的 ${kind}[${index}].box 必须满足 x2 > x1 且 y2 > y1`,
+      )
+    }
+  }
+
+  sample.detections.forEach((detection, index) => checkBox('detections', index, detection.box))
+  sample.groundTruth.forEach((item, index) => checkBox('groundTruth', index, item.box))
+  return errors
+}
+
+const errors: string[] = []
+const indexRead = await readJson('index.json')
+errors.push(...indexRead.errors)
+
+let entries: Array<{
+  id: string
+  title: string
+  description: string
+  featured: boolean
+  errorCase: string | null
+  placeholder: boolean
+  thumbnail: string
+}> = []
+
+if (indexRead.body !== undefined) {
+  const parsedIndex = sampleIndexSchema.safeParse(indexRead.body)
+  if (!parsedIndex.success) {
+    errors.push(...formatZodError('index.json', parsedIndex.error))
+  } else {
+    entries = parsedIndex.data
+  }
+}
+
+const ids = new Map<string, number>()
+for (const entry of entries) {
+  ids.set(entry.id, (ids.get(entry.id) ?? 0) + 1)
+}
+for (const [id, count] of ids) {
+  if (count > 1) {
+    errors.push(`index.json 的 id“${id}”出现了 ${count} 次，id 不能重复`)
+  }
+}
+if (entries.length > 0 && !entries.some((entry) => entry.featured)) {
+  errors.push('index.json 至少需要 1 个 featured 为 true 的示例，供首页案例区使用')
+}
+
+let files: string[]
+try {
+  files = (await readdir(SAMPLES_DIR))
+    .filter((fileName) => fileName.endsWith('.json') && fileName !== 'index.json')
+    .sort()
+} catch {
+  console.error(`找不到示例目录：${SAMPLES_DIR}`)
+  process.exit(1)
+}
+
+const indexedSamples = new Set(entries.map((entry) => entry.id))
+for (const fileName of files) {
+  const id = path.basename(fileName, '.json')
+  if (!indexedSamples.has(id)) {
+    errors.push(`${fileName} 没有出现在 index.json 中`)
+  }
+}
+
+for (const entry of entries) {
+  const fileName = `${entry.id}.json`
+  if (!files.includes(fileName)) {
+    errors.push(`index.json 中的 ${entry.id} 没有对应的 ${fileName}`)
+    continue
+  }
+
+  const sampleRead = await readJson(fileName)
+  if (sampleRead.errors.length > 0) {
+    errors.push(...sampleRead.errors)
+    continue
+  }
+  const parsedSample = sampleSchema.safeParse(sampleRead.body)
+  if (!parsedSample.success) {
+    errors.push(...formatZodError(fileName, parsedSample.error))
+    continue
+  }
+
+  const sample = parsedSample.data
+  if (sample.id !== entry.id) {
+    errors.push(`${fileName} 的 id 是“${sample.id}”，与 index.json 的 id“${entry.id}”不一致`)
+  }
+  if (sample.title !== entry.title) {
+    errors.push(`${fileName} 的 title 与 index.json 不一致`)
+  }
+  if (sample.description !== entry.description) {
+    errors.push(`${fileName} 的 description 与 index.json 不一致`)
+  }
+  if (sample.featured !== entry.featured) {
+    errors.push(`${fileName} 的 featured 与 index.json 不一致`)
+  }
+  if (sample.errorCase !== entry.errorCase) {
+    errors.push(`${fileName} 的 errorCase 与 index.json 不一致`)
+  }
+  if (sample.placeholder !== entry.placeholder) {
+    errors.push(`${fileName} 的 placeholder 与 index.json 不一致`)
+  }
+  if (sample.image !== entry.thumbnail) {
+    errors.push(`${fileName} 的 image 与 index.json 的 thumbnail 不一致`)
+  }
+
+  let actual: ImageSize | null = null
+  try {
+    actual = await imageSize(sample.image)
+  } catch {
+    errors.push(`${fileName} 的 image“${sample.image}”不存在`)
+  }
+  if (actual) {
+    if (actual.width !== sample.width || actual.height !== sample.height) {
+      errors.push(
+        `${fileName} 的 width/height 写的是 ${sample.width}×${sample.height}，图片实际是 ${actual.width}×${actual.height}`,
+      )
+    }
+  } else if (errors.every((message) => !message.includes(sample.image))) {
+    errors.push(`${fileName} 的 image“${sample.image}”不是能读取的 JPG 或 PNG`)
+  }
+
+  errors.push(...checkGeometry(sample))
+}
+
+if (errors.length > 0) {
+  console.error('内容校验失败：')
+  for (const message of errors) {
+    console.error(`- ${message}`)
+  }
+  process.exitCode = 1
+} else {
+  console.log(`内容校验通过：${entries.length} 个示例，index.json、示例 JSON、图片和宽高全部一致。`)
+}

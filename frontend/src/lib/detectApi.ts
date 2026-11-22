@@ -1,22 +1,8 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B；修改：R4A 2026-11-22
 import { z } from 'zod'
 
 import { DETECTION_TIMEOUT_MS } from '../config/detection'
-import type { DetectionTarget } from '../store/caseStore'
-
-const statusSchema = z.enum(['suspected', 'review', 'clear', 'undetermined'])
-
-const detectionSchema = z.object({
-  id: z.string(),
-  class_name: z.string(),
-  label_zh: z.string(),
-  confidence: z.number(),
-  box: z.tuple([z.number(), z.number(), z.number(), z.number()]),
-  ground_point: z.tuple([z.number(), z.number()]),
-  overlap_ratio: z.number(),
-  status: statusSchema,
-  reason: z.string(),
-})
+import { detectionTargetSchema, type DetectionTargetData } from '../content/schema'
 
 const detectionResponseSchema = z.object({
   image: z.object({
@@ -28,7 +14,7 @@ const detectionResponseSchema = z.object({
   default_threshold: z.number(),
   review_overlap_ratio: z.number(),
   inference_ms: z.number().int().nonnegative(),
-  detections: z.array(detectionSchema),
+  detections: z.array(detectionTargetSchema),
 })
 
 export interface DetectionResponse {
@@ -38,7 +24,7 @@ export interface DetectionResponse {
   default_threshold: number
   review_overlap_ratio: number
   inference_ms: number
-  detections: DetectionTarget[]
+  detections: DetectionTargetData[]
 }
 
 export type DetectErrorKind =

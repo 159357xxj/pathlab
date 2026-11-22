@@ -10,11 +10,14 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run --passWithNoTests",
+    "check:content": "node --experimental-strip-types scripts/check-content.ts",
     "screenshots": "playwright test --config=playwright.config.ts",
     "check:r3a": "playwright test --config=src/testing/playwright.r3a.config.ts r3a.check",
     "screenshots:r3a": "playwright test --config=src/testing/playwright.r3a.config.ts r3a.screenshot",
     "check:r3b": "playwright test --config=src/testing/playwright.r3b.config.ts r3b.check",
-    "screenshots:r3b": "playwright test --config=src/testing/playwright.r3b.config.ts r3b.screenshot"
+    "screenshots:r3b": "playwright test --config=src/testing/playwright.r3b.config.ts r3b.screenshot",
+    "check:r4a": "playwright test --config=src/testing/playwright.r4a.config.ts r4a.check",
+    "screenshots:r4a": "playwright test --config=src/testing/playwright.r4a.config.ts r4a.screenshot"
   },
   "dependencies": {
     "konva": "^10.9.1",

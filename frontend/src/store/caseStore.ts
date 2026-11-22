@@ -1,9 +1,9 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3B 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3B 2026-11-22；修改：R4A 2026-11-22
 import { create } from 'zustand'
 
 import { CONF_FLOOR, DEFAULT_DISPLAY_THRESHOLD, MAX_DISPLAY_THRESHOLD } from '../config/detection'
+import type { DetectionTargetData, Sample } from '../content/schema'
 import { polygonArea, polygonSelfIntersects, type Point } from '../lib/geometry'
-import type { OccupancyStatus } from '../lib/status'
 
 export type CaseSource = 'upload' | 'sample'
 export type PolygonLayer = 'image' | 'blindPath' | 'detectionBoxes' | 'analysisMarkers'
@@ -13,17 +13,7 @@ export interface TrackPolygon {
   points: Point[]
 }
 
-export interface DetectionTarget {
-  id: string
-  class_name: string
-  label_zh: string
-  confidence: number
-  box: [number, number, number, number]
-  ground_point: [number, number]
-  overlap_ratio: number
-  status: OccupancyStatus
-  reason: string
-}
+export type DetectionTarget = DetectionTargetData
 
 export interface CaseImageInput {
   source: CaseSource
@@ -48,6 +38,7 @@ export type MoveVertexResult = 'ok' | 'crossing' | 'zero-area' | 'missing'
 interface CaseState {
   source: CaseSource | null
   sampleId: string | null
+  sample: Sample | null
   imageUrl: string | null
   imageFile: File | null
   imageWidth: number
@@ -64,6 +55,7 @@ interface CaseState {
   draftPoints: Point[]
 
   setImage: (image: CaseImageInput) => void
+  loadSampleCase: (sample: Sample, imageUrl: string) => void
   clearCase: () => void
   setDetections: (detections: DetectionTarget[] | null) => void
   setThreshold: (threshold: number) => void
@@ -113,6 +105,7 @@ function validPolygon(points: Point[]): MoveVertexResult {
 export const useCaseStore = create<CaseState>((set, get) => ({
   source: null,
   sampleId: null,
+  sample: null,
   imageUrl: null,
   imageFile: null,
   imageWidth: 0,
@@ -131,8 +124,33 @@ export const useCaseStore = create<CaseState>((set, get) => ({
   setImage: (image) =>
     set({
       ...image,
+      sample: null,
       polygons: [],
       detections: null,
+      threshold: DEFAULT_DISPLAY_THRESHOLD,
+      selectedTargetId: null,
+      hoveredTargetId: null,
+      editingPolygonId: null,
+      isDrawing: false,
+      draftPoints: [],
+      layers: DEFAULT_LAYERS,
+    }),
+
+  loadSampleCase: (sample, imageUrl) =>
+    set({
+      source: 'sample',
+      sampleId: sample.id,
+      sample,
+      imageUrl,
+      imageFile: null,
+      imageWidth: sample.width,
+      imageHeight: sample.height,
+      imageName: sample.image,
+      polygons: sample.polygons.map((points, index) => ({
+        id: `sample-polygon-${index + 1}`,
+        points: points.map(([x, y]) => ({ x, y })),
+      })),
+      detections: sample.detections.map((detection) => ({ ...detection })),
       threshold: DEFAULT_DISPLAY_THRESHOLD,
       selectedTargetId: null,
       hoveredTargetId: null,
@@ -146,6 +164,7 @@ export const useCaseStore = create<CaseState>((set, get) => ({
     set({
       source: null,
       sampleId: null,
+      sample: null,
       imageUrl: null,
       imageFile: null,
       imageWidth: 0,

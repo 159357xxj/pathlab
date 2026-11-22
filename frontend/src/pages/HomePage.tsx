@@ -1,8 +1,8 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R4A 2026-11-22
 import { ArrowRight, GraduationCap, MousePointerClick, ScanLine } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { HeroIllustration } from '../components/home/HeroIllustration'
+import { FeaturedSampleCard } from '../components/home/FeaturedSampleCard'
 import { Card, buttonStyles } from '../components/ui'
 
 const steps = [
@@ -69,7 +69,7 @@ export function HomePage() {
             不需要账号，不保存照片和成绩；没有后端也可以先用预设示例体验。
           </p>
         </div>
-        <HeroIllustration />
+        <FeaturedSampleCard />
       </section>
 
       <section aria-labelledby="flow-title">
