@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { Pencil } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -8,6 +8,7 @@ import { Image as KonvaImage, Layer, Rect, Stage } from 'react-konva'
 import { CANVAS_COLORS, CANVAS_PADDING } from '../../config/canvas'
 import { newEdgeCrossesPolyline, type Point } from '../../lib/geometry'
 import { useCaseStore } from '../../store/caseStore'
+import { BlindPathHandles } from './BlindPathHandles'
 import { BlindPathLayer } from './BlindPathLayer'
 import { DetectionBoxes } from './DetectionBoxes'
 import { fitImageToCanvas, stageToImagePoint } from './canvasGeometry'
@@ -220,8 +221,9 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
             )}
           </Layer>
           <Layer>
-            <BlindPathLayer metrics={metrics} pointer={pointer} onBlocked={onBlocked} />
+            <BlindPathLayer metrics={metrics} pointer={pointer} />
             <DetectionBoxes metrics={metrics} />
+            <BlindPathHandles metrics={metrics} onBlocked={onBlocked} />
           </Layer>
         </Stage>
       )}

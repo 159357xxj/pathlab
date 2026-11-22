@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22
 import { Image as ImageIcon, LoaderCircle, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -211,7 +211,7 @@ export function DetectPage() {
         `检测完成，共 ${result.detections.length} 个结果`,
         result.detections.length > 0
           ? '可拖动阈值筛选；点击列表项可以查看判断依据。'
-          : '没有找到模型认识的 12 类物体，可以换一张照片再试。',
+          : '没有找到本网站显示的 12 类物体，可以换一张照片再试。',
       )
 
       // 浏览器 naturalWidth/naturalHeight 与后端 EXIF 校正后的尺寸对账；

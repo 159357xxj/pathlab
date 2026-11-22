@@ -1,5 +1,6 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B；修改：R3B-fix1 2026-11-22
 // R3B 截图：检测完成、选中目标、阈值 0.6；1366×768 与 1920×1080 各一套。
+// 用 PATHLAB_ROUND=R3B-fix1 运行时，标签和输出目录会改用 R3B-fix1。
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -17,7 +18,7 @@ import {
   uploadImage,
 } from './r3bHelpers'
 
-const ROUND = 'R3B'
+const ROUND = process.env.PATHLAB_ROUND ?? 'R3B'
 const viewports = [
   { width: 1366, height: 768, name: '1366x768' },
   { width: 1920, height: 1080, name: '1920x1080' },

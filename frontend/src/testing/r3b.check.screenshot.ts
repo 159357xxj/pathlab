@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B；修改：R3B-fix1 2026-11-22
 // R3B 浏览器自查：真实检测、阈值、实时占用、图层、列表联动、无盲道确认、
 // 空结果、四类后端错误、离线/超时、EXIF 方向核对，以及教学页状态传递。
 import { expect, test, type Page } from '@playwright/test'
@@ -107,13 +107,13 @@ test('真实检测：状态、阈值、实时重算、图层、画布列表联�
     ),
   ).toBeVisible()
 
-  // 阈值高到没有结果时，仍给出模型认识 12 类物体的空状态说明。
+  // 阈值高到没有结果时，仍给出 COCO 80 类与网站显示 12 类的准确说明。
   await setThreshold(page, 0.95)
   await expect(page.getByTestId('results-empty')).toContainText(
     '没有检测到模型认识的目标',
   )
   await expect(page.getByTestId('results-empty')).toContainText(
-    '模型只认识 12 类常见物体，锥桶、垃圾桶等可能识别不出来。',
+    '模型支持 COCO 的 80 类，本网站只显示其中 12 类常见物体；锥桶、垃圾桶等可能识别不出来。',
   )
 
   // 拖动盲道顶点离开目标：状态立刻从疑似占用变成未占用，不再请求后端。
@@ -156,6 +156,123 @@ test('真实检测：状态、阈值、实时重算、图层、画布列表联�
   ).toBe(true)
 })
 
+test('R3B-01 命中回归：检测框内的已选盲道顶点在两种分辨率下都能拖动', async ({
+  page,
+}) => {
+  let detectionRequests = 0
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/api/detect')) {
+      detectionRequests += 1
+    }
+  })
+  const IMAGE_WIDTH = 1920
+  const IMAGE_HEIGHT = 1280
+  const initialVertex = { x: 1564.627249, y: 667.14653 }
+  const insideBoxVertex = { x: 1710, y: 667.14653 }
+  const edgeVertex = { x: 1717.98, y: 667.14653 }
+  const outsideBoxVertex = { x: 1453.573265, y: 667.14653 }
+  const polygon = [
+    initialVertex,
+    { x: 1850, y: 700 },
+    { x: 1850, y: 1270 },
+    { x: 1750, y: 1270 },
+  ].map((point) => ({
+    x: point.x / IMAGE_WIDTH,
+    y: point.y / IMAGE_HEIGHT,
+  }))
+
+  const regionBounds = async () => {
+    const value = await page.getByTestId('region-chip-1').getAttribute('data-bounds')
+    return (value ?? '').split(',').map(Number)
+  }
+
+  const dragVertex = async (
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+  ) => {
+    const fromPoint = await imagePoint(
+      page,
+      from.x / IMAGE_WIDTH,
+      from.y / IMAGE_HEIGHT,
+    )
+    const toPoint = await imagePoint(page, to.x / IMAGE_WIDTH, to.y / IMAGE_HEIGHT)
+    await page.mouse.move(fromPoint.x, fromPoint.y)
+    await page.mouse.down()
+    await page.mouse.move(toPoint.x, toPoint.y, { steps: 20 })
+    await page.mouse.up()
+    await page.waitForTimeout(150)
+  }
+
+  const expectBoundsStart = async (expectedX: number) => {
+    await expect
+      .poll(async () => Math.abs((await regionBounds())[0] - expectedX))
+      .toBeLessThanOrEqual(4)
+  }
+
+  for (const viewport of [
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/detect', { waitUntil: 'networkidle' })
+    await uploadImage(page, SAMPLE_IMAGE)
+    await closeNotice(page)
+    await drawPolygon(page, polygon)
+    const beforeDetection = detectionRequests
+    await startDetection(page)
+    await expect(page.getByTestId('target-list')).toBeVisible({ timeout: 30_000 })
+    await closeNotice(page)
+
+    const afterDetection = detectionRequests
+    expect(afterDetection).toBe(beforeDetection + 1)
+    for (const label of ['原图', '盲道区域', '检测框', '分析标记']) {
+      await expect(page.getByRole('switch', { name: label })).toHaveAttribute(
+        'aria-checked',
+        'true',
+      )
+    }
+    await expect(page.getByTestId('region-chip-1')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(page.getByTestId('target-item-d1')).toContainText('需人工复核')
+
+    // 1. 从 d1 检测框内部拖到框的右边线：顶点仍可拖动，状态实时变化。
+    await dragVertex(initialVertex, edgeVertex)
+    await expectBoundsStart(edgeVertex.x)
+    await expect(page.getByTestId('region-chip-1')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(page.getByTestId('target-item-d1')).toContainText('未占用')
+    expect(detectionRequests).toBe(afterDetection)
+
+    // 2. 从检测框边线拖到框外：仍可拖动，状态实时变化。
+    const edgeActual = await regionBounds()
+    await dragVertex(
+      { x: edgeActual[0], y: edgeActual[1] },
+      outsideBoxVertex,
+    )
+    await expectBoundsStart(outsideBoxVertex.x)
+    await expect(page.getByTestId('target-item-d1')).toContainText('需人工复核')
+    expect(detectionRequests).toBe(afterDetection)
+
+    // 3. 从框外再拖回框内：仍可拖动，且不触发重新检测。
+    const outsideActual = await regionBounds()
+    await dragVertex(
+      { x: outsideActual[0], y: outsideActual[1] },
+      insideBoxVertex,
+    )
+    await expectBoundsStart(insideBoxVertex.x)
+    await expect(page.getByTestId('target-item-d1')).toContainText('未占用')
+    await expect(page.getByTestId('region-chip-1')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(detectionRequests).toBe(afterDetection)
+  }
+})
+
 test('不画盲道：先确认，检测结果全部为未判定', async ({ page }) => {
   await page.goto('/detect', { waitUntil: 'networkidle' })
   await uploadImage(page, SAMPLE_IMAGE)
@@ -175,7 +292,7 @@ test('不画盲道：先确认，检测结果全部为未判定', async ({ page 
   }
 })
 
-test('空结果提示 12 类模型的局限', async ({ page }) => {
+test('空结果提示 COCO 80 类与网站 12 类的模型局限', async ({ page }) => {
   await page.goto('/detect', { waitUntil: 'networkidle' })
   await uploadImage(page, EMPTY_IMAGE)
   await closeNotice(page)
@@ -186,7 +303,7 @@ test('空结果提示 12 类模型的局限', async ({ page }) => {
     '没有检测到模型认识的目标',
   )
   await expect(page.getByTestId('results-empty')).toContainText(
-    '模型只认识 12 类常见物体，锥桶、垃圾桶等可能识别不出来。',
+    '模型支持 COCO 的 80 类，本网站只显示其中 12 类常见物体；锥桶、垃圾桶等可能识别不出来。',
   )
 })
 

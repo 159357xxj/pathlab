@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B；修改：R3B-fix1 2026-11-22
 import { CircleQuestionMark } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router'
@@ -120,7 +120,7 @@ export function ResultPanel() {
                 没有检测到模型认识的目标
               </p>
               <p className="mt-2 text-sm leading-relaxed text-secondary">
-                模型只认识 12 类常见物体，锥桶、垃圾桶等可能识别不出来。
+                模型支持 COCO 的 80 类，本网站只显示其中 12 类常见物体；锥桶、垃圾桶等可能识别不出来。
               </p>
               {summary.total > 0 && (
                 <p className="mt-2 text-sm leading-relaxed text-secondary">

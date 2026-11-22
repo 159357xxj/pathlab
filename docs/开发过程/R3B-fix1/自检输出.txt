@@ -1,0 +1,160 @@
+﻿
+PS> backend\.venv\Scripts\python.exe -m pytest backend
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collected 43 items
+
+backend\tests\test_api.py .......................                        [ 53%]
+backend\tests\test_health.py .                                           [ 55%]
+backend\tests\test_occupancy.py ...................                      [100%]
+
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 43 passed, 1 warning in 9.66s ========================
+[exit code: 0]
+
+PS> npm run typecheck
+
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+[exit code: 0]
+
+PS> npm run lint
+
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+[exit code: 0]
+
+PS> npm run test
+
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/status.test.ts (2 tests) 6ms
+ ✓ src/lib/geometry.test.ts (17 tests) 6ms
+ ✓ src/lib/image.test.ts (2 tests) 4ms
+ ✓ src/lib/detectionResults.test.ts (5 tests) 6ms
+ ✓ src/lib/occupancy.test.ts (21 tests) 8ms
+ ✓ src/store/caseStore.test.ts (8 tests) 8ms
+ ✓ src/lib/detectApi.test.ts (5 tests) 3ms
+
+ Test Files  7 passed (7)
+      Tests  60 passed (60)
+   Start at  14:15:03
+   Duration  476ms (import 62%, transform 18%, worker 11%, tests 8%)
+[exit code: 0]
+
+PS> npm run build
+
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2414 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:   0.45 kB
+dist/assets/index-DFwXHEFz.css   27.69 kB │ gzip:   6.10 kB
+dist/assets/index-ttEuJp4S.js   761.31 kB │ gzip: 235.90 kB
+
+npm.cmd : [plugin builtin:vite-reporter] 
+所在位置 行:19 字符: 49
++ Add-Run 'npm run build' 'D:\PathLab\frontend' { npm.cmd run build }
++                                                 ~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([plugin builtin:vite-reporter] :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeS
+plitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 960ms
+[exit code: 0]
+
+PS> npm run check:r3a
+
+> pathlab-frontend@0.0.0 check:r3a
+> playwright test --config=src/testing/playwright.r3a.config.ts r3a.check
+
+
+Running 8 tests using 1 worker
+
+npm.cmd : (node:36900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:20 字符: 53
++ ... n 'npm run check:r3a' 'D:\PathLab\frontend' { npm.cmd run check:r3a }
++                                                   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:36900) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r3a.check.screenshot.ts:123:3 › PathLab R3A 交互自查 › EXIF Orientation=6 的测试图上传后显示为 600×800 (1.9s)
+  ok 2 src\testing\r3a.check.screenshot.ts:146:3 › PathLab R3A 交互自查 › 相离间隔的连点只加点，起点、双击与完成按钮都能闭合 (7.6s)
+  ok 3 src\testing\r3a.check.screenshot.ts:205:3 › PathLab R3A 交互自查 › 上传校验、图层、自交拦截、Esc、撤销、删除选中和清除 (6.6s)
+  ok 4 src\testing\r3a.check.screenshot.ts:330:3 › PathLab R3A 交互自查 › 键盘可以选中并删除指定盲道区域 (3.0s)
+  ok 5 src\testing\r3a.check.screenshot.ts:419:3 › PathLab R3A 交互自查 › 1366×768 下多行区域列表可点击、可聚焦且不被页脚遮挡 (17.3s)
+  ok 6 src\testing\r3a.check.screenshot.ts:656:3 › PathLab R3A 交互自查 › 切换教学页后仍显示同一张当前图片 (2.3s)
+  ok 7 src\testing\r3a.check.screenshot.ts:692:3 › PathLab R3A 交互自查 › 首页、说明页、导航和后端状态点正常 (1.2s)
+  ok 8 src\testing\r3a.check.screenshot.ts:708:3 › PathLab R3A 交互自查 › 辅助文字不小于 14px，间距是 4 的倍数 (2.4s)
+
+  8 passed (43.9s)
+[exit code: 0]
+
+PS> npm run check:r3b
+
+> pathlab-frontend@0.0.0 check:r3b
+> playwright test --config=src/testing/playwright.r3b.config.ts r3b.check
+
+
+Running 8 tests using 1 worker
+
+npm.cmd : (node:40624) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:21 字符: 53
++ ... n 'npm run check:r3b' 'D:\PathLab\frontend' { npm.cmd run check:r3b }
++                                                   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:40624) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r3b.check.screenshot.ts:32:1 › 真实检测：状态、阈值、实时重算、图层、画布列表联动和教学页 (3.8s)
+  ok 2 src\testing\r3b.check.screenshot.ts:159:1 › R3B-01 命中回归：检测框内的已选盲道顶点在两种分辨率下都能拖动 (7.5s)
+  ok 3 src\testing\r3b.check.screenshot.ts:276:1 › 不画盲道：先确认，检测结果全部为未判定 (1.8s)
+  ok 4 src\testing\r3b.check.screenshot.ts:295:1 › 空结果提示 COCO 80 类与网站 12 类的模型局限 (1.7s)
+  ok 5 src\testing\r3b.check.screenshot.ts:310:1 › 413/400/422/503 与离线各显示不同的中文提示 (3.0s)
+  ok 6 src\testing\r3b.check.screenshot.ts:348:1 › 20 秒超时提示使用预设示例 (2.1s)
+  ok 7 src\testing\r3b.check.screenshot.ts:377:1 › EXIF 方向 6：记录浏览器与后端两组尺寸；不一致时提示 (1.8s)
+  ok 8 src\testing\r3b.check.screenshot.ts:415:1 › 两种分辨率下无横向滚动，结果面板宽度符合设计规范 (2.1s)
+
+  8 passed (24.9s)
+[exit code: 0]
+
+PS> $env:PATHLAB_ROUND="R3B-fix1"; npm run screenshots:r3b
+
+> pathlab-frontend@0.0.0 screenshots:r3b
+> playwright test --config=src/testing/playwright.r3b.config.ts r3b.screenshot
+
+
+Running 1 test using 1 worker
+
+npm.cmd : (node:36772) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:23 字符: 90
++ ... creenshots:r3b' 'D:\PathLab\frontend' { npm.cmd run screenshots:r3b }
++                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:36772) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r3b.screenshot.ts:42:1 › R3B 检测结果、选中与阈值截图 (6.4s)
+
+  1 passed (7.7s)
+[exit code: 0]
