@@ -1,6 +1,12 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22
 import { describe, expect, it } from 'vitest'
 
+import {
+  COCO_CLASS_NAMES,
+  DISPLAY_CLASS_NAMES,
+  IOU_MATCH_THRESHOLD,
+  IOU_OFFSET_FLOOR,
+} from '../config/detection'
 import { sampleSchema, type DetectionTargetData, type GroundTruth } from '../content/schema'
 import { compareSample } from './compare'
 
@@ -64,6 +70,19 @@ function sample(
   })
 }
 
+describe('模型类别与网站展示类别', () => {
+  it('COCO 80 类包含猫和手提包，网站 12 类是其子集', () => {
+    expect(COCO_CLASS_NAMES).toHaveLength(80)
+    expect(COCO_CLASS_NAMES).toContain('cat')
+    expect(COCO_CLASS_NAMES).toContain('handbag')
+    expect(COCO_CLASS_NAMES).not.toContain('traffic_cone')
+    expect(DISPLAY_CLASS_NAMES).toHaveLength(12)
+    expect(DISPLAY_CLASS_NAMES.every((name) => COCO_CLASS_NAMES.includes(name))).toBe(
+      true,
+    )
+  })
+})
+
 describe('AI 框判定', () => {
   it('IoU ≥ 0.5 且类别相同：画得对', () => {
     const result = compareSample(sample([detection()]), [detection()], 0.25)
@@ -125,6 +144,26 @@ describe('AI 框判定', () => {
     expect(compared.issues).toEqual(['false_positive'])
     expect(compared.cards).toEqual(['false-positive'])
   })
+
+  it('IoU 正好等于 0.5 时算画得对且标准框已检出', () => {
+    const exact = detection({ box: [100, 100, 300, 200] })
+    const result = compareSample(sample([exact]), [exact], 0.25)
+    expect(result.detections[0].iou).toBeCloseTo(IOU_MATCH_THRESHOLD, 10)
+    expect(result.detections[0].judgement).toBe('right')
+    expect(result.detections[0].matchedGtId).toBe('g1')
+    expect(result.groundTruth[0].detected).toBe(true)
+    expect(result.groundTruth[0].missed).toBe(false)
+  })
+
+  it('IoU 正好等于 0.1 时算位置偏了，且仍记 matchedGt', () => {
+    const exact = detection({ box: [100, 100, 300, 120] })
+    const result = compareSample(sample([exact]), [exact], 0.25)
+    expect(result.detections[0].iou).toBeCloseTo(IOU_OFFSET_FLOOR, 10)
+    expect(result.detections[0].judgement).toBe('offset')
+    expect(result.detections[0].matchedGtId).toBe('g1')
+    expect(result.groundTruth[0].detected).toBe(false)
+    expect(result.groundTruth[0].hasOverlapCandidate).toBe(true)
+  })
 })
 
 describe('标准答案判定', () => {
@@ -138,7 +177,7 @@ describe('标准答案判定', () => {
     expect(result.issueBadgeCount).toBe(1)
   })
 
-  it('不在 COCO 白名单中的类别额外标记 unknown_class', () => {
+  it('不在 COCO 80 类中的类别额外标记 unknown_class', () => {
     const cone = groundTruth({
       id: 'g2',
       class_name: 'traffic_cone',
@@ -156,7 +195,33 @@ describe('标准答案判定', () => {
     expect(result.groundTruth[0].detected).toBe(false)
     expect(compared?.missed).toBe(true)
     expect(compared?.unknownClass).toBe(true)
+    expect(compared?.siteFiltered).toBe(false)
     expect(compared?.cards).toEqual(['unknown-class'])
+  })
+
+  it.each([
+    ['cat', '猫'],
+    ['handbag', '手提包'],
+  ])('COCO 支持但网站未展示的 %s 标记 not_displayed，而不是模型不认识', (className, label) => {
+    const hidden = groundTruth({
+      id: 'g2',
+      class_name: className,
+      label_zh: label,
+      box: [500, 300, 600, 420],
+    })
+    const result = compareSample(
+      sample([], [groundTruth(), hidden]),
+      [],
+      0.25,
+    )
+    const compared = result.groundTruth.find(
+      (item) => item.groundTruth.id === 'g2',
+    )
+    expect(compared?.missed).toBe(true)
+    expect(compared?.unknownClass).toBe(false)
+    expect(compared?.siteFiltered).toBe(true)
+    expect(compared?.issues).toEqual(['missed', 'not_displayed'])
+    expect(compared?.cards).toEqual(['missed', 'class'])
   })
 
   it('只有位置偏了的框时，标准答案记为未达 0.5，但不在画布上重复显示漏检', () => {

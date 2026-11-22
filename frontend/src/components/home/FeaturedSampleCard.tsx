@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { Image as KonvaImage, Layer, Line, Rect, Stage } from 'react-konva'
 
 import { CANVAS_COLORS, STATUS_CANVAS_COLORS } from '../../config/canvas'
+import { DEFAULT_DISPLAY_THRESHOLD } from '../../config/detection'
 import type { Sample } from '../../content/schema'
 import {
   featuredSample,
@@ -28,7 +29,7 @@ function SamplePreviewCanvas({ sample }: { sample: Sample }) {
     12,
   )
   const visibleDetections = sample.detections.filter(
-    (detection) => detection.confidence >= 0.25,
+    (detection) => detection.confidence >= DEFAULT_DISPLAY_THRESHOLD,
   )
 
   return (

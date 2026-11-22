@@ -1,16 +1,22 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22
 /**
  * 预设示例的“标准答案 vs AI 结果”比对。
  * 只在运行时根据冻结的 detections 和 groundTruth 计算，不保存计算结果。
  * 阈值只筛 AI 框；标准答案不会因为阈值变化而消失。
  */
-import { TARGET_CLASS_WHITELIST } from '../config/detection'
+import {
+  COCO_CLASS_WHITELIST,
+  DISPLAY_CLASS_WHITELIST,
+  IOU_MATCH_THRESHOLD,
+  IOU_OFFSET_FLOOR,
+} from '../config/detection'
 import type {
   DetectionTargetData,
   GroundTruth,
   Occupies,
   Sample,
 } from '../content/schema'
+import type { SampleIssueKind } from '../content/sampleIssues'
 import type { OccupancyStatus } from './status'
 import { iou, type Box } from './geometry'
 
@@ -21,39 +27,14 @@ export const AI_JUDGEMENTS = [
   'false_positive',
 ] as const
 
-export const SAMPLE_ISSUE_KINDS = [
-  'false_positive',
-  'missed',
-  'unknown_class',
-  'offset',
-  'wrong_class',
-  'occupancy',
-] as const
-
 export type AiJudgement = (typeof AI_JUDGEMENTS)[number]
-export type SampleIssueKind = (typeof SAMPLE_ISSUE_KINDS)[number]
-
-export const AI_JUDGEMENT_LABELS: Record<AiJudgement, string> = {
-  right: '画得对',
-  wrong_class: '类别认错了',
-  offset: '框的位置偏了',
-  false_positive: '这里根本没有障碍物（误检）',
-}
-
-export const SAMPLE_ISSUE_LABELS: Record<SampleIssueKind, string> = {
-  false_positive: '误检',
-  missed: '漏检',
-  unknown_class: '模型不认识的物体',
-  offset: '框的位置偏了',
-  wrong_class: '类别认错了',
-  occupancy: '占用判断错了',
-}
 
 /** 每种错误对应的 R5 知识点卡片 id；同一目标可能同时触发多张卡片。 */
 export const ISSUE_CARD_IDS: Record<SampleIssueKind, readonly string[]> = {
   false_positive: ['false-positive'],
   missed: ['missed'],
   unknown_class: ['unknown-class'],
+  not_displayed: ['class'],
   offset: ['iou'],
   wrong_class: ['class'],
   occupancy: ['ground-point', 'polygon'],
@@ -93,6 +74,8 @@ export interface GroundTruthComparison {
   detected: boolean
   missed: boolean
   unknownClass: boolean
+  /** 模型认识、但网站没有展示的 COCO 类别（如 cat、handbag）。 */
+  siteFiltered: boolean
   bestDetectionId: string | null
   bestIou: number
   hasOverlapCandidate: boolean
@@ -135,8 +118,9 @@ function cardsForIssues(
 
 /**
  * 贪心一对一匹配：按置信度从高到低处理 AI 框，每个框占用一个尚未匹配、
- * 且与它 IoU 最大的标准框。IoU 低于 0.1 视为没有找到同一个目标。
- * 框本身用 IoU 0.5 / 0.1 两个阈值判定；类别只在 IoU ≥ 0.5 时比较。
+ * 且与它 IoU 最大的标准框。IoU 低于 IOU_OFFSET_FLOOR 视为没有找到同一个目标。
+ * 框本身用 IOU_MATCH_THRESHOLD / IOU_OFFSET_FLOOR 判定；
+ * 类别只在 IoU 达到 IOU_MATCH_THRESHOLD 时比较。
  */
 export function compareSample(
   sample: Sample,
@@ -171,7 +155,7 @@ export function compareSample(
       }
     }
 
-    if (bestGroundTruth && bestIou >= 0.1) {
+    if (bestGroundTruth && bestIou >= IOU_OFFSET_FLOOR) {
       available.delete(bestGroundTruth.id)
       matches.push({ detection, groundTruth: bestGroundTruth, iou: bestIou })
     }
@@ -189,7 +173,7 @@ export function compareSample(
     let judgement: AiJudgement
     if (!match) {
       judgement = 'false_positive'
-    } else if (match.iou >= 0.5) {
+    } else if (match.iou >= IOU_MATCH_THRESHOLD) {
       judgement =
         detection.class_name === match.groundTruth.class_name
           ? 'right'
@@ -239,10 +223,12 @@ export function compareSample(
 
   const groundTruthComparisons = sample.groundTruth.map((groundTruth) => {
     const match = groundTruthMatches.get(groundTruth.id) ?? null
-    const detected = Boolean(match && match.iou >= 0.5)
+    const detected = Boolean(match && match.iou >= IOU_MATCH_THRESHOLD)
     const missed = !detected
-    const unknownClass =
-      missed && !TARGET_CLASS_WHITELIST.has(groundTruth.class_name)
+    const modelKnowsClass = COCO_CLASS_WHITELIST.has(groundTruth.class_name)
+    const unknownClass = missed && !modelKnowsClass
+    const siteFiltered =
+      missed && modelKnowsClass && !DISPLAY_CLASS_WHITELIST.has(groundTruth.class_name)
     const hasOverlapCandidate = Boolean(match)
 
     // 若已经有一个“位置偏了”的 AI 框，错误显示在 AI 框上，不再额外显示
@@ -250,9 +236,11 @@ export function compareSample(
     const issues: SampleIssueKind[] = []
     if (missed && !hasOverlapCandidate) {
       issues.push('missed')
-    }
-    if (unknownClass && !hasOverlapCandidate) {
-      issues.push('unknown_class')
+      if (unknownClass) {
+        issues.push('unknown_class')
+      } else if (siteFiltered) {
+        issues.push('not_displayed')
+      }
     }
 
     return {
@@ -260,6 +248,7 @@ export function compareSample(
       detected,
       missed,
       unknownClass,
+      siteFiltered,
       bestDetectionId: match?.detection.id ?? null,
       bestIou: match?.iou ?? 0,
       hasOverlapCandidate,

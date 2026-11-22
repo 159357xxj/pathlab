@@ -1,0 +1,21 @@
+{
+  "draft": true,
+  "labels": {
+    "false_positive": "误检",
+    "missed": "漏检",
+    "unknown_class": "模型不认识的物体",
+    "not_displayed": "模型认识但网站未展示",
+    "offset": "框的位置偏了",
+    "wrong_class": "类别认错了",
+    "occupancy": "占用判断错了"
+  },
+  "templates": {
+    "false_positive": "误检：这里没有标准答案中的障碍物，AI 多画了一个框。",
+    "offset": "位置偏了：AI 框和标准框的 IoU 是 {{iou}}，没有达到 {{matchIou}}。",
+    "wrong_class": "类别认错了：AI 说是“{{aiLabel}}”，标准答案是“{{matchedLabel}}”。",
+    "occupancy": "占用判断错了：AI 判为“{{aiOccupancy}}”，标准答案是“{{expectedOccupancy}}”。",
+    "missed": "漏检：标准答案中有这个{{label}}，但没有任何 AI 框与它达到 IoU {{matchIou}}。标准答案：{{note}}",
+    "unknown_class": "漏检：AI 没有检出这个{{label}}。它不在 COCO 80 类里，模型没有这个概念。标准答案：{{note}}",
+    "not_displayed": "漏检：模型其实认识“{{label}}”，但网站只展示 COCO 80 类中的 12 类常见物体，所以没有显示它。标准答案：{{note}}"
+  }
+}

@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22
 // R4A 截图：首页精选示例、示例画廊、载入示例后的检测页、错误徽标与阈值变化。
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
@@ -59,6 +59,15 @@ test('R4A 双分辨率截图', async ({ page }) => {
     )
     await page.waitForTimeout(200)
     await screenshot(page, outputDir, 'detect_sample01', viewport.name)
+
+    await page.getByTestId('region-chip-1').click()
+    await page.waitForTimeout(150)
+    await screenshot(
+      page,
+      outputDir,
+      'detect_sample01_region_selected',
+      viewport.name,
+    )
 
     await page.getByTestId('open-sample-gallery').click()
     await expect(page.getByTestId('sample-card-sample-02')).toBeVisible()

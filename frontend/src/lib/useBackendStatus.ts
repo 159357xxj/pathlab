@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R4A-fix1 2026-11-22
 import { useEffect, useState } from 'react'
 
 import { backendStateFromHealth, type BackendState } from './status'
@@ -6,10 +6,17 @@ import { backendStateFromHealth, type BackendState } from './status'
 const POLL_INTERVAL_MS = 30_000
 const REQUEST_TIMEOUT_MS = 5_000
 
-export function useBackendStatus(): BackendState {
+/**
+ * 只有确实需要检测服务时才轮询。预设示例和还没上传图片的检测页
+ * 会传 enabled=false，连 /api/health 也不发；上传模式仍正常监测。
+ */
+export function useBackendStatus(enabled = true): BackendState {
   const [state, setState] = useState<BackendState>('checking')
 
   useEffect(() => {
+    if (!enabled) {
+      return
+    }
     let cancelled = false
     let controller: AbortController | null = null
 
@@ -45,7 +52,7 @@ export function useBackendStatus(): BackendState {
       controller?.abort()
       window.clearInterval(timer)
     }
-  }, [])
+  }, [enabled])
 
   return state
 }

@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22
 import { describe, expect, it } from 'vitest'
 
 import indexJson from '../../public/samples/index.json'
@@ -30,6 +30,7 @@ describe('随仓库提交的占位示例', () => {
     const cone = result.groundTruth.find((item) => item.groundTruth.id === 'g2')
     expect(cone?.missed).toBe(true)
     expect(cone?.unknownClass).toBe(true)
+    expect(cone?.siteFiltered).toBe(false)
     expect(cone?.cards).toEqual(expect.arrayContaining(['missed', 'unknown-class']))
     expect(result.issueBadgeCount).toBe(1)
   })

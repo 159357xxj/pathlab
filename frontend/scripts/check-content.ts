@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22
 /**
  * 校验 frontend/public/samples 下的全部预设示例。
  * 运行：npm run check:content
@@ -8,13 +8,12 @@ import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import type { ZodError } from 'zod'
-
 import {
   sampleIndexSchema,
   sampleSchema,
   type Sample,
 } from '../src/content/schema.ts'
+import { formatZodError } from '../src/content/validationMessages.ts'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const FRONTEND_ROOT = path.resolve(HERE, '..')
@@ -23,27 +22,6 @@ const SAMPLES_DIR = path.join(FRONTEND_ROOT, 'public', 'samples')
 interface ImageSize {
   width: number
   height: number
-}
-
-function formatPath(segments: ReadonlyArray<string | number>): string {
-  let result = ''
-  for (const segment of segments) {
-    if (typeof segment === 'number') {
-      result += `[${segment}]`
-    } else {
-      result += result ? `.${segment}` : segment
-    }
-  }
-  return result
-}
-
-function formatZodError(fileName: string, error: ZodError): string[] {
-  return error.issues.map((issue) => {
-    const field = formatPath(issue.path)
-    return field
-      ? `${fileName} 的 ${field} ${issue.message}`
-      : `${fileName} ${issue.message}`
-  })
 }
 
 async function readJson(fileName: string): Promise<{ body?: unknown; errors: string[] }> {

@@ -1,11 +1,15 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22
 import { X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
+import { IOU_MATCH_THRESHOLD } from '../../config/detection'
 import {
-  AI_JUDGEMENT_LABELS,
+  renderSampleIssue,
+  sampleIssueLabel,
+} from '../../content/sampleErrorContent'
+import type { SampleIssueKind } from '../../content/sampleIssues'
+import {
   OCCUPIES_LABELS,
-  SAMPLE_ISSUE_LABELS,
   compareSample,
 } from '../../lib/compare'
 import { useLiveDetections } from '../../lib/useLiveDetections'
@@ -18,55 +22,110 @@ interface SampleErrorBadgesProps {
 
 interface Badge {
   key: string
-  kind: string
+  issues: SampleIssueKind[]
   box: [number, number, number, number]
   label: string
   detail: string
   showAnswerBox: boolean
 }
 
+type BadgeCorner = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
+
+interface BadgePosition {
+  left: number
+  top: number
+  corner: BadgeCorner
+}
+
+const BADGE_SIZE = 26
+/** 顶点手柄的可见半径 + 一点余量；徽标中心离它太近就会挡住拖动。 */
+const VERTEX_CLEAR_RADIUS = 14
+const CORNER_ORDER: BadgeCorner[] = [
+  'top-right',
+  'top-left',
+  'bottom-right',
+  'bottom-left',
+]
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max))
 }
 
-function errorDetail(
-  judgement: keyof typeof AI_JUDGEMENT_LABELS,
-  issues: string[],
-  values: {
-    iou: number
-    matchedLabel?: string
-    aiLabel: string
-    aiOccupancy?: string
-    expectedOccupancy?: string
-  },
-): string {
-  const parts: string[] = []
-  if (issues.includes('false_positive')) {
-    parts.push('误检：这里没有标准答案中的障碍物，AI 多画了一个框。')
+function unique<T>(items: readonly T[]): T[] {
+  return [...new Set(items)]
+}
+
+function distance(firstX: number, firstY: number, secondX: number, secondY: number) {
+  return Math.hypot(firstX - secondX, firstY - secondY)
+}
+
+function cornerPosition(
+  box: [number, number, number, number],
+  corner: BadgeCorner,
+  metrics: CanvasMetrics,
+): { centerX: number; centerY: number } {
+  const [x1, y1, x2, y2] = box
+  const left = metrics.offsetX + Math.min(x1, x2) * metrics.scale
+  const right = metrics.offsetX + Math.max(x1, x2) * metrics.scale
+  const top = metrics.offsetY + Math.min(y1, y2) * metrics.scale
+  const bottom = metrics.offsetY + Math.max(y1, y2) * metrics.scale
+
+  if (corner === 'top-right') {
+    return { centerX: right, centerY: top }
   }
-  if (issues.includes('offset')) {
-    parts.push(
-      `位置偏了：AI 框和标准框的 IoU 是 ${values.iou.toFixed(2)}，没有达到 0.5。`,
-    )
+  if (corner === 'top-left') {
+    return { centerX: left, centerY: top }
   }
-  if (issues.includes('wrong_class')) {
-    parts.push(
-      `类别认错了：AI 说是“${values.aiLabel}”，标准答案是“${values.matchedLabel ?? '另一个类别'}”。`,
-    )
+  if (corner === 'bottom-right') {
+    return { centerX: right, centerY: bottom }
   }
-  if (issues.includes('occupancy') && values.aiOccupancy && values.expectedOccupancy) {
-    parts.push(
-      `占用判断错了：AI 判为“${values.aiOccupancy}”，标准答案是“${values.expectedOccupancy}”。`,
-    )
+  return { centerX: left, centerY: bottom }
+}
+
+/**
+ * ✕ 默认贴在框右上角。若这个位置会盖住盲道顶点，就按顺序换到其他角，
+ * 保证顶点仍可直接拖动；徽标本身也始终保留完整的点击区域。
+ */
+function placeBadge(
+  box: [number, number, number, number],
+  metrics: CanvasMetrics,
+  vertices: ReadonlyArray<{ x: number; y: number }>,
+): BadgePosition {
+  let best: { corner: BadgeCorner; centerX: number; centerY: number; clearance: number } | null =
+    null
+
+  for (const corner of CORNER_ORDER) {
+    const position = cornerPosition(box, corner, metrics)
+    const clearance =
+      vertices.length === 0
+        ? Number.POSITIVE_INFINITY
+        : Math.min(
+            ...vertices.map((vertex) =>
+              distance(position.centerX, position.centerY, vertex.x, vertex.y),
+            ),
+          )
+    if (!best || clearance > best.clearance) {
+      best = { corner, ...position, clearance }
+    }
+    if (clearance >= BADGE_SIZE / 2 + VERTEX_CLEAR_RADIUS) {
+      break
+    }
   }
-  if (parts.length === 0) {
-    parts.push(AI_JUDGEMENT_LABELS[judgement])
+
+  const chosen = best ?? {
+    corner: 'top-right' as const,
+    ...cornerPosition(box, 'top-right', metrics),
   }
-  return parts.join(' ')
+  return {
+    left: clamp(chosen.centerX - BADGE_SIZE / 2, 2, metrics.width - BADGE_SIZE - 2),
+    top: clamp(chosen.centerY - BADGE_SIZE / 2, 2, metrics.height - BADGE_SIZE - 2),
+    corner: chosen.corner,
+  }
 }
 
 export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
   const sample = useCaseStore((state) => state.sample)
+  const polygons = useCaseStore((state) => state.polygons)
   const threshold = useCaseStore((state) => state.threshold)
   const showBoxes = useCaseStore((state) => state.layers.detectionBoxes)
   const isDrawing = useCaseStore((state) => state.isDrawing)
@@ -78,6 +137,17 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
     [detections, sample, threshold],
   )
 
+  const vertices = useMemo(
+    () =>
+      polygons.flatMap((polygon) =>
+        polygon.points.map((point) => ({
+          x: metrics.offsetX + point.x * metrics.scale,
+          y: metrics.offsetY + point.y * metrics.scale,
+        })),
+      ),
+    [metrics, polygons],
+  )
+
   if (!sample || !comparison || !showBoxes || isDrawing) {
     return null
   }
@@ -87,21 +157,24 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
     if (item.issues.length === 0) {
       continue
     }
-    const labels = [...new Set(item.issues.map((issue) => SAMPLE_ISSUE_LABELS[issue]))]
+    const values = {
+      iou: item.iou.toFixed(2),
+      matchIou: String(IOU_MATCH_THRESHOLD),
+      aiLabel: item.detection.label_zh,
+      matchedLabel: item.matchedGt?.label_zh ?? '',
+      aiOccupancy: item.occupancy ? OCCUPIES_LABELS[item.occupancy.ai] : '',
+      expectedOccupancy: item.occupancy
+        ? OCCUPIES_LABELS[item.occupancy.expected]
+        : '',
+    }
     badges.push({
       key: `ai-${item.detection.id}`,
-      kind: item.issues.join('+'),
+      issues: item.issues,
       box: item.detection.box,
-      label: labels.join('；'),
-      detail: errorDetail(item.judgement, item.issues, {
-        iou: item.iou,
-        matchedLabel: item.matchedGt?.label_zh,
-        aiLabel: item.detection.label_zh,
-        aiOccupancy: item.occupancy ? OCCUPIES_LABELS[item.occupancy.ai] : undefined,
-        expectedOccupancy: item.occupancy
-          ? OCCUPIES_LABELS[item.occupancy.expected]
-          : undefined,
-      }),
+      label: unique(item.issues.map(sampleIssueLabel)).join('；'),
+      detail: item.issues
+        .map((issue) => renderSampleIssue(issue, values))
+        .join(' '),
       showAnswerBox: false,
     })
   }
@@ -110,15 +183,21 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
     if (item.issues.length === 0) {
       continue
     }
-    const unknown = item.unknownClass
+    const specificIssue =
+      item.issues.find(
+        (issue) => issue === 'unknown_class' || issue === 'not_displayed',
+      ) ?? 'missed'
+    const values = {
+      matchIou: String(IOU_MATCH_THRESHOLD),
+      label: item.groundTruth.label_zh,
+      note: item.groundTruth.note,
+    }
     badges.push({
       key: `gt-${item.groundTruth.id}`,
-      kind: item.issues.join('+'),
+      issues: item.issues,
       box: item.groundTruth.box,
-      label: unknown ? '漏检；模型不认识的物体' : '漏检',
-      detail: unknown
-        ? `漏检：AI 没有检出这个${item.groundTruth.label_zh}。它不在 COCO 80 类里，模型没有这个概念。标准答案：${item.groundTruth.note}`
-        : `漏检：标准答案中有这个${item.groundTruth.label_zh}，但没有任何 AI 框与它达到 IoU 0.5。标准答案：${item.groundTruth.note}`,
+      label: unique(item.issues.map(sampleIssueLabel)).join('；'),
+      detail: renderSampleIssue(specificIssue, values),
       showAnswerBox: true,
     })
   }
@@ -126,8 +205,6 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
   if (badges.length === 0) {
     return null
   }
-
-  const badgeSize = 26
 
   return (
     <div
@@ -137,23 +214,16 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
     >
       {badges.map((badge) => {
         const [x1, y1, x2, y2] = badge.box
-        const left = clamp(
-          metrics.offsetX + Math.max(x1, x2) * metrics.scale - badgeSize / 2,
-          2,
-          metrics.width - badgeSize - 2,
-        )
-        const top = clamp(
-          metrics.offsetY + Math.min(y1, y2) * metrics.scale - badgeSize / 2,
-          2,
-          metrics.height - badgeSize - 2,
-        )
+        const position = placeBadge(badge.box, metrics, vertices)
+        const left = position.left
+        const top = position.top
         const answerLeft = metrics.offsetX + Math.min(x1, x2) * metrics.scale
         const answerTop = metrics.offsetY + Math.min(y1, y2) * metrics.scale
         const answerWidth = Math.abs(x2 - x1) * metrics.scale
         const answerHeight = Math.abs(y2 - y1) * metrics.scale
         const tooltipWidth = 280
         const tooltipLeft = clamp(left - 12, 8, metrics.width - tooltipWidth - 8)
-        const tooltipBelow = top + badgeSize + 8
+        const tooltipBelow = top + BADGE_SIZE + 8
         const tooltipTop =
           tooltipBelow + 96 < metrics.height ? tooltipBelow : Math.max(8, top - 104)
         const isOpen = openKey === badge.key
@@ -185,8 +255,9 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
             <button
               type="button"
               data-testid="sample-error-badge"
-              data-error-kind={badge.kind}
+              data-error-kind={badge.issues.join('+')}
               data-error-id={badge.key}
+              data-badge-corner={position.corner}
               aria-label={`查看错误类型：${badge.label}`}
               aria-expanded={isOpen}
               aria-describedby={isOpen ? tooltipId : undefined}
@@ -204,7 +275,7 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
               <div
                 id={tooltipId}
                 role="tooltip"
-                className="pointer-events-auto absolute rounded-control border border-suspected/30 bg-surface p-3 text-sm leading-relaxed text-secondary shadow-pop"
+                className="pointer-events-none absolute rounded-control border border-suspected/30 bg-surface p-3 text-sm leading-relaxed text-secondary shadow-pop"
                 style={{
                   left: tooltipLeft,
                   top: tooltipTop,
