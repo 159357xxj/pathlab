@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22
 // R3A 交互自查（修复轮补齐）：
 // 1) 单击间隔 100/300/500ms 的五点绘制不再自动闭合，双击只在同位置生效；
 // 2) 逐一检查草稿顶点数、isDrawing 与最后的顶点数；
@@ -38,6 +38,27 @@ async function stagePoint(page: Page, x: number, y: number) {
     throw new Error('找不到画布')
   }
   return { x: box.x + box.width * x, y: box.y + box.height * y, box }
+}
+
+/**
+ * 按“原图坐标的比例”换算成页面坐标。
+ * 区域列表出现或窗口缩放都会改变画布高度，必须每次重新读取图片显示矩形。
+ */
+async function imagePointOf(page: Page, fx: number, fy: number) {
+  const stage = page.getByTestId('detect-stage')
+  const box = await stage.boundingBox()
+  const raw = await stage.getAttribute('data-image-rect')
+  if (!box || !raw) {
+    throw new Error('找不到画布的图片显示矩形')
+  }
+  const [offsetX, offsetY, width, height] = raw.split(',').map(Number)
+  return { x: box.x + offsetX + width * fx, y: box.y + offsetY + height * fy }
+}
+
+async function clickImagePoint(page: Page, fx: number, fy: number, wait = 120) {
+  const point = await imagePointOf(page, fx, fy)
+  await page.mouse.click(point.x, point.y)
+  await page.waitForTimeout(wait)
 }
 
 async function draftState(page: Page) {
@@ -225,25 +246,20 @@ test.describe('PathLab R3A 交互自查', () => {
     if (!box) {
       throw new Error('找不到画布')
     }
-    const point = (x: number, y: number) => ({
-      x: box.x + box.width * x,
-      y: box.y + box.height * y,
-    })
 
-    // 绘制中加点导致边线交叉：这一步不生效
+    // 绘制中加点导致边线交叉：这一步不生效（坐标按原图比例换算，列表出现后画布变矮也不会错位）
     await page.getByRole('button', { name: '画盲道' }).click()
-    for (const vertex of [
-      point(0.45, 0.55),
-      point(0.55, 0.55),
-      point(0.55, 0.75),
-      point(0.45, 0.75),
+    for (const [fx, fy] of [
+      [0.3, 0.3],
+      [0.45, 0.3],
+      [0.45, 0.55],
+      [0.3, 0.55],
     ]) {
-      await page.mouse.click(vertex.x, vertex.y)
-      await page.waitForTimeout(500)
+      await clickImagePoint(page, fx, fy, 500)
     }
     let state = await draftState(page)
     expect(state.draft, '正常加点应记为第 4 个草稿点').toBe(4)
-    await page.mouse.click(point(0.52, 0.45).x, point(0.52, 0.45).y)
+    await clickImagePoint(page, 0.4, 0.18)
     await expect(
       page.getByRole('alert').getByText('盲道区域的边线不能交叉'),
     ).toBeVisible()
@@ -262,10 +278,11 @@ test.describe('PathLab R3A 交互自查', () => {
     // 拖动顶点导致交叉：被阻止，顶点回退
     await page.getByTestId('region-chip-1').click()
     await expect(page.getByRole('button', { name: '删除选中' })).toBeEnabled()
-    const vertex = point(0.45, 0.55)
+    const vertex = await imagePointOf(page, 0.3, 0.3)
+    const crossed = await imagePointOf(page, 0.5, 0.36)
     await page.mouse.move(vertex.x, vertex.y)
     await page.mouse.down()
-    await page.mouse.move(point(0.55, 0.55).x + 25, point(0.55, 0.55).y + 20, { steps: 14 })
+    await page.mouse.move(crossed.x, crossed.y, { steps: 14 })
     await page.mouse.up()
     await expect(
       page.getByRole('alert').getByText('盲道区域的边线不能交叉'),
@@ -275,8 +292,8 @@ test.describe('PathLab R3A 交互自查', () => {
 
     // Esc 取消当前这一笔
     await page.getByRole('button', { name: '画盲道' }).click()
-    await page.mouse.click(point(0.43, 0.2).x, point(0.43, 0.2).y)
-    await page.mouse.click(point(0.52, 0.2).x, point(0.52, 0.2).y)
+    await clickImagePoint(page, 0.3, 0.1)
+    await clickImagePoint(page, 0.4, 0.1)
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('draw-hint')).toHaveCount(0)
     await expect(page.getByTestId('polygon-count')).toHaveText('1 个')
@@ -287,9 +304,9 @@ test.describe('PathLab R3A 交互自查', () => {
 
     // 撤销：删除最后一个区域
     await page.getByRole('button', { name: '画盲道' }).click()
-    await page.mouse.click(point(0.46, 0.18).x, point(0.46, 0.18).y)
-    await page.mouse.click(point(0.56, 0.18).x, point(0.56, 0.18).y)
-    await page.mouse.click(point(0.57, 0.36).x, point(0.57, 0.36).y)
+    await clickImagePoint(page, 0.3, 0.12)
+    await clickImagePoint(page, 0.42, 0.12)
+    await clickImagePoint(page, 0.44, 0.24)
     await page.getByRole('button', { name: '完成' }).click()
     await expect(page.getByTestId('polygon-count')).toHaveText('2 个')
     await page.getByRole('button', { name: '撤销' }).click()
@@ -318,33 +335,27 @@ test.describe('PathLab R3A 交互自查', () => {
     if (!box) {
       throw new Error('找不到画布')
     }
-    const point = (x: number, y: number) => ({
-      x: box.x + box.width * x,
-      y: box.y + box.height * y,
-    })
 
-    // 画两个区域
+    // 画两个区域（按原图坐标比例，列表出现后画布变矮也不会错位）
     for (const layout of [
       [
-        point(0.44, 0.55),
-        point(0.54, 0.55),
-        point(0.54, 0.7),
-        point(0.44, 0.7),
+        [0.3, 0.3],
+        [0.45, 0.3],
+        [0.45, 0.5],
+        [0.3, 0.5],
       ],
       [
-        point(0.46, 0.2),
-        point(0.56, 0.2),
-        point(0.56, 0.34),
-        point(0.46, 0.34),
+        [0.55, 0.3],
+        [0.7, 0.3],
+        [0.7, 0.5],
+        [0.55, 0.5],
       ],
     ]) {
       await page.getByRole('button', { name: '画盲道' }).click()
-      for (const vertex of layout) {
-        await page.mouse.click(vertex.x, vertex.y)
-        await page.waitForTimeout(120)
+      for (const [fx, fy] of layout) {
+        await clickImagePoint(page, fx, fy)
       }
-      await page.mouse.click(layout[0].x, layout[0].y)
-      await page.waitForTimeout(120)
+      await clickImagePoint(page, layout[0][0], layout[0][1])
     }
     await expect(page.getByTestId('polygon-count')).toHaveText('2 个')
 
@@ -405,29 +416,257 @@ test.describe('PathLab R3A 交互自查', () => {
     )
   })
 
+  test('1366×768 下多行区域列表可点击、可聚焦且不被页脚遮挡', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.goto('/detect', { waitUntil: 'networkidle' })
+    await uploadSample(page)
+
+    const stage = page.getByTestId('detect-stage')
+    const stageBox = await stage.boundingBox()
+    if (!stageBox) {
+      throw new Error('找不到画布')
+    }
+    const imageRect = async () => {
+      const raw = await stage.getAttribute('data-image-rect')
+      const [offsetX, offsetY, width, height] = (raw ?? '0,0,0,0').split(',').map(Number)
+      return { offsetX, offsetY, width, height }
+    }
+    const imagePoint = async (fx: number, fy: number) => {
+      const rect = await imageRect()
+      return {
+        x: stageBox.x + rect.offsetX + rect.width * fx,
+        y: stageBox.y + rect.offsetY + rect.height * fy,
+      }
+    }
+
+    // 在图片内的 4×4 网格画区域：先画 2 个，再补到 6 个（换行），最后补到 16 个（列表内部滚动）
+    const grid = [
+      [0.16, 0.18],
+      [0.38, 0.18],
+      [0.62, 0.18],
+      [0.86, 0.18],
+      [0.16, 0.42],
+      [0.38, 0.42],
+      [0.62, 0.42],
+      [0.86, 0.42],
+      [0.16, 0.66],
+      [0.38, 0.66],
+      [0.62, 0.66],
+      [0.86, 0.66],
+      [0.16, 0.88],
+      [0.38, 0.88],
+      [0.62, 0.88],
+      [0.86, 0.88],
+    ]
+    const drawRegion = async (fx: number, fy: number) => {
+      const halfX = 0.06
+      const halfY = 0.06
+      const corners = [
+        [fx - halfX, fy - halfY],
+        [fx + halfX, fy - halfY],
+        [fx + halfX, fy + halfY],
+        [fx - halfX, fy + halfY],
+      ]
+      await page.getByRole('button', { name: '画盲道' }).click()
+      const start = await imagePoint(corners[0][0], corners[0][1])
+      for (const [cx, cy] of corners) {
+        const vertex = await imagePoint(cx, cy)
+        await page.mouse.click(vertex.x, vertex.y)
+        await page.waitForTimeout(120)
+      }
+      await page.mouse.click(start.x, start.y)
+      await page.waitForTimeout(150)
+    }
+
+    const footerTop = async () =>
+      page.evaluate(() => document.querySelector('footer')?.getBoundingClientRect().top ?? 0)
+
+    const assertChipUsable = async (index: number) => {
+      const chip = page.getByTestId(`region-chip-${index}`)
+      await expect(chip).toBeVisible()
+      const box = await chip.boundingBox()
+      if (!box) {
+        throw new Error(`区域 ${index} 没有盒子`)
+      }
+      const limit = await footerTop()
+      expect(box.y, `区域 ${index} 顶部应在视口内`).toBeGreaterThanOrEqual(0)
+      expect(box.y + box.height, `区域 ${index} 底部不应被页脚盖住`).toBeLessThanOrEqual(limit)
+      // 按钮中心确实能命中自己，说明没有被页脚或其他元素挡住
+      const hit = await page.evaluate(
+        ([x, y]) => {
+          const element = document.elementFromPoint(x, y)
+          return element?.closest('[data-testid^="region-chip-"]')?.getAttribute('data-testid') ?? ''
+        },
+        [box.x + box.width / 2, box.y + box.height / 2],
+      )
+      expect(hit, `区域 ${index} 中心应能点到按钮本身`).toBe(`region-chip-${index}`)
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+      await expect(chip).toHaveAttribute('aria-pressed', 'true')
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+      await expect(chip).toHaveAttribute('aria-pressed', 'false')
+    }
+
+    // 2 个区域：列表只有一行，两个按钮都能点到
+    await drawRegion(grid[0][0], grid[0][1])
+    await drawRegion(grid[1][0], grid[1][1])
+    await expect(page.getByTestId('polygon-count')).toHaveText('2 个')
+    await assertChipUsable(1)
+    await assertChipUsable(2)
+
+    // 6 个区域：必须换到第二行，且第二个行仍完整露在页脚之上
+    for (const [fx, fy] of grid.slice(2, 6)) {
+      await drawRegion(fx, fy)
+    }
+    await expect(page.getByTestId('polygon-count')).toHaveText('6 个')
+
+    const listMetrics = await page.evaluate(() => {
+      const list = document.querySelector('[data-testid="region-list"]')
+      const section = document.querySelector('section[aria-label="图片画布"]')
+      if (!list || !section) {
+        return null
+      }
+      return {
+        listBottom: list.getBoundingClientRect().bottom,
+        sectionBottom: section.getBoundingClientRect().bottom,
+        scrollHeight: list.scrollHeight,
+        clientHeight: list.clientHeight,
+        pageOverflow: document.documentElement.scrollHeight - window.innerHeight,
+      }
+    })
+    expect(listMetrics).not.toBeNull()
+    expect(listMetrics!.listBottom).toBeLessThanOrEqual(listMetrics!.sectionBottom + 1)
+    expect(listMetrics!.pageOverflow).toBeLessThanOrEqual(1)
+
+    for (let index = 1; index <= 6; index += 1) {
+      await assertChipUsable(index)
+    }
+
+    // 键盘：只按 Tab 到达第 6 个按钮，聚焦后完整可见，Enter 选中后可以删除
+    await page.mouse.click(stageBox.x + 4, stageBox.y + 4)
+    await expect(page.getByRole('button', { name: '删除选中' })).toBeDisabled()
+    let reached = false
+    for (let step = 0; step < 120; step += 1) {
+      await page.keyboard.press('Tab')
+      const focused = await page.evaluate(
+        () => document.activeElement?.getAttribute('data-testid') ?? '',
+      )
+      if (focused === 'region-chip-6') {
+        reached = true
+        break
+      }
+    }
+    expect(reached, 'Tab 应能到达第 6 个区域按钮').toBe(true)
+    const focusedBox = await page.getByTestId('region-chip-6').boundingBox()
+    const limitAfterFocus = await footerTop()
+    expect(focusedBox).not.toBeNull()
+    expect(focusedBox!.y + focusedBox!.height).toBeLessThanOrEqual(limitAfterFocus)
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('region-chip-6')).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: '删除选中' }).click()
+    await expect(page.getByTestId('polygon-count')).toHaveText('5 个')
+    await expect(page.getByTestId('region-chip-6')).toHaveCount(0)
+
+    // 更多区域：补到 16 个，列表高度封顶后内部滚动，Tab 到每个按钮都能完整露出
+    // （第 6 个已在上面删除，这里再补 11 个，总数 16）
+    for (const [fx, fy] of grid.slice(5, 16)) {
+      await drawRegion(fx, fy)
+    }
+    await expect(page.getByTestId('polygon-count')).toHaveText('16 个')
+    const scrollMetrics = await page.evaluate(() => {
+      const list = document.querySelector('[data-testid="region-list"]')
+      return list
+        ? { scrollHeight: list.scrollHeight, clientHeight: list.clientHeight }
+        : null
+    })
+    expect(scrollMetrics).not.toBeNull()
+    expect(
+      scrollMetrics!.scrollHeight > scrollMetrics!.clientHeight,
+      '16 个区域时列表应在自身范围滚动',
+    ).toBe(true)
+
+    // 从列表第一个按钮开始，逐个 Tab，检查每个按钮聚焦后完整可见并可 Enter 选中
+    await page.getByTestId('region-chip-1').focus()
+    for (let index = 1; index <= 16; index += 1) {
+      if (index > 1) {
+        await page.keyboard.press('Tab')
+      }
+      await expect(page.getByTestId(`region-chip-${index}`)).toBeFocused()
+      const box = await page.getByTestId(`region-chip-${index}`).boundingBox()
+      const listBox = await page.getByTestId('region-list').boundingBox()
+      expect(box && listBox).toBeTruthy()
+      expect(box!.y, `区域 ${index} 聚焦后顶部在列表内`).toBeGreaterThanOrEqual(listBox!.y - 1)
+      expect(box!.y + box!.height, `区域 ${index} 聚焦后底部在列表内`).toBeLessThanOrEqual(
+        listBox!.y + listBox!.height + 1,
+      )
+      const limit = await footerTop()
+      expect(box!.y + box!.height).toBeLessThanOrEqual(limit)
+      await page.keyboard.press('Enter')
+      await expect(page.getByTestId(`region-chip-${index}`)).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      await page.keyboard.press('Space')
+      await expect(page.getByTestId(`region-chip-${index}`)).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      )
+      await page.getByTestId(`region-chip-${index}`).evaluate((element) => {
+        ;(element as HTMLElement).focus()
+      })
+    }
+
+    // 缩放后原图坐标仍对齐：按图片坐标算出的区域中心，缩放前后点击都选中同一区域
+    const clickRegionCenter = async (index: number) => {
+      const bounds = (await page.getByTestId(`region-chip-${index}`).getAttribute('data-bounds'))!
+        .split(',')
+        .map(Number)
+      const rect = await imageRect()
+      const currentStage = await stage.boundingBox()
+      if (!currentStage) {
+        throw new Error('找不到画布')
+      }
+      const cx = (bounds[0] + bounds[2]) / 2 / 1920
+      const cy = (bounds[1] + bounds[3]) / 2 / 1280
+      await page.mouse.click(
+        currentStage.x + rect.offsetX + rect.width * cx,
+        currentStage.y + rect.offsetY + rect.height * cy,
+      )
+    }
+
+    await page.mouse.click(stageBox.x + 4, stageBox.y + 4)
+    await expect(page.getByTestId('region-chip-2')).toHaveAttribute('aria-pressed', 'false')
+    await clickRegionCenter(2)
+    await expect(page.getByTestId('region-chip-2')).toHaveAttribute('aria-pressed', 'true')
+
+    await page.setViewportSize({ width: 1024, height: 720 })
+    await page.waitForTimeout(200)
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.waitForTimeout(300)
+    const stageAfter = await stage.boundingBox()
+    if (!stageAfter) {
+      throw new Error('缩放后找不到画布')
+    }
+    await page.mouse.click(stageAfter.x + 4, stageAfter.y + 4)
+    await expect(page.getByTestId('region-chip-2')).toHaveAttribute('aria-pressed', 'false')
+    await clickRegionCenter(2)
+    await expect(page.getByTestId('region-chip-2')).toHaveAttribute('aria-pressed', 'true')
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(1)
+  })
+
   test('切换教学页后仍显示同一张当前图片', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.goto('/detect', { waitUntil: 'networkidle' })
     await uploadSample(page)
-    const box = await page.getByTestId('detect-stage').boundingBox()
-    if (!box) {
-      throw new Error('找不到画布')
-    }
-    const point = (x: number, y: number) => ({
-      x: box.x + box.width * x,
-      y: box.y + box.height * y,
-    })
     await page.getByRole('button', { name: '画盲道' }).click()
-    for (const vertex of [
-      point(0.44, 0.55),
-      point(0.54, 0.55),
-      point(0.54, 0.7),
-      point(0.44, 0.7),
+    for (const [fx, fy] of [
+      [0.3, 0.3],
+      [0.45, 0.3],
+      [0.45, 0.5],
+      [0.3, 0.5],
     ]) {
-      await page.mouse.click(vertex.x, vertex.y)
-      await page.waitForTimeout(120)
+      await clickImagePoint(page, fx, fy)
     }
-    await page.mouse.click(point(0.44, 0.55).x, point(0.44, 0.55).y)
+    await clickImagePoint(page, 0.3, 0.3)
     await expect(page.getByTestId('polygon-count')).toHaveText('1 个')
 
     await page.getByRole('link', { name: '原理教学' }).click()

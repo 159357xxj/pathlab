@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22
 import { Image as ImageIcon, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -249,7 +249,7 @@ export function DetectPage() {
           />
 
           <div
-            className="relative flex min-h-[320px] flex-1 overflow-hidden rounded-card border border-line bg-surface shadow-card"
+            className="relative flex min-h-[320px] flex-1 overflow-hidden rounded-card border border-line bg-surface shadow-card lg:min-h-[12rem]"
             data-testid="canvas-dropzone"
             onDrop={handleDrop}
             onDragEnter={handleDragEnter}

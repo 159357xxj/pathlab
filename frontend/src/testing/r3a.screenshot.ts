@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22
 // R3A 截图：空状态、上传后、画好两个盲道区域；1366×768 与 1920×1080 各一套。
 // 默认输出到 docs/screenshots/R3A；用 PATHLAB_ROUND=R3A-fix1 可输出到对应的修复轮目录。
 import { mkdir } from 'node:fs/promises'
@@ -137,6 +137,73 @@ test.describe('PathLab R3A 截图', () => {
       await page.mouse.click(box.x + 6, box.y + 6)
       await page.waitForTimeout(120)
       await screenshot(page, outputDir, 'detect_polygons', viewport.name)
+
+      // R3A-06 证据：区域列表换行/滚动时按钮仍完整露在页脚之上
+      const imagePoint = async (fx: number, fy: number) => {
+        const raw = await stage.getAttribute('data-image-rect')
+        const [offsetX, offsetY, width, height] = (raw ?? '0,0,0,0').split(',').map(Number)
+        return {
+          x: box.x + offsetX + width * fx,
+          y: box.y + offsetY + height * fy,
+        }
+      }
+      const drawSmallRegion = async (fx: number, fy: number) => {
+        const corners = [
+          [fx - 0.06, fy - 0.06],
+          [fx + 0.06, fy - 0.06],
+          [fx + 0.06, fy + 0.06],
+          [fx - 0.06, fy + 0.06],
+        ]
+        await page.getByRole('button', { name: '画盲道' }).click()
+        const start = await imagePoint(corners[0][0], corners[0][1])
+        for (const [cx, cy] of corners) {
+          const vertex = await imagePoint(cx, cy)
+          await page.mouse.click(vertex.x, vertex.y)
+          await page.waitForTimeout(120)
+        }
+        await page.mouse.click(start.x, start.y)
+        await page.waitForTimeout(150)
+      }
+
+      const regionGrid = [
+        [0.16, 0.18],
+        [0.38, 0.18],
+        [0.62, 0.18],
+        [0.86, 0.18],
+        [0.16, 0.42],
+        [0.38, 0.42],
+        [0.62, 0.42],
+        [0.86, 0.42],
+        [0.16, 0.66],
+        [0.38, 0.66],
+        [0.62, 0.66],
+        [0.86, 0.66],
+        [0.16, 0.88],
+        [0.38, 0.88],
+        [0.62, 0.88],
+        [0.86, 0.88],
+      ]
+      for (const [fx, fy] of regionGrid.slice(0, 4)) {
+        await drawSmallRegion(fx, fy)
+      }
+      await expect(page.getByTestId('polygon-count')).toHaveText('6 个')
+      await page.mouse.click(box.x + 6, box.y + 6)
+      await page.waitForTimeout(120)
+      await screenshot(page, outputDir, 'detect_regions6', viewport.name)
+
+      if (viewport.width === 1366) {
+        for (const [fx, fy] of regionGrid.slice(6, 16)) {
+          await drawSmallRegion(fx, fy)
+        }
+        await expect(page.getByTestId('polygon-count')).toHaveText('16 个')
+        await page.mouse.click(box.x + 6, box.y + 6)
+        await page.evaluate(() => {
+          const list = document.querySelector('[data-testid="region-list"]')
+          list?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+        })
+        await page.waitForTimeout(120)
+        await screenshot(page, outputDir, 'detect_regions16', viewport.name)
+      }
 
       // 教学页读取同一份当前案例（R3A-02 的修复证据）
       await page.getByRole('link', { name: '原理教学' }).click()

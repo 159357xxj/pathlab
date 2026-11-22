@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { Pencil } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -180,6 +180,7 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
       data-image-ready={image ? 'true' : 'false'}
       data-draft-count={draftPoints.length}
       data-is-drawing={isDrawing ? 'true' : 'false'}
+      data-image-rect={`${Math.round(metrics.offsetX)},${Math.round(metrics.offsetY)},${Math.round(metrics.displayWidth)},${Math.round(metrics.displayHeight)}`}
       aria-label="盲道标注画布"
       role="img"
     >
