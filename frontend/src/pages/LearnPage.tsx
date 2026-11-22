@@ -1,7 +1,8 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A-fix1 2026-11-21
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3B 2026-11-22
 import { Image as ImageIcon } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { CaseThumbnail } from '../components/canvas/CaseThumbnail'
 import { Card, buttonStyles } from '../components/ui'
 import { useCaseStore } from '../store/caseStore'
 
@@ -21,6 +22,7 @@ export function LearnPage() {
   const imageWidth = useCaseStore((state) => state.imageWidth)
   const imageHeight = useCaseStore((state) => state.imageHeight)
   const polygons = useCaseStore((state) => state.polygons)
+  const detections = useCaseStore((state) => state.detections)
 
   return (
     <div>
@@ -31,6 +33,50 @@ export function LearnPage() {
           围绕当前图片理解 YOLO 的处理步骤、置信度、区域判断和模型局限。
         </p>
       </header>
+
+      <Card className="mb-6" data-testid="learn-case-banner">
+        {imageUrl ? (
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="w-full shrink-0 sm:w-[280px]">
+              <CaseThumbnail />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-brand-ink">当前案例</p>
+              <p className="mt-1 break-all text-lg font-semibold text-primary">
+                {imageName ?? '未命名图片'}
+              </p>
+              <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-secondary">
+                <span>
+                  {imageWidth} × {imageHeight}
+                </span>
+                <span>盲道 {polygons.length} 个</span>
+                <span>检测结果 {detections?.length ?? 0} 个</span>
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-secondary">
+                缩略图上的黄色区域是盲道，彩色框是本次检测结果。
+              </p>
+            </div>
+            <Link
+              to="/detect"
+              className={buttonStyles('secondary', 'md', 'shrink-0')}
+            >
+              更换图片
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-semibold text-primary">还没有当前案例</p>
+              <p className="mt-1 text-sm text-secondary">
+                先到检测页上传图片并完成一次检测，这里会显示缩略图。
+              </p>
+            </div>
+            <Link to="/detect" className={buttonStyles('secondary', 'md')}>
+              去检测页
+            </Link>
+          </div>
+        )}
+      </Card>
 
       <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="self-start lg:sticky lg:top-24">

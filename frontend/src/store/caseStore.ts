@@ -1,7 +1,7 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3B 2026-11-22
 import { create } from 'zustand'
 
-import { DEFAULT_DISPLAY_THRESHOLD } from '../config/detection'
+import { CONF_FLOOR, DEFAULT_DISPLAY_THRESHOLD, MAX_DISPLAY_THRESHOLD } from '../config/detection'
 import { polygonArea, polygonSelfIntersects, type Point } from '../lib/geometry'
 import type { OccupancyStatus } from '../lib/status'
 
@@ -29,6 +29,7 @@ export interface CaseImageInput {
   source: CaseSource
   sampleId: string | null
   imageUrl: string
+  imageFile: File | null
   imageWidth: number
   imageHeight: number
   imageName: string
@@ -48,6 +49,7 @@ interface CaseState {
   source: CaseSource | null
   sampleId: string | null
   imageUrl: string | null
+  imageFile: File | null
   imageWidth: number
   imageHeight: number
   imageName: string | null
@@ -56,6 +58,7 @@ interface CaseState {
   threshold: number
   layers: LayerVisibility
   selectedTargetId: string | null
+  hoveredTargetId: string | null
   editingPolygonId: string | null
   isDrawing: boolean
   draftPoints: Point[]
@@ -66,6 +69,7 @@ interface CaseState {
   setThreshold: (threshold: number) => void
   setLayer: (layer: PolygonLayer, visible: boolean) => void
   setSelectedTarget: (id: string | null) => void
+  setHoveredTarget: (id: string | null) => void
   setEditingPolygon: (id: string | null) => void
   startDrawing: () => void
   cancelDrawing: () => void
@@ -110,6 +114,7 @@ export const useCaseStore = create<CaseState>((set, get) => ({
   source: null,
   sampleId: null,
   imageUrl: null,
+  imageFile: null,
   imageWidth: 0,
   imageHeight: 0,
   imageName: null,
@@ -118,6 +123,7 @@ export const useCaseStore = create<CaseState>((set, get) => ({
   threshold: DEFAULT_DISPLAY_THRESHOLD,
   layers: DEFAULT_LAYERS,
   selectedTargetId: null,
+  hoveredTargetId: null,
   editingPolygonId: null,
   isDrawing: false,
   draftPoints: [],
@@ -127,7 +133,9 @@ export const useCaseStore = create<CaseState>((set, get) => ({
       ...image,
       polygons: [],
       detections: null,
+      threshold: DEFAULT_DISPLAY_THRESHOLD,
       selectedTargetId: null,
+      hoveredTargetId: null,
       editingPolygonId: null,
       isDrawing: false,
       draftPoints: [],
@@ -139,20 +147,30 @@ export const useCaseStore = create<CaseState>((set, get) => ({
       source: null,
       sampleId: null,
       imageUrl: null,
+      imageFile: null,
       imageWidth: 0,
       imageHeight: 0,
       imageName: null,
       polygons: [],
       detections: null,
+      threshold: DEFAULT_DISPLAY_THRESHOLD,
       selectedTargetId: null,
+      hoveredTargetId: null,
       editingPolygonId: null,
       isDrawing: false,
       draftPoints: [],
     }),
 
-  setDetections: (detections) => set({ detections }),
+  setDetections: (detections) =>
+    set({ detections, selectedTargetId: null, hoveredTargetId: null }),
 
-  setThreshold: (threshold) => set({ threshold }),
+  setThreshold: (threshold) =>
+    set({
+      threshold: Math.min(
+        Math.max(threshold, CONF_FLOOR),
+        MAX_DISPLAY_THRESHOLD,
+      ),
+    }),
 
   setLayer: (layer, visible) =>
     set((state) => ({
@@ -160,6 +178,8 @@ export const useCaseStore = create<CaseState>((set, get) => ({
     })),
 
   setSelectedTarget: (id) => set({ selectedTargetId: id }),
+
+  setHoveredTarget: (id) => set({ hoveredTargetId: id }),
 
   setEditingPolygon: (id) => set({ editingPolygonId: id, isDrawing: false, draftPoints: [] }),
 
@@ -169,6 +189,7 @@ export const useCaseStore = create<CaseState>((set, get) => ({
       draftPoints: [],
       editingPolygonId: null,
       selectedTargetId: null,
+      hoveredTargetId: null,
     }),
 
   cancelDrawing: () => set({ isDrawing: false, draftPoints: [] }),
@@ -242,6 +263,7 @@ export const useCaseStore = create<CaseState>((set, get) => ({
       isDrawing: false,
       draftPoints: [],
       selectedTargetId: null,
+      hoveredTargetId: null,
     }),
 
   moveVertex: (polygonId, index, point) => {

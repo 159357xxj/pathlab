@@ -1,0 +1,218 @@
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B
+import { CircleQuestionMark } from 'lucide-react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useNavigate } from 'react-router'
+
+import { CONF_FLOOR, MAX_DISPLAY_THRESHOLD } from '../../config/detection'
+import {
+  statusCountEntries,
+  summarizeDetections,
+} from '../../lib/detectionResults'
+import { useCaseStore } from '../../store/caseStore'
+import { useLiveDetections } from '../../lib/useLiveDetections'
+import { Button, Card, EmptyState, Slider, StatusBadge } from '../ui'
+
+const THRESHOLD_HELP =
+  '滑块只是筛选本次识别的结果，不会重新运行模型；模型本次没有检出的物体，调低阈值也不会出现。'
+
+export function ResultPanel() {
+  const navigate = useNavigate()
+  const imageUrl = useCaseStore((state) => state.imageUrl)
+  const threshold = useCaseStore((state) => state.threshold)
+  const setThreshold = useCaseStore((state) => state.setThreshold)
+  const selectedTargetId = useCaseStore((state) => state.selectedTargetId)
+  const hoveredTargetId = useCaseStore((state) => state.hoveredTargetId)
+  const setSelectedTarget = useCaseStore((state) => state.setSelectedTarget)
+  const setHoveredTarget = useCaseStore((state) => state.setHoveredTarget)
+  const detections = useLiveDetections()
+
+  const summary = useMemo(
+    () => summarizeDetections(detections, threshold),
+    [detections, threshold],
+  )
+  const itemRefs = useRef(new Map<string, HTMLButtonElement>())
+
+  // 画布上点框后，把列表里对应的那一项滚到能看见的位置。
+  useEffect(() => {
+    if (!selectedTargetId) {
+      return
+    }
+    itemRefs.current.get(selectedTargetId)?.scrollIntoView({ block: 'nearest' })
+  }, [selectedTargetId])
+
+  // 阈值调高后，原来选中的目标可能被筛掉，同步清空选择，避免画布和列表不一致。
+  useEffect(() => {
+    if (!selectedTargetId || !detections) {
+      return
+    }
+    const target = detections.find((item) => item.id === selectedTargetId)
+    if (!target || target.confidence < threshold) {
+      setSelectedTarget(null)
+    }
+  }, [detections, selectedTargetId, setSelectedTarget, threshold])
+
+  const highlightId = hoveredTargetId ?? selectedTargetId
+
+  const goLearn = () => {
+    if (imageUrl) {
+      navigate('/learn')
+    }
+  }
+
+  return (
+    <Card className="p-4" data-testid="result-panel">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-semibold text-primary">检测结果</h2>
+        <span className="text-sm text-muted">本次推理</span>
+      </div>
+
+      <Slider
+        className="mt-3"
+        label="置信度阈值"
+        value={threshold}
+        min={CONF_FLOOR}
+        max={MAX_DISPLAY_THRESHOLD}
+        step={0.01}
+        disabled={!detections}
+        onChange={setThreshold}
+        help={THRESHOLD_HELP}
+      />
+
+      <p
+        className="mt-3 rounded-control bg-panel px-3 py-2 text-sm font-medium text-secondary"
+        data-testid="result-count"
+      >
+        显示 {summary.visible.length} / 共 {summary.total} 个检测结果
+      </p>
+
+      {!detections ? (
+        <EmptyState
+          className="px-2 py-6"
+          icon={CircleQuestionMark}
+          title="还没有检测结果"
+          description="上传图片、画好盲道后，点“开始检测”就能看到每个目标的状态和判断依据。"
+        />
+      ) : (
+        <>
+          <div
+            className="mt-3 grid grid-cols-2 gap-2"
+            aria-label="阈值以上的目标状态统计"
+            data-testid="result-stats"
+          >
+            {statusCountEntries(summary.counts).map(({ status, count }) => (
+              <div
+                key={status}
+                className="flex items-center justify-between gap-2 rounded-control border border-line bg-page px-2 py-2"
+                data-testid={`stat-${status}`}
+              >
+                <StatusBadge status={status} className="px-2" />
+                <span className="text-sm font-semibold text-primary">{count}</span>
+              </div>
+            ))}
+          </div>
+
+          {summary.visible.length === 0 ? (
+            <div
+              className="mt-3 rounded-control border border-dashed border-line bg-panel/50 px-4 py-6 text-center"
+              data-testid="results-empty"
+            >
+              <p className="text-lg font-semibold text-primary">
+                没有检测到模型认识的目标
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-secondary">
+                模型只认识 12 类常见物体，锥桶、垃圾桶等可能识别不出来。
+              </p>
+              {summary.total > 0 && (
+                <p className="mt-2 text-sm leading-relaxed text-secondary">
+                  本次有 {summary.total} 个低分结果被阈值筛掉了，调低阈值可以查看。
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="mt-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-sm font-semibold text-primary">目标列表</h3>
+                <span className="text-sm text-muted">疑似占用优先</span>
+              </div>
+              <div
+                className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-1"
+                data-testid="target-list"
+                aria-label={`检测目标，共 ${summary.visible.length} 个`}
+              >
+                {summary.visible.map((target) => {
+                  const selected = target.id === selectedTargetId
+                  const active = target.id === highlightId
+                  return (
+                    <button
+                      key={target.id}
+                      ref={(element) => {
+                        if (element) {
+                          itemRefs.current.set(target.id, element)
+                        } else {
+                          itemRefs.current.delete(target.id)
+                        }
+                      }}
+                      type="button"
+                      data-testid={`target-item-${target.id}`}
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setSelectedTarget(target.id)
+                        setHoveredTarget(null)
+                      }}
+                      onMouseEnter={() => setHoveredTarget(target.id)}
+                      onMouseLeave={() => setHoveredTarget(null)}
+                      onFocus={() => setHoveredTarget(target.id)}
+                      onBlur={() => setHoveredTarget(null)}
+                      className={`w-full rounded-control border px-3 py-2 text-left transition-colors duration-150 ${
+                        selected
+                          ? 'border-brand bg-brand-soft/60'
+                          : active
+                            ? 'border-brand/50 bg-surface-hover'
+                            : 'border-line bg-surface hover:bg-surface-hover'
+                      }`}
+                    >
+                      <span className="flex items-start justify-between gap-3">
+                        <span className="font-semibold text-primary">{target.label_zh}</span>
+                        <span className="text-sm font-semibold text-brand-ink">
+                          {Math.round(target.confidence * 100)}%
+                        </span>
+                      </span>
+                      <span className="mt-2 flex flex-wrap items-center gap-2">
+                        <StatusBadge status={target.status} />
+                      </span>
+                      <span className="mt-2 block text-sm leading-relaxed text-secondary">
+                        <span className="font-medium text-primary">判断依据：</span>
+                        {target.reason}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      <div className="mt-4 border-t border-line pt-4">
+        <Button
+          className="w-full"
+          size="lg"
+          onClick={goLearn}
+          disabled={!imageUrl}
+          title={!imageUrl ? '请先载入一张图片' : undefined}
+        >
+          进入教学模式
+        </Button>
+        <Button
+          className="mt-2 w-full"
+          variant="secondary"
+          disabled
+          title="在预设示例上可用"
+        >
+          先猜后看练习
+        </Button>
+        <p className="mt-2 text-center text-sm text-muted">先猜后看练习在预设示例上可用。</p>
+      </div>
+    </Card>
+  )
+}

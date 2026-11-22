@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { Pencil } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -38,6 +38,10 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
   const isDrawing = useCaseStore((state) => state.isDrawing)
   const draftPoints = useCaseStore((state) => state.draftPoints)
   const showImage = useCaseStore((state) => state.layers.image)
+  const detections = useCaseStore((state) => state.detections)
+  const threshold = useCaseStore((state) => state.threshold)
+  const selectedTargetId = useCaseStore((state) => state.selectedTargetId)
+  const hoveredTargetId = useCaseStore((state) => state.hoveredTargetId)
   const setEditingPolygon = useCaseStore((state) => state.setEditingPolygon)
   const setSelectedTarget = useCaseStore((state) => state.setSelectedTarget)
   const addDraftPoint = useCaseStore((state) => state.addDraftPoint)
@@ -54,6 +58,9 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
     imageHeight,
     CANVAS_PADDING,
   )
+  const visibleDetectionCount =
+    detections?.filter((target) => target.confidence >= threshold).length ?? 0
+  const highlightedTargetId = hoveredTargetId ?? selectedTargetId
 
   // 每次开始或结束绘制都清掉上一次的点击记录，避免跨越两笔时误判成双击。
   useEffect(() => {
@@ -181,6 +188,8 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
       data-draft-count={draftPoints.length}
       data-is-drawing={isDrawing ? 'true' : 'false'}
       data-image-rect={`${Math.round(metrics.offsetX)},${Math.round(metrics.offsetY)},${Math.round(metrics.displayWidth)},${Math.round(metrics.displayHeight)}`}
+      data-visible-boxes={visibleDetectionCount}
+      data-highlighted-target={highlightedTargetId ?? ''}
       aria-label="盲道标注画布"
       role="img"
     >

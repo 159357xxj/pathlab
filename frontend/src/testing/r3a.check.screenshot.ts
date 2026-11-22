@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22
 // R3A 交互自查（修复轮补齐）：
 // 1) 单击间隔 100/300/500ms 的五点绘制不再自动闭合，双击只在同位置生效；
 // 2) 逐一检查草稿顶点数、isDrawing 与最后的顶点数；
@@ -209,7 +209,7 @@ test.describe('PathLab R3A 交互自查', () => {
     await expect(page.getByRole('button', { name: '选择示例' }).first()).toBeDisabled()
     await expect(page.getByText('R4A 提供').first()).toBeVisible()
     await expect(page.getByTestId('start-detect')).toBeDisabled()
-    await expect(page.getByText('检测功能将在 R3B 提供')).toBeVisible()
+    await expect(page.getByText('先上传一张盲道照片。')).toBeVisible()
 
     await page.locator('input[type="file"]').setInputFiles({
       name: 'not-an-image.txt',
@@ -715,8 +715,8 @@ test.describe('PathLab R3A 交互自查', () => {
 
       const texts = [
         page.getByText('R4A 提供').first(),
-        page.getByText('检测功能将在 R3B 提供'),
-        page.getByText('R3B 接入检测后可调，本轮保留默认值 0.25。'),
+        page.getByText('先上传一张盲道照片。'),
+        page.getByText('滑块只是筛选本次识别的结果，不会重新运行模型；模型本次没有检出的物体，调低阈值也不会出现。'),
         page.getByText('图层', { exact: true }),
       ]
       for (const locator of texts) {

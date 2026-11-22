@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3B 2026-11-22
 import { MAX_UPLOAD_BYTES } from '../config/detection'
 
 export interface ImageDimensions {
@@ -50,4 +50,19 @@ export function loadImageDimensions(src: string): Promise<ImageDimensions> {
     image.onerror = () => reject(new Error('图片无法解码'))
     image.src = src
   })
+}
+
+export function orientationMatches(
+  browser: ImageDimensions,
+  backend: ImageDimensions,
+): boolean {
+  return browser.width === backend.width && browser.height === backend.height
+}
+
+export function orientationLogMessage(
+  browser: ImageDimensions,
+  backend: ImageDimensions,
+): string {
+  const note = orientationMatches(browser, backend) ? '方向一致' : '方向可能不一致'
+  return `[PathLab] 图片方向检查：浏览器显示 ${browser.width}×${browser.height}，后端返回 ${backend.width}×${backend.height}（${note}）。`
 }

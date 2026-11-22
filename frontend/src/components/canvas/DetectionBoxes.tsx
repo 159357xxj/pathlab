@@ -1,8 +1,9 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3B 2026-11-22
 import { Circle, Group, Rect, Text } from 'react-konva'
 
 import { CANVAS_COLORS, STATUS_CANVAS_COLORS } from '../../config/canvas'
 import { useCaseStore } from '../../store/caseStore'
+import { useLiveDetections } from '../../lib/useLiveDetections'
 import { imageToStagePoint, measureCanvasText, type CanvasMetrics } from './canvasGeometry'
 
 const LABEL_HEIGHT = 24
@@ -14,9 +15,10 @@ interface DetectionBoxesProps {
 }
 
 export function DetectionBoxes({ metrics }: DetectionBoxesProps) {
-  const detections = useCaseStore((state) => state.detections)
+  const detections = useLiveDetections()
   const threshold = useCaseStore((state) => state.threshold)
   const selectedTargetId = useCaseStore((state) => state.selectedTargetId)
+  const hoveredTargetId = useCaseStore((state) => state.hoveredTargetId)
   const showBoxes = useCaseStore((state) => state.layers.detectionBoxes)
   const showMarkers = useCaseStore((state) => state.layers.analysisMarkers)
   const setSelectedTarget = useCaseStore((state) => state.setSelectedTarget)
@@ -26,6 +28,7 @@ export function DetectionBoxes({ metrics }: DetectionBoxesProps) {
   }
 
   const visible = detections.filter((target) => target.confidence >= threshold)
+  const highlightId = hoveredTargetId ?? selectedTargetId
   const imageTop = metrics.offsetY
   const imageBottom = metrics.offsetY + metrics.displayHeight
   const imageLeft = metrics.offsetX
@@ -36,6 +39,7 @@ export function DetectionBoxes({ metrics }: DetectionBoxesProps) {
       {showBoxes &&
         visible.map((target) => {
           const selected = target.id === selectedTargetId
+          const active = target.id === highlightId
           const [x1, y1, x2, y2] = target.box
           const left = metrics.offsetX + Math.min(x1, x2) * metrics.scale
           const top = metrics.offsetY + Math.min(y1, y2) * metrics.scale
@@ -51,7 +55,8 @@ export function DetectionBoxes({ metrics }: DetectionBoxesProps) {
               height={height}
               stroke={color}
               strokeWidth={selected ? 3 : 2}
-              opacity={selectedTargetId && !selected ? 0.35 : 1}
+              fill={CANVAS_COLORS.boxHitFill}
+              opacity={highlightId && !active ? 0.35 : 1}
               shadowColor={selected ? color : undefined}
               shadowBlur={selected ? 10 : 0}
               shadowOpacity={selected ? 0.65 : 0}
@@ -69,7 +74,7 @@ export function DetectionBoxes({ metrics }: DetectionBoxesProps) {
 
       {showMarkers &&
         visible.map((target) => {
-          const selected = target.id === selectedTargetId
+          const active = target.id === highlightId
           const [x1, y1, x2, y2] = target.box
           const right = metrics.offsetX + Math.max(x1, x2) * metrics.scale
           const left = metrics.offsetX + Math.min(x1, x2) * metrics.scale
@@ -99,7 +104,8 @@ export function DetectionBoxes({ metrics }: DetectionBoxesProps) {
           return (
             <Group
               key={`marker-${target.id}`}
-              opacity={selectedTargetId && !selected ? 0.35 : 1}
+              opacity={highlightId && !active ? 0.35 : 1}
+              listening={false}
             >
               <Circle
                 x={ground.x}

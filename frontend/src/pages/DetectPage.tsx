@@ -1,21 +1,31 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22
-import { Image as ImageIcon, Upload } from 'lucide-react'
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22
+import { Image as ImageIcon, LoaderCircle, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { CanvasToolbar } from '../components/canvas/CanvasToolbar'
 import { DetectCanvas } from '../components/canvas/DetectCanvas'
 import { RegionList } from '../components/canvas/RegionList'
+import { ResultPanel } from '../components/results/ResultPanel'
 import {
   Button,
   Card,
   EmptyState,
-  Slider,
   Stepper,
   Toast,
   type ToastTone,
 } from '../components/ui'
-import { ACCEPTED_IMAGE_TYPES, CONF_FLOOR } from '../config/detection'
-import { loadImageDimensions, validateImageFile } from '../lib/image'
+import { ACCEPTED_IMAGE_TYPES } from '../config/detection'
+import {
+  DetectApiError,
+  polygonsForRequest,
+  requestDetection,
+} from '../lib/detectApi'
+import {
+  loadImageDimensions,
+  orientationLogMessage,
+  orientationMatches,
+  validateImageFile,
+} from '../lib/image'
 import { useCaseStore } from '../store/caseStore'
 
 interface Notice {
@@ -25,21 +35,26 @@ interface Notice {
   body?: string
 }
 
-function progressFor(imageUrl: string | null, polygonCount: number): number {
+function progressFor(
+  imageUrl: string | null,
+  polygonCount: number,
+  hasDetection: boolean,
+): number {
   if (!imageUrl) {
     return 0
   }
-  return polygonCount > 0 ? 2 : 1
+  return polygonCount > 0 || hasDetection ? 2 : 1
 }
 
 export function DetectPage() {
   const imageUrl = useCaseStore((state) => state.imageUrl)
+  const imageFile = useCaseStore((state) => state.imageFile)
   const imageWidth = useCaseStore((state) => state.imageWidth)
   const imageHeight = useCaseStore((state) => state.imageHeight)
   const imageName = useCaseStore((state) => state.imageName)
   const source = useCaseStore((state) => state.source)
   const polygons = useCaseStore((state) => state.polygons)
-  const threshold = useCaseStore((state) => state.threshold)
+  const detections = useCaseStore((state) => state.detections)
   const isDrawing = useCaseStore((state) => state.isDrawing)
   const editingPolygonId = useCaseStore((state) => state.editingPolygonId)
   const draftPoints = useCaseStore((state) => state.draftPoints)
@@ -50,15 +65,22 @@ export function DetectPage() {
   const deletePolygon = useCaseStore((state) => state.deletePolygon)
   const clearPolygons = useCaseStore((state) => state.clearPolygons)
   const setImage = useCaseStore((state) => state.setImage)
+  const setDetections = useCaseStore((state) => state.setDetections)
 
   const [notice, setNotice] = useState<Notice | null>(null)
   const [confirmClear, setConfirmClear] = useState(false)
+  const [confirmUnlabeledDetect, setConfirmUnlabeledDetect] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [detecting, setDetecting] = useState(false)
   const [dragging, setDragging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const asideRef = useRef<HTMLElement>(null)
+  const resultRef = useRef<HTMLDivElement>(null)
   const dragDepth = useRef(0)
   const uploadSequence = useRef(0)
+  const detectionSequence = useRef(0)
   const noticeSequence = useRef(0)
+  const hadDetection = useRef(detections !== null)
 
   const showNotice = useCallback((tone: ToastTone, title: string, body?: string) => {
     noticeSequence.current += 1
@@ -70,8 +92,10 @@ export function DetectPage() {
   const uploadFile = useCallback(
     async (file: File) => {
       uploadSequence.current += 1
+      detectionSequence.current += 1
       const sequence = uploadSequence.current
       setUploading(true)
+      setDetecting(false)
       try {
         const validation = await validateImageFile(file)
         if (sequence !== uploadSequence.current) {
@@ -94,6 +118,7 @@ export function DetectPage() {
             source: 'upload',
             sampleId: null,
             imageUrl: objectUrl,
+            imageFile: file,
             imageWidth: dimensions.width,
             imageHeight: dimensions.height,
             imageName: file.name || '未命名图片',
@@ -156,6 +181,93 @@ export function DetectPage() {
     event.dataTransfer.dropEffect = 'copy'
   }
 
+  const runDetection = useCallback(async () => {
+    const snapshot = useCaseStore.getState()
+    if (!snapshot.imageUrl || !snapshot.imageFile) {
+      showNotice('error', '找不到原始图片', '请重新上传一张 JPG 或 PNG 图片再试。')
+      return
+    }
+
+    detectionSequence.current += 1
+    const sequence = detectionSequence.current
+    const targetImageUrl = snapshot.imageUrl
+    setDetecting(true)
+
+    try {
+      const result = await requestDetection(
+        snapshot.imageFile,
+        polygonsForRequest(snapshot.polygons),
+      )
+      if (
+        sequence !== detectionSequence.current ||
+        useCaseStore.getState().imageUrl !== targetImageUrl
+      ) {
+        return
+      }
+
+      setDetections(result.detections)
+      showNotice(
+        'success',
+        `检测完成，共 ${result.detections.length} 个结果`,
+        result.detections.length > 0
+          ? '可拖动阈值筛选；点击列表项可以查看判断依据。'
+          : '没有找到模型认识的 12 类物体，可以换一张照片再试。',
+      )
+
+      // 浏览器 naturalWidth/naturalHeight 与后端 EXIF 校正后的尺寸对账；
+      // 不一致通常说明图片方向在某一端没有被正确处理，检测框会错位。
+      try {
+        const browserSize = await loadImageDimensions(targetImageUrl)
+        if (
+          sequence !== detectionSequence.current ||
+          useCaseStore.getState().imageUrl !== targetImageUrl
+        ) {
+          return
+        }
+        console.info(orientationLogMessage(browserSize, result.image))
+        if (!orientationMatches(browserSize, result.image)) {
+          showNotice(
+            'error',
+            '图片方向可能有误',
+            `浏览器显示 ${browserSize.width}×${browserSize.height}，后端返回 ${result.image.width}×${result.image.height}。检测框可能错位，请换一张照片再试。`,
+          )
+        }
+      } catch {
+        console.warn('[PathLab] 图片方向检查：无法再次读取图片尺寸。')
+      }
+    } catch (error) {
+      if (sequence !== detectionSequence.current) {
+        return
+      }
+      if (error instanceof DetectApiError) {
+        showNotice('error', error.title, error.message)
+      } else {
+        console.error('[PathLab] 检测失败', error)
+        showNotice('error', '检测失败', '检测服务处理请求时出错，请稍后重试。')
+      }
+    } finally {
+      if (sequence === detectionSequence.current) {
+        setDetecting(false)
+      }
+    }
+  }, [setDetections, showNotice])
+
+  const handleStartDetect = () => {
+    if (!imageUrl || detecting) {
+      return
+    }
+    if (polygons.length === 0) {
+      setConfirmUnlabeledDetect(true)
+      return
+    }
+    void runDetection()
+  }
+
+  const handleConfirmUnlabeledDetect = () => {
+    setConfirmUnlabeledDetect(false)
+    void runDetection()
+  }
+
   const handleDraw = () => {
     if (!imageUrl) {
       showNotice('info', '请先上传图片', '上传后再沿盲道边缘绘制区域。')
@@ -209,6 +321,10 @@ export function DetectPage() {
         setConfirmClear(false)
         return
       }
+      if (confirmUnlabeledDetect) {
+        setConfirmUnlabeledDetect(false)
+        return
+      }
       if (isDrawing) {
         cancelDrawing()
         showNotice('info', '已取消这一笔', '当前顶点已清空，图片和已完成的区域不受影响。')
@@ -216,22 +332,50 @@ export function DetectPage() {
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [cancelDrawing, confirmClear, isDrawing, showNotice])
+  }, [
+    cancelDrawing,
+    confirmClear,
+    confirmUnlabeledDetect,
+    isDrawing,
+    showNotice,
+  ])
 
-  const step = progressFor(imageUrl, polygons.length)
+  const step = progressFor(imageUrl, polygons.length, detections !== null)
   const stepMessage = !imageUrl
-    ? '先上传一张盲道照片，图片会按比例完整显示。'
-    : polygons.length === 0
-      ? '点“画盲道”，沿盲道边缘依次单击加点。'
-      : `已画好 ${polygons.length} 个区域；检测功能将在 R3B 接入。`
+    ? '先上传一张盲道照片。'
+    : detecting
+      ? '正在识别，请稍候。'
+      : detections !== null
+        ? `检测完成，共 ${detections.length} 个结果，可在下方按阈值筛选。`
+        : polygons.length === 0
+          ? '还没画盲道也可以检测，但所有目标会显示为未判定。'
+          : `已画好 ${polygons.length} 个区域，可以开始检测。`
+
+  // 检测完成后把右侧面板滚到结果区，1366×768 下不用再找列表；
+  // 这里只改面板自己的滚动位置，画布不跟着动。
+  useEffect(() => {
+    const previous = hadDetection.current
+    hadDetection.current = detections !== null
+    if (detections === null || previous) {
+      return
+    }
+    const aside = asideRef.current
+    const result = resultRef.current
+    if (!aside || !result) {
+      return
+    }
+    const offset =
+      aside.scrollTop + result.getBoundingClientRect().top - aside.getBoundingClientRect().top
+    aside.scrollTo({ top: offset, behavior: 'smooth' })
+  }, [detections])
 
   return (
     <div className="flex min-h-0 flex-col lg:h-[calc(100svh-13.5rem)]">
-      <header className="mb-4 shrink-0">
+      <header className="mb-3 flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1">
         <p className="text-sm font-medium text-brand-ink">应用模式</p>
-        <h1 className="mt-1 text-2xl font-bold text-primary">盲道检测</h1>
-        <p className="mt-1 text-sm text-secondary">
-          上传照片，圈出盲道，为下一步分析 AI 检测结果做准备。
+        <h1 className="text-2xl font-bold text-primary">盲道检测</h1>
+        <p className="text-sm text-secondary">
+          上传照片，圈出盲道，再查看每个目标的状态和依据。
         </p>
       </header>
 
@@ -289,6 +433,25 @@ export function DetectPage() {
               />
             )}
 
+            {detecting && (
+              <div
+                className="absolute inset-0 z-30 flex items-center justify-center bg-surface/80 backdrop-blur-[1px]"
+                data-testid="detecting-overlay"
+                role="status"
+                aria-live="polite"
+              >
+                <div className="px-6 text-center">
+                  <LoaderCircle
+                    className="mx-auto size-8 animate-spin text-brand-ink"
+                    aria-hidden="true"
+                  />
+                  <p className="mt-3 text-lg font-semibold text-primary">
+                    正在识别…（首次可能需要几秒）
+                  </p>
+                </div>
+              </div>
+            )}
+
             {dragging && (
               <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center border-2 border-dashed border-brand bg-brand-soft/90">
                 <div className="text-center">
@@ -304,26 +467,30 @@ export function DetectPage() {
         </section>
 
         <aside
+          ref={asideRef}
           aria-label="检测操作面板"
-          className="min-h-0 space-y-4 lg:overflow-y-auto lg:overscroll-contain lg:pr-1"
+          className="min-h-0 space-y-3 lg:overflow-y-auto lg:overscroll-contain lg:pr-1"
         >
-          <Card>
-            <h2 className="text-sm font-semibold text-primary">操作步骤</h2>
-            <Stepper className="mt-4" steps={['图片', '盲道', '检测']} current={step} />
-            <p className="mt-4 text-sm leading-relaxed text-secondary">{stepMessage}</p>
+          <Card className="p-4">
+            <Stepper steps={['图片', '盲道', '检测']} current={step} />
+            <p className="mt-3 text-sm leading-relaxed text-secondary">{stepMessage}</p>
             <Button
-              className="mt-4 w-full"
+              className="mt-3 w-full"
               size="lg"
-              disabled
-              title="R3B 提供"
+              loading={detecting}
+              disabled={!imageUrl || !imageFile || detecting || uploading}
+              onClick={handleStartDetect}
               data-testid="start-detect"
             >
-              开始检测
+              {detecting ? '正在识别…' : '开始检测'}
             </Button>
-            <p className="mt-2 text-center text-sm text-muted">检测功能将在 R3B 提供</p>
           </Card>
 
-          <Card>
+          <div ref={resultRef}>
+            <ResultPanel />
+          </div>
+
+          <Card className="p-4">
             <h2 className="text-sm font-semibold text-primary">当前案例</h2>
             {imageUrl ? (
               <dl className="mt-3 space-y-2 text-sm">
@@ -357,19 +524,6 @@ export function DetectPage() {
                 还没有图片。上传后，这里会显示文件名、原图尺寸和已画的盲道区域数量。
               </p>
             )}
-          </Card>
-
-          <Card>
-            <Slider
-              label="显示置信度阈值"
-              value={threshold}
-              min={CONF_FLOOR}
-              max={0.95}
-              step={0.01}
-              disabled
-              help="滑块只筛选同一次推理的结果，不会重新运行模型；本次没检出的物体，调低阈值也不会出现。"
-            />
-            <p className="mt-2 text-sm text-muted">R3B 接入检测后可调，本轮保留默认值 0.25。</p>
           </Card>
         </aside>
       </div>
@@ -414,6 +568,35 @@ export function DetectPage() {
                 取消
               </Button>
               <Button onClick={handleConfirmClear}>确认清除</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmUnlabeledDetect && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-primary/30 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="unlabeled-detect-title"
+            aria-describedby="unlabeled-detect-description"
+            className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-pop"
+          >
+            <h2 id="unlabeled-detect-title" className="text-lg font-semibold text-primary">
+              直接检测？
+            </h2>
+            <p
+              id="unlabeled-detect-description"
+              className="mt-2 text-sm leading-relaxed text-secondary"
+              data-testid="unlabeled-detect-message"
+            >
+              还没有标注盲道，所有目标会显示为未判定。仍然检测？
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <Button variant="secondary" autoFocus onClick={() => setConfirmUnlabeledDetect(false)}>
+                取消
+              </Button>
+              <Button onClick={handleConfirmUnlabeledDetect}>仍然检测</Button>
             </div>
           </div>
         </div>

@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3B 2026-11-22
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { DEFAULT_DISPLAY_THRESHOLD } from '../config/detection'
@@ -33,6 +33,7 @@ describe('当前案例状态', () => {
       source: 'upload',
       sampleId: null,
       imageUrl: 'blob:test',
+      imageFile: null,
       imageWidth: 800,
       imageHeight: 600,
       imageName: 'test.jpg',
@@ -40,10 +41,12 @@ describe('当前案例状态', () => {
     useCaseStore.getState().startDrawing()
     useCaseStore.getState().addDraftPoint({ x: 1, y: 1 })
     useCaseStore.getState().setSelectedTarget('target-1')
+    useCaseStore.getState().setThreshold(0.6)
     useCaseStore.getState().setImage({
       source: 'upload',
       sampleId: null,
       imageUrl: 'blob:test-2',
+      imageFile: null,
       imageWidth: 400,
       imageHeight: 300,
       imageName: 'test-2.jpg',
@@ -55,6 +58,19 @@ describe('当前案例状态', () => {
     expect(state.draftPoints).toEqual([])
     expect(state.detections).toBeNull()
     expect(state.selectedTargetId).toBeNull()
+    expect(state.threshold).toBe(DEFAULT_DISPLAY_THRESHOLD)
+  })
+
+  it('阈值限制在 0.05 到 0.95，写入结果时清空画布选择', () => {
+    useCaseStore.getState().setThreshold(0)
+    expect(useCaseStore.getState().threshold).toBe(0.05)
+    useCaseStore.getState().setThreshold(1)
+    expect(useCaseStore.getState().threshold).toBe(0.95)
+    useCaseStore.getState().setSelectedTarget('target-1')
+    useCaseStore.getState().setHoveredTarget('target-1')
+    useCaseStore.getState().setDetections([])
+    expect(useCaseStore.getState().selectedTargetId).toBeNull()
+    expect(useCaseStore.getState().hoveredTargetId).toBeNull()
   })
 
   it('闭合至少三个点的多边形并选中它', () => {
