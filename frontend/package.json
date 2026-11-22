@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run --passWithNoTests",
-    "screenshots": "playwright test --config=playwright.config.ts"
+    "screenshots": "playwright test --config=playwright.config.ts",
+    "check:r3a": "playwright test --config=src/testing/playwright.r3a.config.ts r3a.check",
+    "screenshots:r3a": "playwright test --config=src/testing/playwright.r3a.config.ts r3a.screenshot"
   },
   "dependencies": {
     "konva": "^10.9.1",

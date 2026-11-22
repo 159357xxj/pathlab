@@ -1,18 +1,24 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21
 // R3A 截图：空状态、上传后、画好两个盲道区域；1366×768 与 1920×1080 各一套。
+// 默认输出到 docs/screenshots/R3A；用 PATHLAB_ROUND=R3A-fix1 可输出到对应的修复轮目录。
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { expect, test, type Page } from '@playwright/test'
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const FRONTEND_ROOT = path.resolve(HERE, '..', '..')
+const PROJECT_ROOT = path.resolve(FRONTEND_ROOT, '..')
+const ROUND = process.env.PATHLAB_ROUND ?? 'R3A'
 
 const viewports = [
   { width: 1366, height: 768, name: '1366x768' },
   { width: 1920, height: 1080, name: '1920x1080' },
 ]
 
-const SAMPLE_IMAGE = path.resolve(
-  process.cwd(),
-  '..',
+const SAMPLE_IMAGE = path.join(
+  PROJECT_ROOT,
   'data',
   'raw_photos',
   '04_Blindengeleidestrook.jpg',
@@ -56,7 +62,7 @@ async function screenshot(page: Page, outputDir: string, name: string, viewportN
     await page.waitForTimeout(120)
   }
   const time = stamp()
-  await addLabel(page, `PathLab · R3A · ${time.label}`)
+  await addLabel(page, `PathLab · ${ROUND} · ${time.label}`)
   await page.screenshot({
     path: path.join(outputDir, `${name}_${viewportName}_${time.file}.png`),
     fullPage: false,
@@ -83,7 +89,7 @@ async function drawPolygon(
 
 test.describe('PathLab R3A 截图', () => {
   test('1366/1920 三组状态截图', async ({ page }) => {
-    const outputDir = path.resolve(process.cwd(), '..', 'docs', 'screenshots', 'R3A')
+    const outputDir = path.join(PROJECT_ROOT, 'docs', 'screenshots', ROUND)
     await mkdir(outputDir, { recursive: true })
 
     for (const viewport of viewports) {
@@ -131,6 +137,12 @@ test.describe('PathLab R3A 截图', () => {
       await page.mouse.click(box.x + 6, box.y + 6)
       await page.waitForTimeout(120)
       await screenshot(page, outputDir, 'detect_polygons', viewport.name)
+
+      // 教学页读取同一份当前案例（R3A-02 的修复证据）
+      await page.getByRole('link', { name: '原理教学' }).click()
+      await expect(page.getByTestId('learn-image-meta')).toBeVisible()
+      await page.waitForTimeout(120)
+      await screenshot(page, outputDir, 'learn_case', viewport.name)
     }
   })
 })

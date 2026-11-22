@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { useRef } from 'react'
 import { Circle, Group, Line } from 'react-konva'
@@ -12,14 +12,13 @@ interface BlindPathLayerProps {
   metrics: CanvasMetrics
   pointer: Point | null
   onBlocked: (message: string) => void
-  onFinish: () => void
 }
 
 function flatten(points: readonly Point[]): number[] {
   return points.flatMap((point) => [point.x, point.y])
 }
 
-export function BlindPathLayer({ metrics, pointer, onBlocked, onFinish }: BlindPathLayerProps) {
+export function BlindPathLayer({ metrics, pointer, onBlocked }: BlindPathLayerProps) {
   const polygons = useCaseStore((state) => state.polygons)
   const draftPoints = useCaseStore((state) => state.draftPoints)
   const isDrawing = useCaseStore((state) => state.isDrawing)
@@ -138,19 +137,9 @@ export function BlindPathLayer({ metrics, pointer, onBlocked, onFinish }: BlindP
             fill={index === 0 ? CANVAS_COLORS.brand : CANVAS_COLORS.surface}
             stroke={CANVAS_COLORS.brand}
             strokeWidth={strokeWidth}
-            hitStrokeWidth={8 / metrics.scale}
-            onClick={(event) => {
-              event.cancelBubble = true
-              if (index === 0) {
-                onFinish()
-              }
-            }}
-            onTap={(event) => {
-              event.cancelBubble = true
-              if (index === 0) {
-                onFinish()
-              }
-            }}
+            // 草稿圆点只做视觉提示，不参与点击命中，避免吃掉双击的第二击
+            listening={false}
+            perfectDrawEnabled={false}
           />
         ))}
 

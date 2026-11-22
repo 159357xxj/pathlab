@@ -1,7 +1,9 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A-fix1 2026-11-21
 import { Image as ImageIcon } from 'lucide-react'
+import { Link } from 'react-router'
 
-import { Button, Card } from '../components/ui'
+import { Card, buttonStyles } from '../components/ui'
+import { useCaseStore } from '../store/caseStore'
 
 const sections = [
   { id: 'steps', title: '分步讲解', know: 'YOLO 从输入图片到输出检测框，大致经过哪几步。' },
@@ -13,6 +15,13 @@ const sections = [
 ]
 
 export function LearnPage() {
+  // 教学模式与检测页共用同一份“当前案例”，只读取已有数据，不在这里出题或判定。
+  const imageUrl = useCaseStore((state) => state.imageUrl)
+  const imageName = useCaseStore((state) => state.imageName)
+  const imageWidth = useCaseStore((state) => state.imageWidth)
+  const imageHeight = useCaseStore((state) => state.imageHeight)
+  const polygons = useCaseStore((state) => state.polygons)
+
   return (
     <div>
       <header className="mb-6">
@@ -27,17 +36,35 @@ export function LearnPage() {
         <aside className="self-start lg:sticky lg:top-24">
           <Card className="p-4">
             <div className="flex items-center gap-3 border-b border-line pb-3">
-              <span className="flex size-10 items-center justify-center rounded-control bg-panel text-secondary">
-                <ImageIcon className="size-5" aria-hidden="true" />
-              </span>
+              {imageUrl ? (
+                <img
+                  src={imageUrl}
+                  alt={`当前案例图片：${imageName ?? '未命名图片'}`}
+                  className="size-10 shrink-0 rounded-control border border-line object-cover"
+                />
+              ) : (
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-panel text-secondary">
+                  <ImageIcon className="size-5" aria-hidden="true" />
+                </span>
+              )}
               <div className="min-w-0">
                 <p className="text-sm font-medium text-primary">当前图片</p>
-                <p className="text-sm text-muted">尚未选择</p>
+                {imageUrl ? (
+                  <div className="text-sm text-secondary" data-testid="learn-image-meta">
+                    <p className="break-all">{imageName ?? '未命名图片'}</p>
+                    <p>
+                      {imageWidth} × {imageHeight}
+                    </p>
+                    <p>盲道 {polygons.length} 个</p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted">尚未选择</p>
+                )}
               </div>
             </div>
-            <Button variant="secondary" className="mt-3 w-full" disabled>
-              更换图片
-            </Button>
+            <Link to="/detect" className={buttonStyles('secondary', 'md', 'mt-3 w-full')}>
+              {imageUrl ? '去检测页更换图片' : '去检测页选择图片'}
+            </Link>
             <nav aria-label="本页目录" className="mt-4">
               <p className="text-sm font-semibold text-primary">本页目录</p>
               <ol className="mt-2 space-y-1">

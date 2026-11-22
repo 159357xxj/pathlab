@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21
 import { Check, CircleX, Pencil, Trash2, Undo2, Upload } from 'lucide-react'
 
 import { Button, Card, Switch } from '../ui'
@@ -56,11 +56,11 @@ export function CanvasToolbar({
           <Upload className="size-4" aria-hidden="true" />
           上传图片
         </Button>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <Button variant="secondary" size="md" disabled title="R4A 提供">
             选择示例
           </Button>
-          <span className="text-xs text-muted">R4A 提供</span>
+          <span className="text-sm text-muted">R4A 提供</span>
         </div>
 
         <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
@@ -111,8 +111,8 @@ export function CanvasToolbar({
         </Button>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-3">
-        <span className="text-xs font-medium text-muted">图层</span>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3">
+        <span className="text-sm font-medium text-muted">图层</span>
         {LAYERS.map((layer) => (
           <Switch
             key={layer.key}

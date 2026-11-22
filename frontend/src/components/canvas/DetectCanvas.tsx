@@ -1,7 +1,8 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { Pencil } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { MouseEvent as ReactMouseEvent } from 'react'
 import { Image as KonvaImage, Layer, Rect, Stage } from 'react-konva'
 
 import { CANVAS_COLORS, CANVAS_PADDING } from '../../config/canvas'
@@ -17,8 +18,16 @@ interface DetectCanvasProps {
   onBlocked: (message: string) => void
 }
 
-function distance(first: Point, second: Point): number {
-  return Math.hypot(first.x - second.x, first.y - second.y)
+/** 判定“真正的双击”：两次点击间隔不超过 350ms，且位置几乎重合。 */
+const DOUBLE_CLICK_MS = 350
+const DOUBLE_CLICK_SLOP_PX = 6
+/** 点到起点附近（屏幕像素）即视为闭合。 */
+const CLOSE_TO_START_PX = 10
+/** 上一次点击与这一次几乎重合时，不再重复加点。 */
+const SAME_POINT_PX = 2
+
+function distanceInImage(first: Point, second: Point, scale: number): number {
+  return Math.hypot(first.x - second.x, first.y - second.y) * scale
 }
 
 export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
@@ -36,6 +45,7 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
 
   const { image, failed } = useCanvasImage(imageUrl)
   const [pointer, setPointer] = useState<Point | null>(null)
+  const lastClick = useRef<{ at: number; clientX: number; clientY: number } | null>(null)
 
   const metrics = fitImageToCanvas(
     size.width,
@@ -45,7 +55,13 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
     CANVAS_PADDING,
   )
 
+  // 每次开始或结束绘制都清掉上一次的点击记录，避免跨越两笔时误判成双击。
+  useEffect(() => {
+    lastClick.current = null
+  }, [isDrawing])
+
   const finishCurrent = () => {
+    lastClick.current = null
     const result = finishDrawing()
     if (result === 'crossing') {
       onBlocked('盲道区域的边线不能交叉')
@@ -54,45 +70,74 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
     }
   }
 
-  const addPointAt = (point: Point) => {
-    if (
-      point.x < 0 ||
-      point.y < 0 ||
-      point.x > imageWidth ||
-      point.y > imageHeight
-    ) {
-      return
+  const addPointAt = (point: Point): 'added' | 'closed' | 'ignored' => {
+    if (point.x < 0 || point.y < 0 || point.x > imageWidth || point.y > imageHeight) {
+      return 'ignored'
     }
 
     const first = draftPoints[0]
-    if (first && draftPoints.length >= 3 && distance(point, first) <= 10 / metrics.scale) {
+    if (
+      first &&
+      draftPoints.length >= 3 &&
+      distanceInImage(point, first, metrics.scale) <= CLOSE_TO_START_PX
+    ) {
       finishCurrent()
-      return
+      return 'closed'
     }
 
     const last = draftPoints[draftPoints.length - 1]
-    if (last && distance(point, last) <= 2 / metrics.scale) {
-      return
+    if (last && distanceInImage(point, last, metrics.scale) <= SAME_POINT_PX) {
+      return 'ignored'
     }
 
     const candidate = [...draftPoints, point]
     if (newEdgeCrossesPolyline(candidate)) {
       onBlocked('盲道区域的边线不能交叉')
-      return
+      return 'ignored'
     }
     addDraftPoint(point)
+    return 'added'
+  }
+
+  /**
+   * 绘制时用 DOM 点击自己判断单击还是双击。
+   * 不再依赖 Konva 的全局双击窗口（默认 400ms），也不会因为草稿圆点吃掉第二击而丢失闭合。
+   */
+  const handleContainerClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (!isDrawing) {
+      return
+    }
+    const rect = event.currentTarget.getBoundingClientRect()
+    const point = stageToImagePoint(
+      event.clientX - rect.left,
+      event.clientY - rect.top,
+      metrics,
+    )
+    const previous = lastClick.current
+    const isDouble =
+      previous !== null &&
+      event.timeStamp - previous.at <= DOUBLE_CLICK_MS &&
+      Math.hypot(event.clientX - previous.clientX, event.clientY - previous.clientY) <=
+        DOUBLE_CLICK_SLOP_PX
+
+    lastClick.current = { at: event.timeStamp, clientX: event.clientX, clientY: event.clientY }
+
+    if (isDouble) {
+      finishCurrent()
+      return
+    }
+    addPointAt(point)
+  }
+
+  const handleOverlayMouseMove = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    setPointer(
+      stageToImagePoint(event.clientX - rect.left, event.clientY - rect.top, metrics),
+    )
   }
 
   const handleStageClick = (event: KonvaEventObject<MouseEvent>) => {
-    if (event.evt.detail > 1) {
-      return
-    }
-    const stage = event.target.getStage()
-    const position = stage?.getPointerPosition()
     if (isDrawing) {
-      if (position) {
-        addPointAt(stageToImagePoint(position.x, position.y, metrics))
-      }
       return
     }
     const targetName = event.target.name()
@@ -104,14 +149,6 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
       setEditingPolygon(null)
       setSelectedTarget(null)
     }
-  }
-
-  const handleDoubleClick = (event: KonvaEventObject<MouseEvent>) => {
-    if (!isDrawing) {
-      return
-    }
-    event.evt.preventDefault()
-    finishCurrent()
   }
 
   const handleMouseMove = (event: KonvaEventObject<MouseEvent>) => {
@@ -141,6 +178,8 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
       }`}
       data-testid="detect-stage"
       data-image-ready={image ? 'true' : 'false'}
+      data-draft-count={draftPoints.length}
+      data-is-drawing={isDrawing ? 'true' : 'false'}
       aria-label="盲道标注画布"
       role="img"
     >
@@ -149,7 +188,6 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
           width={size.width}
           height={size.height}
           onClick={handleStageClick}
-          onDblClick={handleDoubleClick}
           onMouseMove={handleMouseMove}
           onMouseLeave={() => setPointer(null)}
         >
@@ -172,20 +210,27 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
             )}
           </Layer>
           <Layer>
-            <BlindPathLayer
-              metrics={metrics}
-              pointer={pointer}
-              onBlocked={onBlocked}
-              onFinish={finishCurrent}
-            />
+            <BlindPathLayer metrics={metrics} pointer={pointer} onBlocked={onBlocked} />
             <DetectionBoxes metrics={metrics} />
           </Layer>
         </Stage>
       )}
 
+      {/* 绘制时接管点击：覆盖层只监听点击，不遮挡画布上的悬停预览 */}
       {isDrawing && (
         <div
-          className="pointer-events-none absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 rounded-pill border border-brand/40 bg-brand-soft/95 px-3 py-1.5 text-sm font-medium text-brand-ink shadow-card"
+          className="absolute inset-0 z-10 cursor-crosshair"
+          data-testid="draw-click-layer"
+          onClick={handleContainerClick}
+          onMouseMove={handleOverlayMouseMove}
+          onMouseLeave={() => setPointer(null)}
+          aria-hidden="true"
+        />
+      )}
+
+      {isDrawing && (
+        <div
+          className="pointer-events-none absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-2 rounded-pill border border-brand/40 bg-brand-soft/95 px-3 py-2 text-sm font-medium text-brand-ink shadow-card"
           data-testid="draw-hint"
         >
           <Pencil className="size-4" aria-hidden="true" />

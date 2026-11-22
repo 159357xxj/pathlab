@@ -1,4 +1,4 @@
-<!-- AI 辅助修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A -->
+<!-- AI 辅助修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21 -->
 
 # PathLab
 
@@ -60,7 +60,16 @@ Set-Location D:\PathLab\frontend
 npm run screenshots
 ```
 
-脚本会自动启动前端和后端。R3A 使用 `npx playwright test r3a.screenshot` 生成 1366×768 与 1920×1080 的检测页截图到 `docs/screenshots/R3A/`；`npx playwright test r3a.check` 会检查上传校验、绘制、自交拦截、Esc、撤销、删除选中和清除。不带文件名的 `npm run screenshots` 会连同前几轮的截图脚本一起运行。
+脚本会自动启动前端和后端。R3A 的脚本放在 `frontend/src/testing/`，用 `src/testing/playwright.r3a.config.ts` 运行，渲染输出的截图默认写到 `docs/screenshots/R3A/`：
+
+```powershell
+Set-Location D:\PathLab\frontend
+npm run check:r3a        # 交互自查：单击/双击、闭合、自交、拖拽、键盘选中、教学页共用案例
+npm run screenshots:r3a  # 1366×768 与 1920×1080 的检测页截图和教学页截图
+$env:PATHLAB_ROUND='R3A-fix1'; npm run screenshots:r3a   # 输出到 docs/screenshots/R3A-fix1/
+```
+
+`npm run screenshots` 仍是前几轮脚本的入口（用根目录 `playwright.config.ts`），不带文件名的 `npm run screenshots` 会连同 R2 的截图脚本一起运行。
 
 ## 安装依赖（在新电脑上）
 
@@ -137,6 +146,7 @@ R3A 前端有 47 条单元测试：14 条共享占用用例、17 条几何/IoU �
 - `backend/tests/`：占用规则测试（读取 `shared/occupancy_cases.json`）和接口测试。
 - `shared/occupancy_cases.json`：前后端共用的占用判断用例，R3 前端实现也必须全部通过。
 - `frontend/src/`：React + TypeScript 前端，使用 Vite 和 Tailwind CSS。R3A 新增 `lib/geometry.ts`、`lib/occupancy.ts`、`lib/image.ts`、`store/caseStore.ts` 和 `components/canvas/` 下的画布与盲道标注组件。
+- `frontend/src/testing/`：R3A 的 Playwright 交互自查与截图脚本，以及它们专用的 `playwright.r3a.config.ts`。
 - `frontend/public/samples/`：后续预设示例目录。
 - `data/`：照片与试跑输出，提交规则见 `data/README.md`。
 - `docs/`：需求文档与 UI 设计规范，开发时不修改原文。

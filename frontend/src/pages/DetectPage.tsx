@@ -1,9 +1,10 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21
 import { Image as ImageIcon, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { CanvasToolbar } from '../components/canvas/CanvasToolbar'
 import { DetectCanvas } from '../components/canvas/DetectCanvas'
+import { RegionList } from '../components/canvas/RegionList'
 import {
   Button,
   Card,
@@ -277,11 +278,11 @@ export function DetectPage() {
                       <Upload className="size-4" aria-hidden="true" />
                       上传图片
                     </Button>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <Button variant="secondary" disabled title="R4A 提供">
                         选择示例
                       </Button>
-                      <span className="text-xs text-muted">R4A 提供</span>
+                      <span className="text-sm text-muted">R4A 提供</span>
                     </div>
                   </div>
                 }
@@ -298,6 +299,8 @@ export function DetectPage() {
               </div>
             )}
           </div>
+
+          <RegionList />
         </section>
 
         <aside
@@ -317,7 +320,7 @@ export function DetectPage() {
             >
               开始检测
             </Button>
-            <p className="mt-2 text-center text-xs text-muted">检测功能将在 R3B 提供</p>
+            <p className="mt-2 text-center text-sm text-muted">检测功能将在 R3B 提供</p>
           </Card>
 
           <Card>
@@ -366,7 +369,7 @@ export function DetectPage() {
               disabled
               help="滑块只筛选同一次推理的结果，不会重新运行模型；本次没检出的物体，调低阈值也不会出现。"
             />
-            <p className="mt-2 text-xs text-muted">R3B 接入检测后可调，本轮保留默认值 0.25。</p>
+            <p className="mt-2 text-sm text-muted">R3B 接入检测后可调，本轮保留默认值 0.25。</p>
           </Card>
         </aside>
       </div>
