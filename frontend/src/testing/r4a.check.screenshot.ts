@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4A-fix2 2026-11-22
 // R4A 浏览器自查：后端关闭时，示例自动载入和交互路径不发起任何 /api 请求；
 // 覆盖示例画廊、阈值、图层、徽标避让拖动、首页入口，以及上传后恢复服务轮询。
 import path from 'node:path'
@@ -205,6 +205,113 @@ test('R4A-01 两分辨率下红色徽标让开盲道顶点，顶点可拖且状�
     await page.mouse.up()
 
     await expect(page.getByTestId('target-item-d1')).toContainText('需人工复核')
+    expect(signals.apiRequests).toEqual([])
+    expect(signals.pageErrors).toEqual([])
+    expect(signals.consoleErrors).toEqual([])
+  }
+})
+
+test('R4A-01 四角同时冲突时徽标退到安全位置，真实鼠标仍能拖顶点', async ({ page }) => {
+  const cases = [
+    {
+      viewport: { width: 1366, height: 768 },
+      vertex: { x: 665, y: 700 },
+      target: { x: 736.396, y: 646.643 },
+      boundsIndex: 1,
+      assertion: 'less' as const,
+    },
+    {
+      viewport: { width: 1920, height: 1080 },
+      vertex: { x: 775, y: 860 },
+      target: { x: 847.301, y: 811.825 },
+      boundsIndex: 2,
+      assertion: 'greater' as const,
+    },
+  ]
+
+  for (const current of cases) {
+    const signals = watchSignals(page)
+    await page.setViewportSize(current.viewport)
+    await page.goto('/detect?sample=sample-01', { waitUntil: 'networkidle' })
+    await waitForSample(page, 'sample-01')
+
+    await page.getByRole('button', { name: '画盲道' }).click()
+    await expect(page.getByTestId('draw-hint')).toBeVisible()
+    const corners = [
+      [665 / 1600, 700 / 1200],
+      [775 / 1600, 700 / 1200],
+      [775 / 1600, 860 / 1200],
+      [665 / 1600, 860 / 1200],
+    ] as const
+    for (const [fx, fy] of corners) {
+      const point = await imagePoint(page, fx, fy)
+      await page.mouse.click(point.x, point.y)
+      await page.waitForTimeout(90)
+    }
+    const first = await imagePoint(page, corners[0][0], corners[0][1])
+    await page.mouse.click(first.x, first.y)
+    await expect(page.getByTestId('polygon-count')).toHaveText('2 个')
+    await expect(page.getByTestId('region-chip-2')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    const badge = page.locator(
+      '[data-testid="sample-error-badge"][data-error-id="gt-g2"]',
+    )
+    await expect(badge).toBeVisible()
+    await badge.click()
+    await expect(page.getByRole('tooltip')).toContainText('漏检')
+    await badge.click()
+
+    const vertex = await imagePoint(
+      page,
+      current.vertex.x / 1600,
+      current.vertex.y / 1200,
+    )
+    const target = await imagePoint(
+      page,
+      current.target.x / 1600,
+      current.target.y / 1200,
+    )
+    const badgeBox = await badge.boundingBox()
+    expect(badgeBox).not.toBeNull()
+    expect(
+      vertex.x >= badgeBox!.x &&
+        vertex.x <= badgeBox!.x + badgeBox!.width &&
+        vertex.y >= badgeBox!.y &&
+        vertex.y <= badgeBox!.y + badgeBox!.height,
+    ).toBe(false)
+    const pointHitsBadge = await page.evaluate(
+      ({ x, y }) =>
+        Boolean(
+          document
+            .elementFromPoint(x, y)
+            ?.closest('[data-testid="sample-error-badge"]'),
+        ),
+      vertex,
+    )
+    expect(pointHitsBadge).toBe(false)
+
+    await page.mouse.move(vertex.x, vertex.y)
+    await page.mouse.down()
+    await page.mouse.move(target.x, target.y, { steps: 14 })
+    await page.mouse.up()
+
+    const readBounds = async () => {
+      const raw = await page.getByTestId('region-chip-2').getAttribute('data-bounds')
+      return raw?.split(',').map(Number) ?? []
+    }
+    if (current.assertion === 'less') {
+      await expect.poll(async () => (await readBounds())[current.boundsIndex]).toBeLessThan(
+        650,
+      )
+    } else {
+      await expect
+        .poll(async () => (await readBounds())[current.boundsIndex])
+        .toBeGreaterThan(820)
+    }
+
     expect(signals.apiRequests).toEqual([])
     expect(signals.pageErrors).toEqual([])
     expect(signals.consoleErrors).toEqual([])

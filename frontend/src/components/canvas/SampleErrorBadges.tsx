@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4A-fix2 2026-11-22
 import { X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
@@ -30,21 +30,44 @@ interface Badge {
 }
 
 type BadgeCorner = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
+type BadgeAnchor =
+  | BadgeCorner
+  | 'top-center'
+  | 'right-center'
+  | 'bottom-center'
+  | 'left-center'
+  | 'center'
+  | 'outside-top'
+  | 'outside-right'
+  | 'outside-bottom'
+  | 'outside-left'
+  | 'auto'
 
 interface BadgePosition {
   left: number
   top: number
-  corner: BadgeCorner
+  corner: BadgeAnchor
 }
 
 const BADGE_SIZE = 26
-/** 顶点手柄的可见半径 + 一点余量；徽标中心离它太近就会挡住拖动。 */
-const VERTEX_CLEAR_RADIUS = 14
+/** 顶点手柄的可见/命中半径 + 一点余量。 */
+const VERTEX_CLEAR_RADIUS = 12
 const CORNER_ORDER: BadgeCorner[] = [
   'top-right',
   'top-left',
   'bottom-right',
   'bottom-left',
+]
+const FALLBACK_ANCHORS: BadgeAnchor[] = [
+  'center',
+  'top-center',
+  'right-center',
+  'bottom-center',
+  'left-center',
+  'outside-top',
+  'outside-right',
+  'outside-bottom',
+  'outside-left',
 ]
 
 function clamp(value: number, min: number, max: number): number {
@@ -59,68 +82,183 @@ function distance(firstX: number, firstY: number, secondX: number, secondY: numb
   return Math.hypot(firstX - secondX, firstY - secondY)
 }
 
-function cornerPosition(
+function minClearance(
+  centerX: number,
+  centerY: number,
+  vertices: ReadonlyArray<{ x: number; y: number }>,
+): number {
+  if (vertices.length === 0) {
+    return Number.POSITIVE_INFINITY
+  }
+  return Math.min(
+    ...vertices.map((vertex) => distance(centerX, centerY, vertex.x, vertex.y)),
+  )
+}
+
+function boxScreenRect(
   box: [number, number, number, number],
-  corner: BadgeCorner,
   metrics: CanvasMetrics,
-): { centerX: number; centerY: number } {
+): { left: number; top: number; right: number; bottom: number; centerX: number; centerY: number } {
   const [x1, y1, x2, y2] = box
   const left = metrics.offsetX + Math.min(x1, x2) * metrics.scale
   const right = metrics.offsetX + Math.max(x1, x2) * metrics.scale
   const top = metrics.offsetY + Math.min(y1, y2) * metrics.scale
   const bottom = metrics.offsetY + Math.max(y1, y2) * metrics.scale
+  return {
+    left,
+    top,
+    right,
+    bottom,
+    centerX: (left + right) / 2,
+    centerY: (top + bottom) / 2,
+  }
+}
 
-  if (corner === 'top-right') {
-    return { centerX: right, centerY: top }
+function anchorPosition(
+  box: [number, number, number, number],
+  anchor: BadgeAnchor,
+  metrics: CanvasMetrics,
+): { centerX: number; centerY: number } {
+  const rect = boxScreenRect(box, metrics)
+
+  if (anchor === 'top-right') {
+    return { centerX: rect.right, centerY: rect.top }
   }
-  if (corner === 'top-left') {
-    return { centerX: left, centerY: top }
+  if (anchor === 'top-left') {
+    return { centerX: rect.left, centerY: rect.top }
   }
-  if (corner === 'bottom-right') {
-    return { centerX: right, centerY: bottom }
+  if (anchor === 'bottom-right') {
+    return { centerX: rect.right, centerY: rect.bottom }
   }
-  return { centerX: left, centerY: bottom }
+  if (anchor === 'bottom-left') {
+    return { centerX: rect.left, centerY: rect.bottom }
+  }
+  if (anchor === 'top-center') {
+    return { centerX: rect.centerX, centerY: rect.top }
+  }
+  if (anchor === 'right-center') {
+    return { centerX: rect.right, centerY: rect.centerY }
+  }
+  if (anchor === 'bottom-center') {
+    return { centerX: rect.centerX, centerY: rect.bottom }
+  }
+  if (anchor === 'left-center') {
+    return { centerX: rect.left, centerY: rect.centerY }
+  }
+  if (anchor === 'outside-top') {
+    return {
+      centerX: rect.centerX,
+      centerY: rect.top - BADGE_SIZE / 2 - VERTEX_CLEAR_RADIUS,
+    }
+  }
+  if (anchor === 'outside-right') {
+    return {
+      centerX: rect.right + BADGE_SIZE / 2 + VERTEX_CLEAR_RADIUS,
+      centerY: rect.centerY,
+    }
+  }
+  if (anchor === 'outside-bottom') {
+    return {
+      centerX: rect.centerX,
+      centerY: rect.bottom + BADGE_SIZE / 2 + VERTEX_CLEAR_RADIUS,
+    }
+  }
+  if (anchor === 'outside-left') {
+    return {
+      centerX: rect.left - BADGE_SIZE / 2 - VERTEX_CLEAR_RADIUS,
+      centerY: rect.centerY,
+    }
+  }
+  return { centerX: rect.centerX, centerY: rect.centerY }
+}
+
+function positionAt(
+  centerX: number,
+  centerY: number,
+  anchor: BadgeAnchor,
+  metrics: CanvasMetrics,
+): BadgePosition {
+  return {
+    left: clamp(centerX - BADGE_SIZE / 2, 2, metrics.width - BADGE_SIZE - 2),
+    top: clamp(centerY - BADGE_SIZE / 2, 2, metrics.height - BADGE_SIZE - 2),
+    corner: anchor,
+  }
 }
 
 /**
- * ✕ 默认贴在框右上角。若这个位置会盖住盲道顶点，就按顺序换到其他角，
- * 保证顶点仍可直接拖动；徽标本身也始终保留完整的点击区域。
+ * ✕ 默认贴在框右上角。四角都靠近盲道顶点时，依次尝试框中心和
+ * 四条边的中点；仍没有足够空间时，在画布内逐格搜索一个不挡手柄的位置。
+ * 只要画布上还有可用空间，徽标就不会盖住顶点。
  */
 function placeBadge(
   box: [number, number, number, number],
   metrics: CanvasMetrics,
   vertices: ReadonlyArray<{ x: number; y: number }>,
 ): BadgePosition {
-  let best: { corner: BadgeCorner; centerX: number; centerY: number; clearance: number } | null =
-    null
+  const clearDistance = BADGE_SIZE / 2 + VERTEX_CLEAR_RADIUS
+  let best:
+    | { centerX: number; centerY: number; anchor: BadgeAnchor; clearance: number }
+    | null = null
+
+  const evaluate = (anchor: BadgeAnchor) => {
+    const raw = anchorPosition(box, anchor, metrics)
+    const placed = positionAt(raw.centerX, raw.centerY, anchor, metrics)
+    const actualCenterX = placed.left + BADGE_SIZE / 2
+    const actualCenterY = placed.top + BADGE_SIZE / 2
+    const clearance = minClearance(actualCenterX, actualCenterY, vertices)
+    if (!best || clearance > best.clearance) {
+      best = {
+        centerX: actualCenterX,
+        centerY: actualCenterY,
+        anchor,
+        clearance,
+      }
+    }
+    return { ...placed, clearance }
+  }
 
   for (const corner of CORNER_ORDER) {
-    const position = cornerPosition(box, corner, metrics)
-    const clearance =
-      vertices.length === 0
-        ? Number.POSITIVE_INFINITY
-        : Math.min(
-            ...vertices.map((vertex) =>
-              distance(position.centerX, position.centerY, vertex.x, vertex.y),
-            ),
-          )
-    if (!best || clearance > best.clearance) {
-      best = { corner, ...position, clearance }
+    const evaluated = evaluate(corner)
+    if (evaluated.clearance >= clearDistance) {
+      return {
+        left: evaluated.left,
+        top: evaluated.top,
+        corner: evaluated.corner,
+      }
     }
-    if (clearance >= BADGE_SIZE / 2 + VERTEX_CLEAR_RADIUS) {
-      break
+  }
+  for (const anchor of FALLBACK_ANCHORS) {
+    const evaluated = evaluate(anchor)
+    if (evaluated.clearance >= clearDistance) {
+      return {
+        left: evaluated.left,
+        top: evaluated.top,
+        corner: evaluated.corner,
+      }
     }
   }
 
-  const chosen = best ?? {
-    corner: 'top-right' as const,
-    ...cornerPosition(box, 'top-right', metrics),
+  const maxLeft = Math.max(2, metrics.width - BADGE_SIZE - 2)
+  const maxTop = Math.max(2, metrics.height - BADGE_SIZE - 2)
+  const step = 8
+  for (let top = 2; top <= maxTop; top += step) {
+    for (let left = 2; left <= maxLeft; left += step) {
+      const centerX = left + BADGE_SIZE / 2
+      const centerY = top + BADGE_SIZE / 2
+      const clearance = minClearance(centerX, centerY, vertices)
+      if (clearance >= clearDistance) {
+        return { left, top, corner: 'auto' }
+      }
+      if (!best || clearance > best.clearance) {
+        best = { centerX, centerY, anchor: 'auto', clearance }
+      }
+    }
   }
-  return {
-    left: clamp(chosen.centerX - BADGE_SIZE / 2, 2, metrics.width - BADGE_SIZE - 2),
-    top: clamp(chosen.centerY - BADGE_SIZE / 2, 2, metrics.height - BADGE_SIZE - 2),
-    corner: chosen.corner,
+
+  if (best) {
+    return positionAt(best.centerX, best.centerY, best.anchor, metrics)
   }
+  return positionAt(metrics.offsetX + 20, metrics.offsetY + 20, 'auto', metrics)
 }
 
 export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {

@@ -1,0 +1,233 @@
+PathLab R4A-fix2 自检输出
+开始记录：2026-11-22 16:48:46
+说明：以下为本次实际运行的命令与终端输出。命令在 D:\PathLab 或 D:\PathLab\frontend 下执行。
+
+
+=== 后端 pytest ===
+命令: backend\.venv\Scripts\python.exe -m pytest backend
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collected 43 items
+
+backend\tests\test_api.py .......................                        [ 53%]
+backend\tests\test_health.py .                                           [ 55%]
+backend\tests\test_occupancy.py ...................                      [100%]
+
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 43 passed, 1 warning in 11.33s ========================
+退出码: 0
+
+=== 前端 typecheck ===
+命令: npm run typecheck
+
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+
+退出码: 0
+
+=== 前端 lint ===
+命令: npm run lint
+
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+
+退出码: 0
+
+=== 前端 test ===
+命令: npm run test
+
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/status.test.ts (2 tests) 4ms
+ ✓ src/lib/image.test.ts (2 tests) 4ms
+ ✓ src/lib/geometry.test.ts (17 tests) 9ms
+ ✓ src/lib/detectionResults.test.ts (5 tests) 7ms
+ ✓ src/lib/occupancy.test.ts (21 tests) 9ms
+ ✓ src/store/caseStore.test.ts (8 tests) 9ms
+ ✓ src/content/sampleErrorContent.test.ts (3 tests) 5ms
+ ✓ src/lib/detectApi.test.ts (5 tests) 4ms
+ ✓ src/content/validationMessages.test.ts (7 tests) 17ms
+ ✓ src/lib/samples.test.ts (3 tests) 5ms
+ ✓ src/lib/compare.test.ts (21 tests) 21ms
+
+ Test Files  11 passed (11)
+      Tests  94 passed (94)
+   Start at  16:49:15
+   Duration  895ms (import 77%, transform 17%, worker 4%, tests 3%)
+
+退出码: 0
+
+=== 前端 build ===
+命令: npm run build
+
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2421 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:   0.45 kB
+dist/assets/index-C-pnO0qX.css   32.24 kB │ gzip:   6.76 kB
+dist/assets/index-Cjn7sY63.js   793.78 kB │ gzip: 244.22 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.39s
+退出码: 0
+
+=== 示例内容校验 ===
+命令: npm run check:content
+
+> pathlab-frontend@0.0.0 check:content
+> node --experimental-strip-types scripts/check-content.ts
+
+内容校验通过：2 个示例，index.json、示例 JSON、图片和宽高全部一致。
+退出码: 0
+
+=== 坐标框/接地点中文负例（临时修改 box 和 ground_point） ===
+命令: 临时把 groundTruth[0].box 改成文字、detections[0].ground_point 改成对象后运行 npm run check:content
+
+> pathlab-frontend@0.0.0 check:content
+> node --experimental-strip-types scripts/check-content.ts
+
+内容校验失败：
+- sample-01.json 的 detections[0].ground_point 类型不正确，应为坐标数组（框需要 4 个数字，点需要 2 个数字）
+- sample-01.json 的 groundTruth[0].box 类型不正确，应为坐标数组（框需要 4 个数字，点需要 2 个数字）
+退出码: 1
+恢复后 SHA256: B2571AD1D45DBECAE54453A4735D1649B6A2282A8536BA4FD012E926185D67CD
+恢复前 SHA256: B2571AD1D45DBECAE54453A4735D1649B6A2282A8536BA4FD012E926185D67CD
+命令: npm run check:content（恢复后复查）
+
+> pathlab-frontend@0.0.0 check:content
+> node --experimental-strip-types scripts/check-content.ts
+
+内容校验通过：2 个示例，index.json、示例 JSON、图片和宽高全部一致。
+退出码: 0
+
+=== 关闭后端确认与截图准备 ===
+后端已关闭：http://127.0.0.1:8000/api/health 无法连接。
+
+=== R4A 离线浏览器自查（后端已关闭） ===
+命令: npm run check:r4a
+
+> pathlab-frontend@0.0.0 check:r4a
+> playwright test --config=src/testing/playwright.r4a.config.ts r4a.check
+
+
+Running 7 tests using 1 worker
+
+(node:31176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+R4A 离线 31 秒：所有 /api 请求 0 条，控制台错误 0 条。
+  ok 1 src\testing\r4a.check.screenshot.ts:53:1 › R4A 示例自动载入和超过 30 秒交互不请求任何 /api (33.6s)
+  ok 2 src\testing\r4a.check.screenshot.ts:80:1 › R4A 预设示例交互：画廊、阈值、图层、错误徽标和练习入口 (2.5s)
+  ok 3 src\testing\r4a.check.screenshot.ts:163:1 › R4A-01 两分辨率下红色徽标让开盲道顶点，顶点可拖且状态重判 (3.9s)
+  ok 4 src\testing\r4a.check.screenshot.ts:214:1 › R4A-01 四角同时冲突时徽标退到安全位置，真实鼠标仍能拖顶点 (4.6s)
+  ok 5 src\testing\r4a.check.screenshot.ts:321:1 › R4A-07 上传图片后恢复健康检查，而空检测页不发请求 (2.4s)
+  ok 6 src\testing\r4a.check.screenshot.ts:343:1 › R4A 首页精选示例入口仍能进入检测页 (1.6s)
+  ok 7 src\testing\r4a.check.screenshot.ts:359:1 › R4A 两种分辨率无横向滚动 (3.7s)
+
+  7 passed (53.6s)
+退出码: 0
+
+=== R4A-fix2 双分辨率截图（后端已关闭） ===
+命令: npm run screenshots:r4a
+
+> pathlab-frontend@0.0.0 screenshots:r4a
+> playwright test --config=src/testing/playwright.r4a.config.ts r4a.screenshot
+
+
+Running 1 test using 1 worker
+
+(node:35484) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r4a.screenshot.ts:37:1 › R4A 双分辨率截图 (6.7s)
+
+  1 passed (8.2s)
+退出码: 0
+
+=== 截图文件清单 ===
+detect_error_tooltip_1366x768_20261122-1650.png
+detect_error_tooltip_1920x1080_20261122-1650.png
+detect_sample01_1366x768_20261122-1650.png
+detect_sample01_1920x1080_20261122-1650.png
+detect_sample01_region_selected_1366x768_20261122-1650.png
+detect_sample01_region_selected_1920x1080_20261122-1650.png
+detect_sample02_errors_1366x768_20261122-1650.png
+detect_sample02_errors_1920x1080_20261122-1650.png
+detect_sample02_threshold040_1366x768_20261122-1650.png
+detect_sample02_threshold040_1920x1080_20261122-1650.png
+home_featured_1366x768_20261122-1650.png
+home_featured_1920x1080_20261122-1650.png
+sample_gallery_1366x768_20261122-1650.png
+sample_gallery_1920x1080_20261122-1650.png
+
+=== R3B / R3A 回归（临时启动后端） ===
+命令: 启动 uvicorn :8000 后运行 npm run check:r3b、npm run check:r3a
+
+=== R3B 上传检测回归 ===
+命令: npm run check:r3b
+
+> pathlab-frontend@0.0.0 check:r3b
+> playwright test --config=src/testing/playwright.r3b.config.ts r3b.check
+
+
+Running 8 tests using 1 worker
+
+(node:45232) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r3b.check.screenshot.ts:32:1 › 真实检测：状态、阈值、实时重算、图层、画布列表联动和教学页 (4.9s)
+  ok 2 src\testing\r3b.check.screenshot.ts:159:1 › R3B-01 命中回归：检测框内的已选盲道顶点在两种分辨率下都能拖动 (7.2s)
+  ok 3 src\testing\r3b.check.screenshot.ts:276:1 › 不画盲道：先确认，检测结果全部为未判定 (1.6s)
+  ok 4 src\testing\r3b.check.screenshot.ts:295:1 › 空结果提示 COCO 80 类与网站 12 类的模型局限 (1.4s)
+  ok 5 src\testing\r3b.check.screenshot.ts:310:1 › 413/400/422/503 与离线各显示不同的中文提示 (2.7s)
+  ok 6 src\testing\r3b.check.screenshot.ts:348:1 › 20 秒超时提示使用预设示例 (1.8s)
+  ok 7 src\testing\r3b.check.screenshot.ts:377:1 › EXIF 方向 6：记录浏览器与后端两组尺寸；不一致时提示 (1.9s)
+  ok 8 src\testing\r3b.check.screenshot.ts:415:1 › 两种分辨率下无横向滚动，结果面板宽度符合设计规范 (1.9s)
+
+  8 passed (25.2s)
+退出码: 0
+
+=== R3A 画布回归 ===
+命令: npm run check:r3a
+
+> pathlab-frontend@0.0.0 check:r3a
+> playwright test --config=src/testing/playwright.r3a.config.ts r3a.check
+
+
+Running 8 tests using 1 worker
+
+(node:45932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r3a.check.screenshot.ts:123:3 › PathLab R3A 交互自查 › EXIF Orientation=6 的测试图上传后显示为 600×800 (1.6s)
+  ok 2 src\testing\r3a.check.screenshot.ts:146:3 › PathLab R3A 交互自查 › 相离间隔的连点只加点，起点、双击与完成按钮都能闭合 (7.5s)
+  ok 3 src\testing\r3a.check.screenshot.ts:205:3 › PathLab R3A 交互自查 › 上传校验、图层、自交拦截、Esc、撤销、删除选中和清除 (6.5s)
+  ok 4 src\testing\r3a.check.screenshot.ts:329:3 › PathLab R3A 交互自查 › 键盘可以选中并删除指定盲道区域 (2.9s)
+  ok 5 src\testing\r3a.check.screenshot.ts:418:3 › PathLab R3A 交互自查 › 1366×768 下多行区域列表可点击、可聚焦且不被页脚遮挡 (17.2s)
+  ok 6 src\testing\r3a.check.screenshot.ts:655:3 › PathLab R3A 交互自查 › 切换教学页后仍显示同一张当前图片 (2.2s)
+  ok 7 src\testing\r3a.check.screenshot.ts:691:3 › PathLab R3A 交互自查 › 首页、说明页、导航和后端状态点正常 (1.4s)
+  ok 8 src\testing\r3a.check.screenshot.ts:707:3 › PathLab R3A 交互自查 › 辅助文字不小于 14px，间距是 4 的倍数 (2.1s)
+
+  8 passed (43.1s)
+退出码: 0
+
+=== 回归后关闭后端 ===
+已确认后端关闭：:8000/api/health 无法连接；交付时保持关闭。
+
+=== 自检输出结束（结束时间：2026-11-22 16:52:58） ===

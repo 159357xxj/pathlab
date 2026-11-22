@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A-fix1
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A-fix1；修改：R4A-fix2 2026-11-22
 import { describe, expect, it } from 'vitest'
 
 import { sampleSchema } from './schema'
@@ -82,5 +82,36 @@ describe('内容校验中文错误', () => {
     const messages = errorsFor({ featured: 'yes' })
     expect(messages).toContain('sample-99.json 的 featured 必须是 true 或 false')
     expect(messages.join('')).not.toMatch(/Invalid input|expected boolean/)
+  })
+
+  it('检测框填文字时说明需要四个数字，不出现 tuple', () => {
+    const base = validSample()
+    const groundTruth = base.groundTruth as Array<Record<string, unknown>>
+    const messages = errorsFor({
+      groundTruth: [{ ...groundTruth[0], box: '不是坐标框' }],
+    })
+    const text = messages.join('\n')
+    expect(text).toContain('sample-99.json 的 groundTruth[0].box')
+    expect(text).toContain('4 个数字')
+    expect(text).not.toContain('tuple')
+  })
+
+  it('接地点填对象时说明需要两个数字，不出现 tuple', () => {
+    const detection = {
+      id: 'd1',
+      class_name: 'bicycle',
+      label_zh: '自行车',
+      confidence: 0.9,
+      box: [0, 0, 10, 10],
+      ground_point: { x: 1, y: 2 },
+      overlap_ratio: 0,
+      status: 'clear',
+      reason: '测试',
+    }
+    const messages = errorsFor({ detections: [detection] })
+    const text = messages.join('\n')
+    expect(text).toContain('sample-99.json 的 detections[0].ground_point')
+    expect(text).toContain('2 个数字')
+    expect(text).not.toContain('tuple')
   })
 })

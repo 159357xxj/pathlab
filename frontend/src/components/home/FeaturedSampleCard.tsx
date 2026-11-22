@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4A-fix2 2026-11-22
 import { ArrowRight, ImageOff, LoaderCircle, Star } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'

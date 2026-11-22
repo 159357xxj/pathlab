@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A-fix1
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A-fix1；修改：R4A-fix2 2026-11-22
 import type { ZodError } from 'zod'
 
 type ValidationIssue = ZodError['issues'][number]
@@ -14,6 +14,8 @@ function expectedTypeName(expected: string): string {
     boolean: 'true 或 false',
     object: '对象',
     array: '数组',
+    tuple: '坐标数组（框需要 4 个数字，点需要 2 个数字）',
+    record: '对象',
     null: 'null',
   }
   return names[expected] ?? expected
