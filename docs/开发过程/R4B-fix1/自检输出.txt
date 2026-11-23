@@ -214,6 +214,19 @@ console/page errors: 0
 随后已从 public 删除 sample-03.jpg、sample-03.json、sample-94.jpg、sample-94.json，
 恢复 index.json；git status 中 frontend/public/samples 无改动。
 
+补充：真实相机照片（非 EXIF fixture）
+- 使用 data/raw_photos/05_Bridgwater station platform warning tiles.jpg（普通 JPEG，1280×853）。
+- 在 /author 中上传、画盲道、真实检测（行人 86%）、采纳标准框、填写字段并导出 sample-95.json。
+- 页面显示 1280×853；导出的 JSON 为 width=1280、height=853，groundTruth 1 条。
+- 临时把原照片和 JSON 放进 public、追加 index 后：
+  `npm run check:content` -> 内容校验通过：3 个示例，index.json、示例 JSON、图片和宽高全部一致。
+- 检测页画廊实际输出：
+  gallery card: 占位示例 | 真实照片：站台盲道 | 普通相机照片按校正尺寸导出并进入画廊。 | 占位
+  sample: sample-95 image-ready: true
+  size-line: 1280 × 853
+  errors: 0
+- 随后删除临时 sample-95 文件并恢复 index.json；public 无改动。
+
 ============================================================
 回归：npm run check:r3b
 ------------------------------------------------------------
