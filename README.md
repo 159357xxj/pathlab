@@ -1,10 +1,10 @@
-<!-- AI 辅助修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3B 2026-11-22；修改：R4A 2026-11-22 -->
+<!-- AI 辅助修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3B 2026-11-22；修改：R4A 2026-11-22；修改：R4B 2026-11-23 -->
 
 # PathLab
 
 PathLab 是面向计算机视觉初学者的盲道障碍识别与 YOLO 交互教学网站。
 以校园照片为场景，逐步讲解目标检测、区域判断和模型局限。
-当前完成 R4A：检测页可离线选择预设示例，冻结的 AI 结果会与标准答案比对，在画布上标出 AI 错误；首页案例区使用精选示例的真实画布。示例制作工具与练习内容仍在后续轮次接入。
+当前完成 R4B：新增只给组员使用的示例制作工具 `/author`（仅开发模式），可以选照片、画盲道、运行真实检测、采纳或手画标准框、填写类别/占用/备注，并在右侧实时查看误检、漏检、偏了和可讲的知识点，最后导出示例 JSON 和 index.json 条目。练习内容仍在后续轮次接入。
 
 检测结果仅用于教学与辅助分析，不代表盲道安全可通行。
 
@@ -39,7 +39,7 @@ npm run dev
 前端开发服务器将 `/api` 请求代理到 `http://127.0.0.1:8000`。
 关闭服务时，在相应窗口按 `Ctrl+C`。
 
-## 前端页面（R4A）
+## 前端页面（R4B）
 
 - `/`：首页，右侧直接渲染一个 featured 预设示例（盲道、检测框和原图），点击后进入检测页并自动载入该示例。
 - `/detect`：检测页。“选择示例”打开示例画廊，图片、盲道、冻结检测结果和标准答案全部从 `public/samples/` 读取，关闭后端也能使用；示例上用红色 ✕ 标出 AI 与标准答案不一致的目标，点击 ✕ 可先看错误类型文字。上传图片仍按原流程请求后端。
@@ -47,6 +47,7 @@ npm run dev
 - `/learn`：原理教学页骨架，含 `#steps`、`#threshold`、`#polygon`、`#iou`、`#errors`、`#quiz` 六个锚点；顶部显示当前案例缩略图（盲道和检测框）与“更换图片”入口。
 - `/about`：网站说明页，含 YOLO11n、12 个类别表、隐私与免责声明。
 - `/styleguide`：组件展示页，只在开发模式出现，不放进导航；生产构建访问会显示 404。
+- `/author`：组员用的示例制作工具，只在开发模式出现，不放进导航；生产构建访问会显示 404。完整步骤见 [示例制作指南](docs/示例制作指南.md)。
 
 所有页面共用顶部导航（含后端状态小圆点，每 30 秒刷新一次）和固定页脚免责声明，不使用网络字体或 CDN 资源。
 
@@ -76,6 +77,14 @@ npm run check:content
 
 校验内容包括 schema、图片存在性、图片真实宽高、id 唯一性，以及 `index.json` 与示例文件的一致性；错误信息会指出文件名和字段。
 
+### 用 `/author` 制作示例（R4B）
+
+先启动后端和前端开发服务器，再打开 <http://localhost:5173/author>。依次选择已打码照片、画盲道、运行检测、采纳或手画标准框、填写类别/占用/备注，右侧会实时显示误检、漏检、位置偏了和可讲的知识点。最后导出 `sample-XX.json` 并复制 `index.json` 条目。
+
+导出的图片和 JSON 放进 `frontend/public/samples/` 后运行 `npm run check:content`。详细步骤、类别选择、占用判断和常见错误见 [示例制作指南](docs/示例制作指南.md)。
+
+`/author` 只在开发模式注册，不进导航，生产构建访问会显示 404。当前 `data/samples_blurred/` 还没有照片，因此本轮没有生成草稿示例；放入照片后可按指南制作。
+
 重新生成两张 Pillow 占位示意图（会覆盖 `sample-01.*` 和 `sample-02.*`，组员换成真实照片后不要运行）：
 
 ```powershell
@@ -100,7 +109,12 @@ npm run check:r3b        # R3B：真实检测、阈值、实时重判、错误/�
 npm run screenshots:r3b  # R3B 检测结果、选中目标、阈值 0.6 的双分辨率截图
 npm run check:r4a        # R4A：关闭后端，走通首页示例、画廊、阈值、图层、错误徽标和练习入口
 npm run screenshots:r4a  # R4A 首页、画廊、示例检测页与阈值变化的双分辨率截图
+npm run check:r4b        # R4B：真实后端下完整制作、预览、手画锥桶、导出 JSON
+npm run screenshots:r4b  # R4B 作者工具双分辨率截图
+npm run check:r4b-prod   # R4B：先 npm run build，再检查生产构建 /author 显示 404
 ```
+
+`check:r4b` 会启动后端和前端；`check:r4b-prod` 使用 `vite preview`，不需要后端。R4B 截图输出到 `docs/screenshots/R4B/`。
 
 `check:r4a` / `screenshots:r4a` 的配置只启动前端，专门验证离线示例；运行前请确认 8000 端口没有后端。R4A 截图输出到 `docs/screenshots/R4A/`，文件名带时间标签；R3A、R3B 截图分别写到各自目录。
 
@@ -172,7 +186,7 @@ npm run build
 npm run check:content
 ```
 
-R4A 前端有 79 条单元测试：除 R3B 的共享占用、几何、状态、检测接口和方向测试外，新增 16 条“标准答案 vs AI 结果”比对测试和 3 条真实占位示例测试。比对逻辑在 `frontend/src/lib/compare.ts`，示例 schema 在 `frontend/src/content/schema.ts`。R4A 另有 2 项离线浏览器自查（含双分辨率布局检查）。
+R4B 前端有 109 条单元测试：R4A 的“标准答案 vs AI 结果”比对和真实占位示例测试仍在，R4B 新增 15 条示例制作测试（类别、框缩放、导出校验、草稿导入和预览统计）。比对逻辑在 `frontend/src/lib/compare.ts`，示例 schema 在 `frontend/src/content/schema.ts`，作者工具数据逻辑在 `frontend/src/lib/authorSample.ts`。R4B 另有 1 项真实后端浏览器自查、1 项生产 404 自查和双分辨率截图。
 
 ## 目录说明
 
@@ -183,9 +197,9 @@ R4A 前端有 79 条单元测试：除 R3B 的共享占用、几何、状态、�
 - `backend/scripts/make_placeholder_samples.py`：用 Pillow 生成两张占位示例、冻结检测结果和标准答案。
 - `backend/tests/`：占用规则测试（读取 `shared/occupancy_cases.json`）和接口测试。
 - `shared/occupancy_cases.json`：前后端共用的占用判断用例，R3 前端实现也必须全部通过。
-- `frontend/src/`：React + TypeScript 前端，使用 Vite 和 Tailwind CSS。R4A 新增 `content/schema.ts`、`lib/compare.ts`、`lib/samples.ts`、首页精选示例和示例画廊。
+- `frontend/src/`：React + TypeScript 前端，使用 Vite 和 Tailwind CSS。R4A 新增 `content/schema.ts`、`lib/compare.ts`、`lib/samples.ts`、首页精选示例和示例画廊；R4B 新增 `pages/AuthorPage.tsx`、`components/author/`、`lib/authorSample.ts`。
 - `frontend/public/samples/`：预设示例列表、示例 JSON、图片；用 `npm run check:content` 校验。
-- `frontend/src/testing/`：R3A、R3B、R4A 的 Playwright 交互自查与截图脚本，以及各自的专用配置。
+- `frontend/src/testing/`：R3A、R3B、R4A、R4B 的 Playwright 交互自查与截图脚本，以及各自的专用配置。
 - `frontend/scripts/check-content.ts`：预设示例内容校验入口，由 `npm run check:content` 调用。
 - `data/`：照片与试跑输出，提交规则见 `data/README.md`。
 - `docs/`：需求文档与 UI 设计规范，开发时不修改原文。

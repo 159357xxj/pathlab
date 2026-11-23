@@ -1,0 +1,279 @@
+PathLab R4B 自检输出
+开始时间：2026-11-23 20:39
+运行环境：Windows PowerShell / Node.js 24.19.0 / Python 3.11.9
+
+============================================================
+[开始前] Get-Date -Format "yyyy-MM-dd HH:mm"
+------------------------------------------------------------
+2026-11-23 20:39
+
+============================================================
+[开始前] git tag
+------------------------------------------------------------
+r0-done
+r0-log-done
+r1-done
+r2-done
+r3a-done
+r3b-done
+r4a-done
+
+============================================================
+[开始前] git status --porcelain=v1
+------------------------------------------------------------
+（无输出，起始工作区干净）
+
+============================================================
+[开始前] 查看 data/samples_blurred/
+------------------------------------------------------------
+Name     Length
+----     ------
+.gitkeep      0
+
+结论：0 张已打码照片，因此本轮不生成 data/samples_draft/ 草稿。
+
+============================================================
+backend\.venv\Scripts\python.exe -m pytest backend
+------------------------------------------------------------
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collected 43 items
+
+backend\tests\test_api.py .......................                        [ 53%]
+backend\tests\test_health.py .                                           [ 55%]
+backend\tests\test_occupancy.py ...................                      [100%]
+
+=============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 43 passed, 1 warning in 8.34s ========================
+退出码：0
+
+============================================================
+npm run typecheck
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+
+退出码：0
+
+============================================================
+npm run lint
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+
+退出码：0
+
+============================================================
+npm run test
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/geometry.test.ts (17 tests) 10ms
+ ✓ src/lib/status.test.ts (2 tests) 5ms
+ ✓ src/lib/detectionResults.test.ts (5 tests) 8ms
+ ✓ src/store/caseStore.test.ts (8 tests) 12ms
+ ✓ src/lib/occupancy.test.ts (21 tests) 10ms
+ ✓ src/lib/image.test.ts (2 tests) 6ms
+ ✓ src/content/validationMessages.test.ts (7 tests) 15ms
+ ✓ src/lib/compare.test.ts (21 tests) 18ms
+ ✓ src/content/sampleErrorContent.test.ts (3 tests) 7ms
+ ✓ src/lib/samples.test.ts (3 tests) 6ms
+ ✓ src/lib/authorSample.test.ts (15 tests) 17ms
+ ✓ src/lib/detectApi.test.ts (5 tests) 3ms
+
+ Test Files  12 passed (12)
+      Tests  109 passed (109)
+   Start at  21:30:54
+   Duration  599ms (import 78%, transform 9%, worker 6%, tests 6%)
+退出码：0
+
+============================================================
+npm run check:content
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 check:content
+> node --experimental-strip-types scripts/check-content.ts
+
+内容校验通过：2 个示例，index.json、示例 JSON、图片和宽高全部一致。
+退出码：0
+
+============================================================
+npm run build
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2427 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:   0.45 kB
+dist/assets/index-DqLglRoj.css   35.24 kB │ gzip:   7.18 kB
+dist/assets/index-CJy5q6U6.js   795.14 kB │ gzip: 243.95 kB
+
+✓ built in 1.13s
+[stderr]
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+退出码：0（大包提示是 Vite 警告，不是构建失败）
+
+============================================================
+npm run check:r4b
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 check:r4b
+> playwright test --config=src/testing/playwright.r4b.config.ts r4b.check
+
+
+Running 1 test using 1 worker
+
+R4B 作者工具：导出 sample-03.json，示例 schema 和 index 条目校验通过。
+  ok 1 src\testing\r4b.check.screenshot.ts:42:1 › R4B 作者工具完整制作并导出示例 (6.7s)
+
+  1 passed (8.4s)
+退出码：0
+
+============================================================
+npm run screenshots:r4b
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 screenshots:r4b
+> playwright test --config=src/testing/playwright.r4b.config.ts r4b.screenshot
+
+
+Running 1 test using 1 worker
+
+  ok 1 src\testing\r4b.screenshot.ts:53:1 › R4B 作者工具双分辨率截图 (11.2s)
+
+
+  1 passed (12.3s)
+退出码：0
+
+============================================================
+npm run check:r4b-prod
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 check:r4b-prod
+> playwright test --config=src/testing/playwright.r4b-prod.config.ts
+
+
+Running 1 test using 1 worker
+
+  ok 1 src\testing\r4b.prod.screenshot.ts:10:1 › R4B 生产构建访问 /author 显示 404 (1.3s)
+
+
+  1 passed (4.6s)
+退出码：0
+
+============================================================
+导出示例的自检与 check:content
+------------------------------------------------------------
+1) Playwright 在 /author 中实际完成：
+   - 上传 1600×1200 的测试照片（复制 public/samples/sample-01.jpg）
+   - 画 1 个盲道区域
+   - 运行真实后端检测，得到 d1 自行车
+   - 采纳 d1 并拖动右边中点，使标准框与 AI 框 IoU=0.41
+   - 手画锥桶标准框，类别选 traffic_cone，占用选“占用”
+   - 填写标题、说明、errorCase=unknown_class、错误说明，勾选 featured 和 placeholder
+   - 导出 sample-03.json 并复制 index.json 条目
+2) 临时把以下文件放进 frontend/public/samples 并追加 index 条目：
+   - sample-03.jpg（sample-01.jpg 的副本）
+   - sample-03.json
+   - index.json 临时条目
+3) 运行结果：
+
+> pathlab-frontend@0.0.0 check:content
+> node --experimental-strip-types scripts/check-content.ts
+
+内容校验通过：3 个示例，index.json、示例 JSON、图片和宽高全部一致。
+
+4) 检测页画廊验证（浏览器实际输出）：
+gallery card: 占位示例 | 首页案例 | 锥桶挡在盲道中间 | 自行车被正确检出；锥桶不在 COCO 80 类里，需要人工补框。 | 含 AI 错误 | 占位 | 首页精选
+loaded sample id: sample-03
+title: 锥桶挡在盲道中间
+
+5) 检查后已从 public 删除 sample-03.jpg、sample-03.json，并用临时备份恢复 index.json；git status 中 frontend/public/samples 无改动。
+
+============================================================
+回归：npm run check:r3b
+------------------------------------------------------------
+Running 8 tests using 1 worker
+
+  ok 1 src\testing\r3b.check.screenshot.ts:32:1 › 真实检测：状态、阈值、实时重算、图层、画布列表联动和教学页 (3.9s)
+  ok 2 src\testing\r3b.check.screenshot.ts:159:1 › R3B-01 命中回归：检测框内的已选盲道顶点在两种分辨率下都能拖动 (6.9s)
+  ok 3 src\testing\r3b.check.screenshot.ts:276:1 › 不画盲道：先确认，检测结果全部为未判定 (1.6s)
+  ok 4 src\testing\r3b.check.screenshot.ts:295:1 › 空结果提示 COCO 80 类与网站 12 类的模型局限 (1.4s)
+  ok 5 src\testing\r3b.check.screenshot.ts:310:1 › 413/400/422/503 与离线各显示不同的中文提示 (2.6s)
+  ok 6 src\testing\r3b.check.screenshot.ts:348:1 › 20 秒超时提示使用预设示例 (1.8s)
+  ok 7 src\testing\r3b.check.screenshot.ts:377:1 › EXIF 方向 6：记录浏览器与后端两组尺寸；不一致时提示 (1.9s)
+  ok 8 src\testing\r3b.check.screenshot.ts:415:1 › 两种分辨率下无横向滚动，结果面板宽度符合设计规范 (1.8s)
+
+  8 passed (23.0s)
+退出码：0
+
+============================================================
+回归：npm run check:r3a
+------------------------------------------------------------
+Running 8 tests using 1 worker
+
+  ok 1 src\testing\r3a.check.screenshot.ts:123:3 › PathLab R3A 交互自查 › EXIF Orientation=6 的测试图上传后显示为 600×800 (1.3s)
+  ok 2 src\testing\r3a.check.screenshot.ts:146:3 › PathLab R3A 交互自查 › 相离间隔的连点只加点，起点、双击与完成按钮都能闭合 (7.1s)
+  ok 3 src\testing\r3a.check.screenshot.ts:205:3 › PathLab R3A 交互自查 › 上传校验、图层、自交拦截、Esc、撤销、删除选中和清除 (6.2s)
+  ok 4 src\testing\r3a.check.screenshot.ts:329:3 › PathLab R3A 交互自查 › 键盘可以选中并删除指定盲道区域 (3.0s)
+  ok 5 src\testing\r3a.check.screenshot.ts:418:3 › PathLab R3A 交互自查 › 1366×768 下多行区域列表可点击、可聚焦且不被页脚遮挡 (17.8s)
+  ok 6 src\testing\r3a.check.screenshot.ts:655:3 › PathLab R3A 交互自查 › 切换教学页后仍显示同一张当前图片 (2.4s)
+  ok 7 src\testing\r3a.check.screenshot.ts:691:3 › PathLab R3A 交互自查 › 首页、说明页、导航和后端状态点正常 (1.5s)
+  ok 8 src\testing\r3a.check.screenshot.ts:707:3 › PathLab R3A 交互自查 › 辅助文字不小于 14px，间距是 4 的倍数 (2.1s)
+
+  8 passed (42.5s)
+退出码：0
+
+============================================================
+回归：npm run check:r4a（关闭后端后运行）
+------------------------------------------------------------
+Running 7 tests using 1 worker
+
+R4A 离线 31 秒：所有 /api 请求 0 条，控制台错误 0 条。
+  ok 1 src\testing\r4a.check.screenshot.ts:53:1 › R4A 示例自动载入和超过 30 秒交互不请求任何 /api (33.5s)
+  ok 2 src\testing\r4a.check.screenshot.ts:80:1 › R4A 预设示例交互：画廊、阈值、图层、错误徽标和练习入口 (2.6s)
+  ok 3 src\testing\r4a.check.screenshot.ts:163:1 › R4A-01 两分辨率下红色徽标让开盲道顶点，顶点可拖且状态重判 (3.9s)
+  ok 4 src\testing\r4a.check.screenshot.ts:214:1 › R4A-01 四角同时冲突时徽标退到安全位置，真实鼠标仍能拖顶点 (4.6s)
+  ok 5 src\testing\r4a.check.screenshot.ts:321:1 › R4A-07 上传图片后恢复健康检查，而空检测页不发请求 (2.4s)
+  ok 6 src\testing\r4a.check.screenshot.ts:343:1 › R4A 首页精选示例入口仍能进入检测页 (1.6s)
+  ok 7 src\testing\r4a.check.screenshot.ts:359:1 › R4A 两种分辨率无横向滚动 (3.7s)
+
+  7 passed (53.3s)
+退出码：0
+
+============================================================
+说明
+------------------------------------------------------------
+- 上述 R4B 作者工具测试和截图使用真实后端 YOLO11n，不使用模拟检测结果。
+- 测试示例标记为 placeholder: true，检查后已从 public 移除，没有进入正式内容。
+- 生产构建检查确认 /author 显示 404，且导航没有入口。
+- 因 data/samples_blurred/ 为 0 张，本轮未生成草稿示例；/author 已支持导入草稿 JSON，后续放入照片即可继续制作。
+
+============================================================
+最终复跑（最后一次 UI 文案调整后，2026-11-23 21:34 - 21:36）
+------------------------------------------------------------
+npm run typecheck：退出码 0
+npm run lint：退出码 0，无 warning
+npm run test：12 个测试文件，109 passed，退出码 0
+npm run check:content：内容校验通过：2 个示例，退出码 0
+npm run build：退出码 0，dist/assets/index-CJy5q6U6.js 795.14 kB（gzip 243.95 kB），仍是 Vite 大包警告
+backend\.venv\Scripts\python.exe -m pytest backend：43 passed, 1 warning，退出码 0
+npm run check:r4b：1 passed (8.6s)，导出 sample-03.json 并通过 schema/index 校验，退出码 0
+npm run check:r4b-prod：1 passed (4.6s)，/author 显示 404，退出码 0
+
+最终复跑导出的文件仍是 data/r1_out/r4b_export_sample03.json；随后临时复制到 public 再运行 check:content，结果为“内容校验通过：3 个示例”，检查后已清理。

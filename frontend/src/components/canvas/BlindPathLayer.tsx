@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3B-fix1 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3B-fix1 2026-11-22；修改：R4B 2026-11-23
 import { Circle, Group, Line } from 'react-konva'
 
 import { CANVAS_COLORS } from '../../config/canvas'
@@ -9,13 +9,22 @@ import type { CanvasMetrics } from './canvasGeometry'
 interface BlindPathLayerProps {
   metrics: CanvasMetrics
   pointer: Point | null
+  /** 作者工具选中盲道时，用来同时取消标准框的选中态。 */
+  onSelect?: () => void
+  /** 作者工具拖动新标准框时，让盲道填充不挡住画布空白处的鼠标按下。 */
+  interactive?: boolean
 }
 
 function flatten(points: readonly Point[]): number[] {
   return points.flatMap((point) => [point.x, point.y])
 }
 
-export function BlindPathLayer({ metrics, pointer }: BlindPathLayerProps) {
+export function BlindPathLayer({
+  metrics,
+  pointer,
+  onSelect,
+  interactive = true,
+}: BlindPathLayerProps) {
   const polygons = useCaseStore((state) => state.polygons)
   const draftPoints = useCaseStore((state) => state.draftPoints)
   const isDrawing = useCaseStore((state) => state.isDrawing)
@@ -53,14 +62,16 @@ export function BlindPathLayer({ metrics, pointer }: BlindPathLayerProps) {
             stroke={CANVAS_COLORS.brand}
             strokeWidth={strokeWidth}
             lineJoin="round"
-            listening={!isDrawing}
+            listening={!isDrawing && interactive}
             onClick={(event) => {
               event.cancelBubble = true
               setEditingPolygon(selected ? null : polygon.id)
+              onSelect?.()
             }}
             onTap={(event) => {
               event.cancelBubble = true
               setEditingPolygon(selected ? null : polygon.id)
+              onSelect?.()
             }}
           />
         )

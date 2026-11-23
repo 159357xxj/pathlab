@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R4B 2026-11-23
 import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 
@@ -20,6 +20,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/learn': '原理教学',
   '/about': '网站说明',
   '/styleguide': '组件展示',
+  ...(import.meta.env.DEV ? { '/author': '示例制作工具' } : {}),
 }
 
 export function AppLayout() {
