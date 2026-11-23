@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23
 import {
   Check,
   ClipboardCopy,
@@ -9,6 +9,7 @@ import {
   Pencil,
   Play,
   Trash2,
+  TriangleAlert,
   Undo2,
   Upload,
 } from 'lucide-react'
@@ -23,11 +24,15 @@ import {
   Card,
   DemoTag,
   EmptyState,
+  StatusBadge,
   Switch,
   Toast,
   type ToastTone,
 } from '../components/ui'
-import { ACCEPTED_IMAGE_TYPES } from '../config/detection'
+import {
+  ACCEPTED_IMAGE_TYPES,
+  DEFAULT_DISPLAY_THRESHOLD,
+} from '../config/detection'
 import type { DetectionTargetData, GroundTruth } from '../content/schema'
 import {
   DEFAULT_AUTHOR_META,
@@ -56,7 +61,6 @@ import {
   validateImageFile,
 } from '../lib/image'
 import { loadSampleIndex } from '../lib/samples'
-import { OCCUPANCY_LABELS } from '../lib/status'
 import { useCaseStore } from '../store/caseStore'
 
 interface Notice {
@@ -646,6 +650,11 @@ export function AuthorPage() {
                   {imageWidth}×{imageHeight}
                 </span>
               ) : null}
+              {imageUrl ? (
+                <span data-testid="author-photo-size" className="sr-only">
+                  {imageWidth}×{imageHeight}
+                </span>
+              ) : null}
               <span data-testid="author-polygon-count">盲道 {polygons.length} 个</span>
               <span>AI 结果 {detections?.length ?? 0} 个</span>
               <span>标准框 {groundTruth.length} 个</span>
@@ -742,7 +751,8 @@ export function AuthorPage() {
                       detection,
                       groundTruth,
                     )
-                    const lowConfidence = detection.confidence < 0.25
+                    const lowConfidence =
+                      detection.confidence < DEFAULT_DISPLAY_THRESHOLD
                     return (
                       <li
                         key={detection.id}
@@ -756,11 +766,13 @@ export function AuthorPage() {
                           <span className="text-sm text-muted">
                             {Math.round(detection.confidence * 100)}%
                           </span>
-                          <span className="rounded-pill bg-panel px-2 py-0.5 text-sm text-secondary">
-                            {OCCUPANCY_LABELS[detection.status]}
-                          </span>
+                          <StatusBadge status={detection.status} />
                           {lowConfidence ? (
-                            <span className="rounded-pill bg-review-soft px-2 py-0.5 text-sm text-review-ink">
+                            <span className="inline-flex items-center gap-1 rounded-pill bg-review-soft px-2 py-0.5 text-sm text-review-ink">
+                              <TriangleAlert
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
                               低置信度
                             </span>
                           ) : null}
@@ -1038,6 +1050,12 @@ export function AuthorPage() {
 
             <p className="mt-3 text-sm leading-relaxed text-muted">
               草稿图片不会自动下载。请用资源管理器把原照片改名为 {photoFile} 后复制进去。
+            </p>
+            <p
+              className="mt-2 rounded-control bg-panel px-3 py-2 text-sm leading-relaxed text-secondary"
+              data-testid="author-exif-hint"
+            >
+              手机照片如果带 EXIF 方向，请直接复制原文件，不要手工旋转或再保存；本页和内容校验都会按浏览器校正后的 600×800 这类尺寸读取宽高与坐标。
             </p>
           </Card>
         </section>

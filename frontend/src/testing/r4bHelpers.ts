@@ -1,9 +1,25 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23
+import { execFileSync } from 'node:child_process'
+import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+
 import { expect, type Page } from '@playwright/test'
 
-import { FRONTEND_ROOT } from './r3bHelpers'
+import { FRONTEND_ROOT, PROJECT_ROOT } from './r3bHelpers'
 
-export const AUTHOR_IMAGE = `${FRONTEND_ROOT}/public/samples/sample-01.jpg`
+export const AUTHOR_IMAGE = path.join(
+  FRONTEND_ROOT,
+  'public',
+  'samples',
+  'sample-01.jpg',
+)
+export const AUTHOR_EXIF_IMAGE = path.join(
+  FRONTEND_ROOT,
+  'src',
+  'lib',
+  '__fixtures__',
+  'exif-orientation-6.jpg',
+)
 
 export const AUTHOR_POLYGON = [
   { x: 500 / 1600, y: 1190 / 1200 },
@@ -39,15 +55,18 @@ export async function centerAuthorStage(page: Page) {
   await page.waitForTimeout(200)
 }
 
-export async function uploadAuthorImage(page: Page) {
-  await page
-    .getByTestId('author-image-input')
-    .setInputFiles(AUTHOR_IMAGE)
+export async function uploadAuthorImage(
+  page: Page,
+  filePath: string = AUTHOR_IMAGE,
+) {
+  await page.getByTestId('author-image-input').setInputFiles(filePath)
   await expect(page.getByTestId('author-stage')).toHaveAttribute(
     'data-image-ready',
     'true',
   )
-  await expect(page.getByTestId('author-photo-name')).toContainText('sample-01.jpg')
+  await expect(page.getByTestId('author-photo-name')).toContainText(
+    path.basename(filePath),
+  )
 }
 
 export async function drawAuthorPolygon(
@@ -112,15 +131,73 @@ export async function createGroundTruthByDrag(
   await page.mouse.up()
 }
 
-export async function fillAuthorForm(page: Page) {
-  await page.getByTestId('author-title').fill('锥桶挡在盲道中间')
-  await page
-    .getByTestId('author-description')
-    .fill('自行车被正确检出；锥桶不在 COCO 80 类里，需要人工补框。')
-  await page.getByTestId('author-error-case').selectOption('unknown_class')
-  await page
-    .getByTestId('author-error-explanation')
-    .fill('锥桶不在 COCO 80 类里，模型没有这个概念，所以只能靠人工补框。')
+export async function fillAuthorForm(
+  page: Page,
+  options: {
+    title?: string
+    description?: string
+    errorCase?: string | null
+    explanation?: string
+  } = {},
+) {
+  const {
+    title = '锥桶挡在盲道中间',
+    description = '自行车被正确检出；锥桶不在 COCO 80 类里，需要人工补框。',
+    errorCase = 'unknown_class',
+    explanation = '锥桶不在 COCO 80 类里，模型没有这个概念，所以只能靠人工补框。',
+  } = options
+  await page.getByTestId('author-title').fill(title)
+  await page.getByTestId('author-description').fill(description)
+  await page.getByTestId('author-error-case').selectOption(errorCase ?? '')
+  if (errorCase) {
+    await page
+      .getByTestId('author-error-explanation')
+      .fill(explanation)
+  }
+}
+
+export async function checkExportedContent(input: {
+  label: string
+  sampleJson: string
+  indexEntryJson: string
+  imagePath: string
+}): Promise<string> {
+  const sample = JSON.parse(input.sampleJson) as {
+    id: string
+    image: string
+  }
+  const entry = JSON.parse(input.indexEntryJson) as unknown
+  const tempDir = path.join(
+    PROJECT_ROOT,
+    'data',
+    'r1_out',
+    `r4b-fix1-check-${input.label}`,
+  )
+  await rm(tempDir, { recursive: true, force: true })
+  await mkdir(tempDir, { recursive: true })
+  try {
+    await writeFile(
+      path.join(tempDir, `${sample.id}.json`),
+      input.sampleJson,
+      'utf8',
+    )
+    await writeFile(
+      path.join(tempDir, 'index.json'),
+      `${JSON.stringify([entry], null, 2)}\n`,
+      'utf8',
+    )
+    await copyFile(input.imagePath, path.join(tempDir, sample.image))
+    return execFileSync(
+      process.execPath,
+      ['--experimental-strip-types', 'scripts/check-content.ts', tempDir],
+      {
+        cwd: FRONTEND_ROOT,
+        encoding: 'utf8',
+      },
+    )
+  } finally {
+    await rm(tempDir, { recursive: true, force: true })
+  }
 }
 
 export async function closeAuthorNotice(page: Page) {

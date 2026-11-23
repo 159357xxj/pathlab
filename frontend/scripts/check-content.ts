@@ -1,7 +1,8 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4B-fix1 2026-11-23
 /**
  * 校验 frontend/public/samples 下的全部预设示例。
  * 运行：npm run check:content
+ * 也可传入一个临时示例目录：node scripts/check-content.ts <目录>
  * 不依赖浏览器或后端；图片只读文件头，不加载到内存解码。
  */
 import { readFile, readdir } from 'node:fs/promises'
@@ -14,15 +15,17 @@ import {
   type Sample,
 } from '../src/content/schema.ts'
 import { formatZodError } from '../src/content/validationMessages.ts'
+import {
+  imageSizeFromBuffer,
+  type ImageSize,
+} from '../src/lib/imageFileSize.ts'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const FRONTEND_ROOT = path.resolve(HERE, '..')
-const SAMPLES_DIR = path.join(FRONTEND_ROOT, 'public', 'samples')
-
-interface ImageSize {
-  width: number
-  height: number
-}
+const DEFAULT_SAMPLES_DIR = path.join(FRONTEND_ROOT, 'public', 'samples')
+const SAMPLES_DIR = process.argv[2]
+  ? path.resolve(process.argv[2])
+  : DEFAULT_SAMPLES_DIR
 
 async function readJson(fileName: string): Promise<{ body?: unknown; errors: string[] }> {
   const filePath = path.join(SAMPLES_DIR, fileName)
@@ -40,70 +43,9 @@ async function readJson(fileName: string): Promise<{ body?: unknown; errors: str
   }
 }
 
-function pngSize(buffer: Buffer): ImageSize | null {
-  if (buffer.length < 24 || buffer.readUInt32BE(0) !== 0x89504e47) {
-    return null
-  }
-  return {
-    width: buffer.readUInt32BE(16),
-    height: buffer.readUInt32BE(20),
-  }
-}
-
-function jpegSize(buffer: Buffer): ImageSize | null {
-  if (buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8) {
-    return null
-  }
-
-  let offset = 2
-  while (offset + 3 < buffer.length) {
-    if (buffer[offset] !== 0xff) {
-      offset += 1
-      continue
-    }
-    let marker = buffer[offset + 1]
-    while (marker === 0xff) {
-      offset += 1
-      marker = buffer[offset + 1]
-    }
-    offset += 2
-
-    if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
-      continue
-    }
-    if (marker === 0xd9 || marker === 0xda) {
-      return null
-    }
-    if (offset + 2 > buffer.length) {
-      return null
-    }
-    const length = buffer.readUInt16BE(offset)
-    if (length < 2 || offset + length > buffer.length) {
-      return null
-    }
-
-    const isStartOfFrame =
-      marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)
-    if (isStartOfFrame && length >= 7) {
-      return {
-        height: buffer.readUInt16BE(offset + 3),
-        width: buffer.readUInt16BE(offset + 5),
-      }
-    }
-    offset += length
-  }
-  return null
-}
-
 async function imageSize(fileName: string): Promise<ImageSize | null> {
   const buffer = await readFile(path.join(SAMPLES_DIR, fileName))
-  if (fileName.toLowerCase().endsWith('.png')) {
-    return pngSize(buffer)
-  }
-  if (/\.(?:jpe?g)$/i.test(fileName)) {
-    return jpegSize(buffer)
-  }
-  return pngSize(buffer) ?? jpegSize(buffer)
+  return imageSizeFromBuffer(buffer, fileName)
 }
 
 function checkGeometry(sample: Sample): string[] {
@@ -255,8 +197,12 @@ for (const entry of entries) {
   }
   if (actual) {
     if (actual.width !== sample.width || actual.height !== sample.height) {
+      const orientationNote =
+        actual.orientation && actual.orientation !== 1
+          ? `（已按 EXIF Orientation=${actual.orientation} 校正）`
+          : ''
       errors.push(
-        `${fileName} 的 width/height 写的是 ${sample.width}×${sample.height}，图片实际是 ${actual.width}×${actual.height}`,
+        `${fileName} 的 width/height 写的是 ${sample.width}×${sample.height}，图片实际是 ${actual.width}×${actual.height}${orientationNote}`,
       )
     }
   } else if (errors.every((message) => !message.includes(sample.image))) {

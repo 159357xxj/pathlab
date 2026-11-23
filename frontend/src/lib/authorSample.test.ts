@@ -1,18 +1,21 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23
 import { describe, expect, it } from 'vitest'
 
 import type { DetectionTargetData, GroundTruth } from '../content/schema'
 import {
+  AUTHOR_CATEGORIES,
   applyCategory,
   boxFromDrag,
   buildAuthorPreview,
   buildAuthorSample,
+  customCategoryInfo,
   detectionLooksAdopted,
   groundTruthFromDetection,
   imageExtensionForFile,
   imageFileNameForId,
   nextSampleId,
   parseAuthorDraft,
+  resolveCustomCategory,
   resizeBox,
   type AuthorMeta,
 } from './authorSample'
@@ -102,6 +105,99 @@ describe('authorSample', () => {
 
     const freshOther = applyCategory(groundTruth(), 'other')
     expect(freshOther.label_zh).toBe('其他障碍物')
+  })
+
+  it('保留 17 个基本类别选项，并解析已知 COCO 名称', () => {
+    expect(AUTHOR_CATEGORIES).toHaveLength(17)
+    expect(resolveCustomCategory('猫')).toEqual({
+      class_name: 'cat',
+      label_zh: '猫',
+    })
+    expect(resolveCustomCategory('手提包')).toEqual({
+      class_name: 'handbag',
+      label_zh: '手提包',
+    })
+    expect(resolveCustomCategory('cat')).toEqual({
+      class_name: 'cat',
+      label_zh: '猫',
+    })
+    expect(resolveCustomCategory('锥桶')).toEqual({
+      class_name: 'traffic_cone',
+      label_zh: '锥桶',
+    })
+    expect(resolveCustomCategory('施工牌')).toEqual({
+      class_name: 'other',
+      label_zh: '施工牌',
+    })
+  })
+
+  it('区分类别是 COCO 未展示、COCO 不认识还是待确认', () => {
+    expect(customCategoryInfo(groundTruth()).kind).toBe('display')
+    expect(
+      customCategoryInfo(
+        groundTruth({ class_name: 'cat', label_zh: '猫' }),
+      ).kind,
+    ).toBe('coco-undisplayed')
+    expect(
+      customCategoryInfo(
+        groundTruth({ class_name: 'handbag', label_zh: '手提包' }),
+      ).kind,
+    ).toBe('coco-undisplayed')
+    expect(
+      customCategoryInfo(
+        groundTruth({ class_name: 'traffic_cone', label_zh: '锥桶' }),
+      ).kind,
+    ).toBe('custom-unknown')
+    expect(
+      customCategoryInfo(
+        groundTruth({ class_name: 'other', label_zh: '施工牌' }),
+      ).kind,
+    ).toBe('unconfirmed')
+  })
+
+  it('猫和手提包按 COCO 未展示解释，锥桶按 COCO 不认识解释', () => {
+    const catPreview = buildAuthorPreview(
+      [polygon],
+      [],
+      [groundTruth({ class_name: 'cat', label_zh: '猫' })],
+    )
+    expect(catPreview.summary.unknownClass).toBe(0)
+    expect(catPreview.comparison.groundTruth[0].siteFiltered).toBe(true)
+    expect(
+      catPreview.summary.knowledgePoints.some(
+        (item) => item.id === 'unknown-class',
+      ),
+    ).toBe(false)
+
+    const handbagPreview = buildAuthorPreview(
+      [polygon],
+      [],
+      [groundTruth({ class_name: 'handbag', label_zh: '手提包' })],
+    )
+    expect(handbagPreview.summary.unknownClass).toBe(0)
+    expect(handbagPreview.comparison.groundTruth[0].siteFiltered).toBe(true)
+
+    const conePreview = buildAuthorPreview(
+      [polygon],
+      [],
+      [groundTruth({ class_name: 'traffic_cone', label_zh: '锥桶' })],
+    )
+    expect(conePreview.summary.unknownClass).toBe(1)
+    expect(conePreview.summary.knowledgePoints.map((item) => item.id)).toContain(
+      'unknown-class',
+    )
+
+    const unconfirmedPreview = buildAuthorPreview(
+      [polygon],
+      [],
+      [groundTruth({ class_name: 'other', label_zh: '施工牌' })],
+    )
+    expect(unconfirmedPreview.summary.unknownClass).toBe(0)
+    expect(
+      unconfirmedPreview.summary.knowledgePoints.some(
+        (item) => item.id === 'unknown-class',
+      ),
+    ).toBe(false)
   })
 
   it('采纳 AI 框时沿用类别和位置，并把 AI 状态转成占用答案', () => {

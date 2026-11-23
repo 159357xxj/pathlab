@@ -1,9 +1,26 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B
-import { CircleCheck, Database, ScanSearch, TriangleAlert } from 'lucide-react'
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23
+import {
+  BoxSelect,
+  CircleCheck,
+  CircleHelp,
+  CircleX,
+  Database,
+  Info,
+  ScanSearch,
+  TriangleAlert,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
-import { sampleIssueLabel } from '../../content/sampleErrorContent'
-import type { AiJudgement } from '../../lib/compare'
+import { CONF_FLOOR, IOU_MATCH_THRESHOLD } from '../../config/detection'
+import { OCCUPIES_LABELS } from '../../lib/compare'
 import type { AuthorPreview } from '../../lib/authorSample'
+import { customCategoryInfo } from '../../lib/authorSample'
+import {
+  AI_JUDGEMENT_BADGES,
+  groundTruthBadgeMeta,
+  type PreviewBadgeIcon,
+  type PreviewBadgeMeta,
+} from '../../lib/authorPreviewStatus'
 import { cn } from '../../lib/cn'
 
 interface AuthorPreviewPanelProps {
@@ -14,31 +31,50 @@ interface AuthorPreviewPanelProps {
   onSelectGroundTruth: (id: string) => void
 }
 
-const JUDGEMENT_LABELS: Record<AiJudgement, string> = {
-  right: '画得对',
-  wrong_class: '类别错',
-  offset: '位置偏了',
-  false_positive: '误检',
+const BADGE_ICONS: Record<PreviewBadgeIcon, LucideIcon> = {
+  check: CircleCheck,
+  x: CircleX,
+  alert: TriangleAlert,
 }
 
-function judgementClass(judgement: AiJudgement): string {
-  if (judgement === 'right') {
-    return 'bg-clear-soft text-clear-ink'
-  }
-  if (judgement === 'offset') {
-    return 'bg-review-soft text-review-ink'
-  }
-  return 'bg-suspected-soft text-suspected-ink'
+const BADGE_STYLES = {
+  ok: 'bg-clear-soft text-clear-ink',
+  error: 'bg-suspected-soft text-suspected-ink',
+  warn: 'bg-review-soft text-review-ink',
+} as const
+
+function StatusBadge({
+  meta,
+  testId,
+}: {
+  meta: PreviewBadgeMeta
+  testId?: string
+}) {
+  const Icon = BADGE_ICONS[meta.icon]
+  return (
+    <span
+      data-testid={testId}
+      className={cn(
+        'ml-auto inline-flex items-center gap-1 rounded-pill px-2 py-0.5 text-sm font-medium',
+        BADGE_STYLES[meta.tone],
+      )}
+    >
+      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      {meta.label}
+    </span>
+  )
 }
 
 function Counter({
   label,
   value,
   tone,
+  icon: Icon,
 }: {
   label: string
   value: number
   tone: 'error' | 'warn' | 'neutral' | 'ok'
+  icon: LucideIcon
 }) {
   const styles = {
     error: 'border-suspected/25 bg-suspected-soft text-suspected-ink',
@@ -49,7 +85,10 @@ function Counter({
   return (
     <div className={cn('rounded-control border px-2.5 py-2', styles[tone])}>
       <p className="text-lg font-bold tabular-nums">{value}</p>
-      <p className="text-sm">{label}</p>
+      <p className="flex items-center gap-1 text-sm">
+        <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+        {label}
+      </p>
     </div>
   )
 }
@@ -68,6 +107,31 @@ export function AuthorPreviewPanel({
   const { comparison, summary } = preview
   const emptyAi = preview.liveDetections.length === 0
   const emptyGroundTruth = comparison.groundTruth.length === 0
+  const knowledgeEmpty =
+    !detectionRan
+      ? {
+          kind: 'detect',
+          text: '先运行检测，形成 AI 结果，再判断这张图能讲什么。',
+        }
+      : !hasPolygons
+        ? {
+            kind: 'polygon',
+            text: '先画盲道，完成占用判断，再判断这张图能讲什么。',
+          }
+        : summary.groundTruthCount === 0
+          ? {
+              kind: 'ground-truth',
+              text: '先采纳或手画标准框，完成标准答案，再判断可讲的知识点。',
+            }
+          : summary.aiCount === 0
+            ? {
+                kind: 'no-ai',
+                text: '这次没有 AI 结果，暂时无法比较；可以换一张照片，或先完成能人工核对的标准答案。',
+              }
+            : {
+                kind: 'matched',
+                text: 'AI 结果和标准答案已经对上，没有发现错误，可以讲“正确检测”；请再确认标准答案是否完整。',
+              }
 
   return (
     <div
@@ -102,15 +166,26 @@ export function AuthorPreviewPanel({
       ) : null}
 
       <div className="grid grid-cols-3 gap-2">
-        <Counter label="AI 框" value={summary.aiCount} tone="neutral" />
-        <Counter label="标准框" value={summary.groundTruthCount} tone="neutral" />
-        <Counter label="误检" value={summary.falsePositive} tone="error" />
-        <Counter label="漏检" value={summary.missed} tone="error" />
-        <Counter label="位置偏了" value={summary.offset} tone="warn" />
+        <Counter
+          label="AI 框"
+          value={summary.aiCount}
+          tone="neutral"
+          icon={ScanSearch}
+        />
+        <Counter
+          label="标准框"
+          value={summary.groundTruthCount}
+          tone="neutral"
+          icon={BoxSelect}
+        />
+        <Counter label="误检" value={summary.falsePositive} tone="error" icon={CircleX} />
+        <Counter label="漏检" value={summary.missed} tone="error" icon={CircleX} />
+        <Counter label="位置偏了" value={summary.offset} tone="warn" icon={TriangleAlert} />
         <Counter
           label="占用不一致"
           value={summary.occupancyMismatch}
           tone="warn"
+          icon={TriangleAlert}
         />
       </div>
 
@@ -147,29 +222,34 @@ export function AuthorPreviewPanel({
                     <span className="text-sm text-muted">
                       {Math.round(item.detection.confidence * 100)}%
                     </span>
-                    <span
-                      className={cn(
-                        'ml-auto rounded-pill px-2 py-0.5 text-sm font-medium',
-                        judgementClass(item.judgement),
-                      )}
-                      data-testid={`author-preview-ai-${item.detection.id}-judgement`}
-                    >
-                      {JUDGEMENT_LABELS[item.judgement]}
-                    </span>
+                    <StatusBadge
+                      meta={AI_JUDGEMENT_BADGES[item.judgement]}
+                      testId={`author-preview-ai-${item.detection.id}-judgement`}
+                    />
                   </div>
                   <p className="mt-1 text-sm text-secondary">
                     {item.judgement === 'right'
                       ? '和标准框对上了。'
                       : item.judgement === 'offset'
-                        ? `和标准框的 IoU 是 ${item.iou.toFixed(2)}，低于 0.5。`
+                        ? `和标准框的 IoU 是 ${item.iou.toFixed(2)}，低于 ${IOU_MATCH_THRESHOLD}。`
                         : item.judgement === 'wrong_class'
                           ? `位置对上了，但标准答案写的是“${item.matchedGt?.label_zh ?? ''}”。`
                           : '没有任何标准框和它对应。'}
                   </p>
                   {occupancy && !occupancy.matches ? (
-                    <p className="mt-1 text-sm text-suspected-ink">
-                      占用判断不一致：AI 判为“{occupancy.ai}”，标准答案是“
-                      {occupancy.expected}”。
+                    <p
+                      className="mt-1 flex items-start gap-1 text-sm text-suspected-ink"
+                      data-testid={`author-preview-ai-${item.detection.id}-occupancy`}
+                    >
+                      <TriangleAlert
+                        className="mt-1 size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        占用判断不一致：AI 判为“
+                        {OCCUPIES_LABELS[occupancy.ai]}”，标准答案是“
+                        {OCCUPIES_LABELS[occupancy.expected]}”。
+                      </span>
                     </p>
                   ) : null}
                 </li>
@@ -195,11 +275,8 @@ export function AuthorPreviewPanel({
               const missed = item.issues.includes('missed')
               const offset =
                 !missed && item.hasOverlapCandidate && !item.detected
-              const label = missed
-                ? '漏检'
-                : offset
-                  ? '位置偏了'
-                  : '已检出'
+              const status = groundTruthBadgeMeta(missed, offset)
+              const categoryInfo = customCategoryInfo(item.groundTruth)
               return (
                 <li key={item.groundTruth.id}>
                   <button
@@ -217,22 +294,45 @@ export function AuthorPreviewPanel({
                       <span className="text-sm font-semibold text-primary">
                         {item.groundTruth.label_zh}
                       </span>
-                      <span
-                        className={cn(
-                          'ml-auto rounded-pill px-2 py-0.5 text-sm font-medium',
-                          missed
-                            ? 'bg-suspected-soft text-suspected-ink'
-                            : offset
-                              ? 'bg-review-soft text-review-ink'
-                              : 'bg-clear-soft text-clear-ink',
-                        )}
-                      >
-                        {label}
-                      </span>
+                      <StatusBadge
+                        meta={status}
+                        testId={`author-preview-gt-${item.groundTruth.id}-status`}
+                      />
                     </span>
-                    {item.unknownClass ? (
-                      <span className="mt-1 block text-sm text-review-ink">
-                        {sampleIssueLabel('unknown_class')}：模型没有这个概念。
+                    {categoryInfo.kind === 'unconfirmed' && item.unknownClass ? (
+                      <span
+                        className="mt-1 flex items-start gap-1 text-sm text-secondary"
+                        data-testid={`author-preview-gt-${item.groundTruth.id}-category`}
+                      >
+                        <CircleHelp
+                          className="mt-1 size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        {categoryInfo.description}
+                      </span>
+                    ) : null}
+                    {categoryInfo.kind === 'custom-unknown' && item.unknownClass ? (
+                      <span
+                        className="mt-1 flex items-start gap-1 text-sm text-review-ink"
+                        data-testid={`author-preview-gt-${item.groundTruth.id}-category`}
+                      >
+                        <TriangleAlert
+                          className="mt-1 size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        {categoryInfo.description}
+                      </span>
+                    ) : null}
+                    {categoryInfo.kind === 'coco-undisplayed' ? (
+                      <span
+                        className="mt-1 flex items-start gap-1 text-sm text-info-ink"
+                        data-testid={`author-preview-gt-${item.groundTruth.id}-category`}
+                      >
+                        <Info
+                          className="mt-1 size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        {categoryInfo.description}
                       </span>
                     ) : null}
                     {item.hasOverlapCandidate ? (
@@ -265,15 +365,18 @@ export function AuthorPreviewPanel({
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm text-secondary">
-            目前没有发现 AI 错误，可以讲“正确检测”和一个判断正确的占用案例。若想讲模型局限，请补一个
-            COCO 不认识的障碍物。
+          <p
+            className="mt-2 text-sm leading-relaxed text-secondary"
+            data-testid="author-knowledge-empty"
+            data-empty-kind={knowledgeEmpty.kind}
+          >
+            {knowledgeEmpty.text}
           </p>
         )}
       </div>
 
       <p className="text-sm leading-relaxed text-muted">
-        预览使用全部 AI 结果（置信度 ≥ 0.05），不套用检测页的滑块；拖动标准框或修改占用答案后会立即重算。
+        预览使用全部 AI 结果（置信度 ≥ {CONF_FLOOR}），不套用检测页的滑块；拖动标准框或修改占用答案后会立即重算。
       </p>
     </div>
   )

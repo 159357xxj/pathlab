@@ -1,12 +1,20 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B
-import { BoxSelect, Trash2 } from 'lucide-react'
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23
+import {
+  BoxSelect,
+  CircleHelp,
+  Info,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-react'
 
 import type { GroundTruth, Occupies } from '../../content/schema'
 import {
   applyCategory,
   categorySelectValue,
+  customCategoryInfo,
   MODEL_CATEGORIES,
   OCCUPANCY_OPTIONS,
+  resolveCustomCategory,
   UNKNOWN_CATEGORIES,
 } from '../../lib/authorSample'
 import { cn } from '../../lib/cn'
@@ -48,6 +56,13 @@ export function AuthorGroundTruthPanel({
         const selected = item.id === selectedId
         const selectValue = categorySelectValue(item)
         const isOther = selectValue === 'other'
+        const categoryInfo = customCategoryInfo(item)
+        const CategoryIcon =
+          categoryInfo.kind === 'coco-undisplayed'
+            ? Info
+            : categoryInfo.kind === 'custom-unknown'
+              ? TriangleAlert
+              : CircleHelp
         return (
           <li
             key={item.id}
@@ -69,17 +84,21 @@ export function AuthorGroundTruthPanel({
                   <span className="text-sm font-semibold text-primary">
                     标准框 {index + 1} · {item.label_zh}
                   </span>
-                  {item.class_name === 'other' ? (
-                    <span className="rounded-pill bg-info-soft px-2 py-0.5 text-sm text-info-ink">
-                      自定义
-                    </span>
-                  ) : null}
-                  {item.class_name !== 'other' &&
-                  !MODEL_CATEGORIES.some(
-                    (category) => category.value === item.class_name,
-                  ) ? (
-                    <span className="rounded-pill bg-review-soft px-2 py-0.5 text-sm text-review-ink">
-                      模型不认识
+                  {categoryInfo.badge ? (
+                    <span
+                      data-testid={`author-gt-category-status-${item.id}`}
+                      data-category-kind={categoryInfo.kind}
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded-pill px-2 py-0.5 text-sm',
+                        categoryInfo.kind === 'coco-undisplayed'
+                          ? 'bg-info-soft text-info-ink'
+                          : categoryInfo.kind === 'custom-unknown'
+                            ? 'bg-review-soft text-review-ink'
+                            : 'bg-panel text-secondary',
+                      )}
+                    >
+                      <CategoryIcon className="size-3.5" aria-hidden="true" />
+                      {categoryInfo.badge}
                     </span>
                   ) : null}
                 </span>
@@ -151,16 +170,24 @@ export function AuthorGroundTruthPanel({
                       data-testid={`author-gt-other-${item.id}`}
                       value={item.label_zh}
                       maxLength={30}
-                      onChange={(event) =>
+                      onChange={(event) => {
+                        const resolved = resolveCustomCategory(
+                          event.target.value,
+                        )
                         onChange(item.id, {
                           ...item,
-                          class_name: 'other',
-                          label_zh: event.target.value,
+                          class_name: resolved.class_name,
+                          label_zh: resolved.label_zh,
                         })
-                      }
-                      placeholder="例如：施工牌、花盆、共享单车"
+                      }}
+                      placeholder="例如：猫、手提包、施工牌"
                       className="h-10 w-full rounded-control border border-line bg-surface px-3 text-sm text-primary"
                     />
+                    {categoryInfo.description ? (
+                      <p className="mt-1 text-sm leading-relaxed text-secondary">
+                        {categoryInfo.description}
+                      </p>
+                    ) : null}
                   </div>
                 ) : null}
 

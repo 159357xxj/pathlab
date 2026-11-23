@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23
 /**
  * /author 示例制作工具的数据整理函数。
  * 页面只负责收集用户操作；标准类别、框缩放、导出校验和 index 条目都在这里生成，
@@ -6,7 +6,12 @@
  */
 import { z } from 'zod'
 
-import { CONF_FLOOR } from '../config/detection'
+import {
+  CONF_FLOOR,
+  COCO_CLASS_NAMES,
+  COCO_CLASS_WHITELIST,
+  DISPLAY_CLASS_WHITELIST,
+} from '../config/detection'
 import {
   detectionTargetSchema,
   sampleSchema,
@@ -30,6 +35,104 @@ export interface AuthorCategory {
   value: string
   label: string
   group: 'model' | 'unknown'
+}
+
+/**
+ * COCO 80 类的中文名。只用于“其他”输入框辨认类别，不改变检测页只展示 12 类的规则。
+ * 未收录或无法确认的中文名会保持中性的“类别待确认”，不能一律说模型不认识。
+ */
+const COCO_ZH_LABELS: Readonly<Record<string, string>> = {
+  person: '行人',
+  bicycle: '自行车',
+  car: '汽车',
+  motorcycle: '摩托车',
+  airplane: '飞机',
+  bus: '公交车',
+  train: '火车',
+  truck: '卡车',
+  boat: '船',
+  'traffic light': '红绿灯',
+  'fire hydrant': '消防栓',
+  'stop sign': '停车标志',
+  'parking meter': '停车计时器',
+  bench: '长椅',
+  bird: '鸟',
+  cat: '猫',
+  dog: '狗',
+  horse: '马',
+  sheep: '羊',
+  cow: '牛',
+  elephant: '大象',
+  bear: '熊',
+  zebra: '斑马',
+  giraffe: '长颈鹿',
+  backpack: '背包',
+  umbrella: '雨伞',
+  handbag: '手提包',
+  tie: '领带',
+  suitcase: '行李箱',
+  frisbee: '飞盘',
+  skis: '滑雪板',
+  snowboard: '单板滑雪板',
+  'sports ball': '球',
+  kite: '风筝',
+  'baseball bat': '棒球棒',
+  'baseball glove': '棒球手套',
+  skateboard: '滑板',
+  surfboard: '冲浪板',
+  'tennis racket': '网球拍',
+  bottle: '瓶子',
+  'wine glass': '酒杯',
+  cup: '杯子',
+  fork: '叉子',
+  knife: '刀',
+  spoon: '勺子',
+  bowl: '碗',
+  banana: '香蕉',
+  apple: '苹果',
+  sandwich: '三明治',
+  orange: '橙子',
+  broccoli: '西兰花',
+  carrot: '胡萝卜',
+  'hot dog': '热狗',
+  pizza: '披萨',
+  donut: '甜甜圈',
+  cake: '蛋糕',
+  chair: '椅子',
+  couch: '沙发',
+  'potted plant': '盆栽',
+  bed: '床',
+  'dining table': '餐桌',
+  toilet: '马桶',
+  tv: '电视',
+  laptop: '笔记本电脑',
+  mouse: '鼠标',
+  remote: '遥控器',
+  keyboard: '键盘',
+  'cell phone': '手机',
+  microwave: '微波炉',
+  oven: '烤箱',
+  toaster: '烤面包机',
+  sink: '水槽',
+  refrigerator: '冰箱',
+  book: '书',
+  clock: '时钟',
+  vase: '花瓶',
+  scissors: '剪刀',
+  'teddy bear': '泰迪熊',
+  'hair drier': '吹风机',
+  toothbrush: '牙刷',
+}
+
+const KNOWN_NON_COCO_CLASS_NAMES = new Set([
+  'traffic_cone',
+  'trash_can',
+  'construction_barrier',
+  'stone_bollard',
+])
+
+function normalizeCategoryText(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, ' ')
 }
 
 /** 12 个网站白名单类别与 4 个 COCO 不认识的常见障碍；第 5 个是“其他”。 */
@@ -63,6 +166,43 @@ export const UNKNOWN_CATEGORIES = AUTHOR_CATEGORIES.filter(
 const CATEGORY_BY_VALUE = new Map(
   AUTHOR_CATEGORIES.map((category) => [category.value, category]),
 )
+
+const CUSTOM_CATEGORY_LOOKUP = new Map<
+  string,
+  { class_name: string; label_zh: string }
+>()
+for (const className of COCO_CLASS_NAMES) {
+  const label = COCO_ZH_LABELS[className] ?? className
+  CUSTOM_CATEGORY_LOOKUP.set(normalizeCategoryText(className), {
+    class_name: className,
+    label_zh: label,
+  })
+  CUSTOM_CATEGORY_LOOKUP.set(normalizeCategoryText(label), {
+    class_name: className,
+    label_zh: label,
+  })
+}
+for (const category of AUTHOR_CATEGORIES) {
+  if (category.value === 'other') {
+    continue
+  }
+  CUSTOM_CATEGORY_LOOKUP.set(normalizeCategoryText(category.label), {
+    class_name: category.value,
+    label_zh: category.label,
+  })
+  CUSTOM_CATEGORY_LOOKUP.set(normalizeCategoryText(category.value), {
+    class_name: category.value,
+    label_zh: category.label,
+  })
+}
+CUSTOM_CATEGORY_LOOKUP.set('电动车', {
+  class_name: 'motorcycle',
+  label_zh: '摩托车 / 电动车',
+})
+CUSTOM_CATEGORY_LOOKUP.set('摩托车/电动车', {
+  class_name: 'motorcycle',
+  label_zh: '摩托车 / 电动车',
+})
 
 export const OCCUPANCY_OPTIONS: ReadonlyArray<{ value: Occupies; label: string }> = [
   { value: 'yes', label: '占用' },
@@ -144,6 +284,65 @@ export function categorySelectValue(groundTruth: GroundTruth): string {
   return CATEGORY_BY_VALUE.has(groundTruth.class_name)
     ? groundTruth.class_name
     : 'other'
+}
+
+/** 把“其他”输入框的文字解析成已知类别；无法确认时保留中性的 other。 */
+export function resolveCustomCategory(
+  value: string,
+): Pick<GroundTruth, 'class_name' | 'label_zh'> {
+  const trimmed = value.trim()
+  if (!trimmed) {
+    return { class_name: 'other', label_zh: '' }
+  }
+  const known = CUSTOM_CATEGORY_LOOKUP.get(normalizeCategoryText(trimmed))
+  if (known) {
+    return { ...known }
+  }
+  return { class_name: 'other', label_zh: trimmed }
+}
+
+export type CustomCategoryKind =
+  | 'display'
+  | 'coco-undisplayed'
+  | 'custom-unknown'
+  | 'unconfirmed'
+
+export interface CustomCategoryInfo {
+  kind: CustomCategoryKind
+  badge: string | null
+  description: string
+}
+
+/**
+ * 类别解释必须区分四种情况：
+ * 网站展示的 12 类；COCO 认识但网站未展示；COCO 不认识的常见障碍；未确认名称。
+ */
+export function customCategoryInfo(
+  groundTruth: GroundTruth,
+): CustomCategoryInfo {
+  const label = groundTruth.label_zh.trim() || '其他障碍物'
+  if (DISPLAY_CLASS_WHITELIST.has(groundTruth.class_name)) {
+    return { kind: 'display', badge: null, description: '' }
+  }
+  if (COCO_CLASS_WHITELIST.has(groundTruth.class_name)) {
+    return {
+      kind: 'coco-undisplayed',
+      badge: 'COCO 认识 · 网站未展示',
+      description: `模型认识“${label}”（COCO 80 类），但网站只展示其中的 12 类，所以不会显示它。`,
+    }
+  }
+  if (KNOWN_NON_COCO_CLASS_NAMES.has(groundTruth.class_name)) {
+    return {
+      kind: 'custom-unknown',
+      badge: 'COCO 不认识',
+      description: `“${label}”不在 COCO 80 类里，模型没有这个概念。`,
+    }
+  }
+  return {
+    kind: 'unconfirmed',
+    badge: '类别待确认',
+    description: `“${label}”还没有匹配到已知的 COCO 类别，不能断定模型是否认识它。`,
+  }
 }
 
 /** 切换类别时同步英文键和中文标签；“其他”保留组员自己填写的名称。 */
@@ -391,7 +590,13 @@ export function buildAuthorPreview(
     ...new Set(
       [
         ...comparison.detections.flatMap((item) => item.cards),
-        ...comparison.groundTruth.flatMap((item) => item.cards),
+        ...comparison.groundTruth.flatMap((item) => {
+          const cards =
+            customCategoryInfo(item.groundTruth).kind === 'unconfirmed'
+              ? item.cards.filter((card) => card !== 'unknown-class')
+              : item.cards
+          return cards
+        }),
       ],
     ),
   ].map((id) => ({
@@ -420,8 +625,10 @@ export function buildAuthorPreview(
       occupancyMismatch: comparison.detections.filter(
         (item) => item.occupancy?.matches === false,
       ).length,
-      unknownClass: comparison.groundTruth.filter((item) =>
-        item.issues.includes('unknown_class'),
+      unknownClass: comparison.groundTruth.filter(
+        (item) =>
+          item.issues.includes('unknown_class') &&
+          customCategoryInfo(item.groundTruth).kind === 'custom-unknown',
       ).length,
       knowledgePoints,
     },

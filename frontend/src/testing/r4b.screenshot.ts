@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23
 // R4B 截图：作者工具空状态、检测结果、标准框编辑、导出区和 1920 布局。
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
@@ -21,7 +21,7 @@ import {
   uploadAuthorImage,
 } from './r4bHelpers'
 
-const ROUND = 'R4B'
+const ROUND = process.env.PATHLAB_ROUND ?? 'R4B'
 const viewports = [
   { width: 1366, height: 768, name: '1366x768' },
   { width: 1920, height: 1080, name: '1920x1080' },
@@ -72,6 +72,11 @@ test('R4B 作者工具双分辨率截图', async ({ page }) => {
 
     await page.getByTestId('author-ai-item-d1').getByRole('button').click()
     await closeAuthorNotice(page)
+    await page.getByTestId('author-gt-occupies-g1-no').click()
+    await expect(page.getByTestId('author-preview')).toHaveAttribute(
+      'data-occupancy-mismatch',
+      '1',
+    )
     await centerAuthorStage(page)
     await dragGroundTruthHandle(
       page,
