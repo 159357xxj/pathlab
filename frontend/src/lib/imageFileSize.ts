@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B-fix1
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B-fix1；修改：R4B-fix2 2026-11-24
 /**
  * 从 JPG/PNG 文件头读取“浏览器显示尺寸”。
  * JPEG 的 EXIF Orientation=5~8 会把宽高对调，必须和浏览器、后端保持一致；
@@ -31,9 +31,13 @@ function pngSize(bytes: Uint8Array): ImageSize | null {
   }
 }
 
-function exifOrientation(payload: Uint8Array): number {
+/**
+ * 只有真正的 Exif APP1 才返回方向；XMP 等其他 APP1 返回 null。
+ * 这样 XMP 出现在 Exif 前后都不会把已经读到的方向覆盖成 1。
+ */
+function exifOrientation(payload: Uint8Array): number | null {
   if (payload.length < 14 || !startsWith(payload, EXIF_HEADER)) {
-    return 1
+    return null
   }
 
   const view = new DataView(
@@ -47,16 +51,16 @@ function exifOrientation(payload: Uint8Array): number {
   const bigEndian =
     payload[tiffStart] === 0x4d && payload[tiffStart + 1] === 0x4d
   if (!littleEndian && !bigEndian) {
-    return 1
+    return null
   }
   if (view.getUint16(tiffStart + 2, littleEndian) !== 42) {
-    return 1
+    return null
   }
 
   const ifdOffset = view.getUint32(tiffStart + 4, littleEndian)
   const ifdStart = tiffStart + ifdOffset
   if (ifdStart + 2 > payload.length) {
-    return 1
+    return null
   }
   const entryCount = view.getUint16(ifdStart, littleEndian)
   for (let index = 0; index < entryCount; index += 1) {
@@ -71,7 +75,7 @@ function exifOrientation(payload: Uint8Array): number {
     const type = view.getUint16(entry + 2, littleEndian)
     const count = view.getUint32(entry + 4, littleEndian)
     if (count < 1) {
-      return 1
+      return null
     }
     if (type === 3) {
       return view.getUint16(entry + 8, littleEndian)
@@ -79,9 +83,9 @@ function exifOrientation(payload: Uint8Array): number {
     if (type === 4) {
       return view.getUint32(entry + 8, littleEndian)
     }
-    return 1
+    return null
   }
-  return 1
+  return null
 }
 
 function jpegSize(bytes: Uint8Array): ImageSize | null {
@@ -135,7 +139,12 @@ function jpegSize(bytes: Uint8Array): ImageSize | null {
     const payloadEnd = offset + segmentLength
 
     if (marker === 0xe1) {
-      orientation = exifOrientation(bytes.subarray(payloadStart, payloadEnd))
+      const parsedOrientation = exifOrientation(
+        bytes.subarray(payloadStart, payloadEnd),
+      )
+      if (parsedOrientation !== null) {
+        orientation = parsedOrientation
+      }
     }
 
     const isStartOfFrame =

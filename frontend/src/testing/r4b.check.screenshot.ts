@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23
+﻿// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23；修改：R4B-fix2 2026-11-24
 // R4B 作者工具自查：真实后端检测、画盲道、采纳/拖动 AI 框、手画锥桶框、
 // 填类别与占用、查看右侧比对、导出 JSON 和 index 条目；R4B-fix1 增加 EXIF、
 // 自定义类别、状态图标和真正 content 校验的覆盖。
@@ -20,6 +20,7 @@ import {
   checkExportedContent,
   closeAuthorNotice,
   createGroundTruthByDrag,
+  createMultiApp1Jpeg,
   dragGroundTruthHandle,
   drawAuthorPolygon,
   fillAuthorForm,
@@ -255,7 +256,7 @@ test('R4B 作者工具完整制作并导出示例', async ({ page }) => {
   )
 })
 
-test('R4B-fix1 EXIF 方向、自定义类别和真实内容校验', async ({ page }) => {
+test('R4B-fix2 EXIF 方向、自定义类别和真实内容校验', async ({ page }) => {
   const signals = watchSignals(page)
   const outputDir = path.join(PROJECT_ROOT, 'data', 'r1_out')
   const screenshotDir = path.join(
@@ -289,6 +290,7 @@ test('R4B-fix1 EXIF 方向、自定义类别和真实内容校验', async ({ pag
 
   await page.getByTestId('author-gt-category-g1').selectOption('other')
   await page.getByTestId('author-gt-other-g1').fill('猫')
+  await page.getByTestId('author-gt-other-g1').press('Tab')
   await expect(
     page.getByTestId('author-gt-category-status-g1'),
   ).toHaveAttribute('data-category-kind', 'coco-undisplayed')
@@ -298,14 +300,27 @@ test('R4B-fix1 EXIF 方向、自定义类别和真实内容校验', async ({ pag
   await expect(
     page.getByTestId('author-preview-gt-g1'),
   ).not.toContainText('模型没有这个概念')
+  await closeAuthorNotice(page)
+  await centerAuthorStage(page)
+  const catTime = stamp()
+  await addScreenshotLabel(page, ROUND, catTime.label)
+  await page.screenshot({
+    path: path.join(
+      screenshotDir,
+      `author_exif_cat_1366x768_${catTime.file}.png`,
+    ),
+    fullPage: false,
+  })
 
   await page.getByTestId('author-gt-other-g1').fill('手提包')
+  await page.getByTestId('author-gt-other-g1').press('Tab')
   await expect(
     page.getByTestId('author-gt-category-status-g1'),
   ).toHaveAttribute('data-category-kind', 'coco-undisplayed')
   await expect(page.getByTestId('author-preview-gt-g1')).toContainText('手提包')
 
   await page.getByTestId('author-gt-other-g1').fill('奇怪物体')
+  await page.getByTestId('author-gt-other-g1').press('Tab')
   await expect(
     page.getByTestId('author-gt-category-status-g1'),
   ).toHaveAttribute('data-category-kind', 'unconfirmed')
@@ -317,6 +332,7 @@ test('R4B-fix1 EXIF 方向、自定义类别和真实内容校验', async ({ pag
   ).not.toContainText('模型没有这个概念')
 
   await page.getByTestId('author-gt-other-g1').fill('锥桶')
+  await page.getByTestId('author-gt-other-g1').press('Tab')
   await expect(
     page.getByTestId('author-gt-category-status-g1'),
   ).toHaveAttribute('data-category-kind', 'custom-unknown')
@@ -325,20 +341,43 @@ test('R4B-fix1 EXIF 方向、自定义类别和真实内容校验', async ({ pag
   )
 
   await page.getByTestId('author-gt-category-g1').selectOption('other')
-  await page.getByTestId('author-gt-other-g1').fill('猫')
+  await page.getByTestId('author-gt-other-g1').fill('猫咪')
+  await page.getByTestId('author-gt-other-g1').press('Tab')
+  await expect(
+    page.getByTestId('author-gt-category-status-g1'),
+  ).toHaveAttribute('data-category-kind', 'unconfirmed')
   await page.getByTestId('author-gt-occupies-g1-yes').click()
   await page
     .getByTestId('author-gt-note-g1')
-    .fill('猫在照片中；cat 属于 COCO 80 类，但网站只展示 12 类。')
+    .fill('猫咪是暂未确认的类别；需要人工确认后再发布。')
   await page.getByTestId('author-id').fill('sample-94')
   await fillAuthorForm(page, {
-    title: 'EXIF 方向的猫',
+    title: 'EXIF 方向的待确认类别',
     description: 'Orientation=6 的照片按校正后的 600×800 导出。',
     errorCase: null,
   })
   await page.getByRole('switch', { name: '放到首页精选' }).click()
   await page.getByRole('switch', { name: '标记为占位示例' }).click()
   await closeAuthorNotice(page)
+
+  // 未确认类别不能发布。
+  await page.getByTestId('author-export').click()
+  await expect(page.getByTestId('author-export-errors')).toContainText(
+    '类别还未确认',
+  )
+  await expect(page.getByTestId('author-export-success')).toHaveCount(0)
+
+  // 人工核对后确认不是 COCO 类别，才能导出。
+  await page.getByTestId('author-gt-confirm-unknown-g1').check()
+  await page
+    .getByTestId('author-gt-note-g1')
+    .fill('已人工核对：猫咪不在 COCO 80 类中，发布时按模型不认识处理。')
+  await expect(
+    page.getByTestId('author-gt-category-status-g1'),
+  ).toHaveAttribute('data-category-kind', 'custom-unknown')
+  await expect(page.getByTestId('author-preview-gt-g1')).toContainText(
+    '模型没有这个概念',
+  )
 
   const downloadPromise = page.waitForEvent('download')
   await page.getByTestId('author-export').click()
@@ -351,7 +390,8 @@ test('R4B-fix1 EXIF 方向、自定义类别和真实内容校验', async ({ pag
   expect(parsed.width).toBe(600)
   expect(parsed.height).toBe(800)
   expect(parsed.image).toBe('sample-94.jpg')
-  expect(parsed.groundTruth[0].class_name).toBe('cat')
+  expect(parsed.groundTruth[0].class_name).toBe('custom_unknown')
+  expect(parsed.groundTruth[0].label_zh).toBe('猫咪')
   expect(parsed.groundTruth[0].box[0]).toBeGreaterThanOrEqual(0)
   expect(parsed.groundTruth[0].box[2]).toBeLessThanOrEqual(600)
   expect(parsed.groundTruth[0].box[3]).toBeLessThanOrEqual(800)
@@ -370,17 +410,17 @@ test('R4B-fix1 EXIF 方向、自定义类别和真实内容校验', async ({ pag
   console.log(contentCheckOutput.trim())
 
   await writeFile(
-    path.join(outputDir, 'r4b_fix1_export_exif_sample94.json'),
+    path.join(outputDir, 'r4b_fix2_export_exif_sample94.json'),
     jsonText,
     'utf8',
   )
   await writeFile(
-    path.join(outputDir, 'r4b_fix1_index_entry_exif.json'),
+    path.join(outputDir, 'r4b_fix2_index_entry_exif.json'),
     indexText,
     'utf8',
   )
   await writeFile(
-    path.join(outputDir, 'r4b_fix1_check_exif.txt'),
+    path.join(outputDir, 'r4b_fix2_check_exif.txt'),
     contentCheckOutput,
     'utf8',
   )
@@ -392,7 +432,7 @@ test('R4B-fix1 EXIF 方向、自定义类别和真实内容校验', async ({ pag
   await page.screenshot({
     path: path.join(
       screenshotDir,
-      `author_exif_cat_1366x768_${time.file}.png`,
+      `author_exif_confirmed_unknown_1366x768_${time.file}.png`,
     ),
     fullPage: false,
   })
@@ -400,6 +440,104 @@ test('R4B-fix1 EXIF 方向、自定义类别和真实内容校验', async ({ pag
   expect(signals.pageErrors).toEqual([])
   expect(signals.consoleErrors).toEqual([])
   console.log(
-    'R4B-fix1 EXIF 照片：导出 600×800，真实 check:content 通过，猫按 COCO 未展示解释。',
+    'R4B-fix2 EXIF 照片：未确认类别先拦截，人工确认后导出 600×800，真实 check:content 通过。',
+  )
+})
+
+test('R4B-fix2 多 APP1 方向、逐键空格和真实内容校验', async ({ page }) => {
+  const signals = watchSignals(page)
+  const outputDir = path.join(PROJECT_ROOT, 'data', 'r1_out')
+  await mkdir(outputDir, { recursive: true })
+  const multiApp1Path = await createMultiApp1Jpeg(
+    path.join(outputDir, 'r4b_fix2_multi_app1.jpg'),
+  )
+
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/author', { waitUntil: 'networkidle' })
+  await uploadAuthorImage(page, multiApp1Path)
+  await expect(page.getByTestId('author-photo-size')).toHaveText('600×800')
+  await closeAuthorNotice(page)
+  await drawAuthorPolygon(page, EXIF_POLYGON)
+  await closeAuthorNotice(page)
+  await runAuthorDetection(page)
+  await centerAuthorStage(page)
+  await createGroundTruthByDrag(
+    page,
+    { x: 0.2, y: 0.15 },
+    { x: 0.55, y: 0.4 },
+  )
+  await page.getByTestId('author-gt-category-g1').selectOption('other')
+  const otherInput = page.getByTestId('author-gt-other-g1')
+  await otherInput.fill('')
+  await otherInput.click()
+  await otherInput.pressSequentially('traffic light', { delay: 25 })
+  // 输入期间必须原样保留空格，不能每按一次键就 trim 回写。
+  await expect(otherInput).toHaveValue('traffic light')
+  await otherInput.press('Tab')
+  await expect(otherInput).toHaveValue('红绿灯')
+  await expect(
+    page.getByTestId('author-gt-category-status-g1'),
+  ).toHaveAttribute('data-category-kind', 'coco-undisplayed')
+  await expect(page.getByTestId('author-preview-gt-g1')).toContainText(
+    '网站只展示其中的 12 类',
+  )
+
+  await page.getByTestId('author-gt-occupies-g1-yes').click()
+  await page
+    .getByTestId('author-gt-note-g1')
+    .fill('traffic light 是 COCO 80 类之一，但网站只展示 12 类。')
+  await page.getByTestId('author-id').fill('sample-93')
+  await fillAuthorForm(page, {
+    title: '多 APP1 的交通灯',
+    description: 'EXIF 后插入 XMP，仍按 600×800 导出。',
+    errorCase: null,
+  })
+  await page.getByRole('switch', { name: '放到首页精选' }).click()
+  await page.getByRole('switch', { name: '标记为占位示例' }).click()
+  await closeAuthorNotice(page)
+
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByTestId('author-export').click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toBe('sample-93.json')
+  const downloadedPath = await download.path()
+  expect(downloadedPath).not.toBeNull()
+  const jsonText = await readFile(downloadedPath as string, 'utf8')
+  const parsed = sampleSchema.parse(JSON.parse(jsonText))
+  expect(parsed.width).toBe(600)
+  expect(parsed.height).toBe(800)
+  expect(parsed.groundTruth[0].class_name).toBe('traffic light')
+  expect(parsed.groundTruth[0].label_zh).toBe('红绿灯')
+
+  const indexText = await page.getByTestId('author-index-entry').inputValue()
+  const contentCheckOutput = await checkExportedContent({
+    label: 'multi-app1-photo',
+    sampleJson: jsonText,
+    indexEntryJson: indexText,
+    imagePath: multiApp1Path,
+  })
+  expect(contentCheckOutput).toContain('内容校验通过：1 个示例')
+  console.log(contentCheckOutput.trim())
+
+  await writeFile(
+    path.join(outputDir, 'r4b_fix2_export_multi_app1_sample93.json'),
+    jsonText,
+    'utf8',
+  )
+  await writeFile(
+    path.join(outputDir, 'r4b_fix2_index_entry_multi_app1.json'),
+    indexText,
+    'utf8',
+  )
+  await writeFile(
+    path.join(outputDir, 'r4b_fix2_check_multi_app1.txt'),
+    contentCheckOutput,
+    'utf8',
+  )
+
+  expect(signals.pageErrors).toEqual([])
+  expect(signals.consoleErrors).toEqual([])
+  console.log(
+    'R4B-fix2 多 APP1：校正尺寸 600×800，逐键 traffic light 保留空格，真实 check:content 通过。',
   )
 })

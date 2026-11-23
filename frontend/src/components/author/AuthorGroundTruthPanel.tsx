@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23
+﻿// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23；修改：R4B-fix2 2026-11-24
 import {
   BoxSelect,
   CircleHelp,
@@ -11,6 +11,7 @@ import type { GroundTruth, Occupies } from '../../content/schema'
 import {
   applyCategory,
   categorySelectValue,
+  CUSTOM_UNKNOWN_CLASS_NAME,
   customCategoryInfo,
   MODEL_CATEGORIES,
   OCCUPANCY_OPTIONS,
@@ -164,25 +165,65 @@ export function AuthorGroundTruthPanel({
                       className="mb-1 block text-sm font-medium text-primary"
                     >
                       其他类别名称
+                      <span className="ml-1 font-normal text-muted">
+                        （输入后按 Enter 或点空白处核对）
+                      </span>
                     </label>
                     <input
                       id={`author-gt-other-${item.id}`}
                       data-testid={`author-gt-other-${item.id}`}
                       value={item.label_zh}
                       maxLength={30}
-                      onChange={(event) => {
-                        const resolved = resolveCustomCategory(
-                          event.target.value,
-                        )
+                      onChange={(event) =>
+                        onChange(item.id, {
+                          ...item,
+                          class_name: 'other',
+                          label_zh: event.target.value,
+                        })
+                      }
+                      onBlur={() => {
+                        if (item.class_name !== 'other') {
+                          return
+                        }
+                        const resolved = resolveCustomCategory(item.label_zh)
                         onChange(item.id, {
                           ...item,
                           class_name: resolved.class_name,
                           label_zh: resolved.label_zh,
                         })
                       }}
-                      placeholder="例如：猫、手提包、施工牌"
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          event.currentTarget.blur()
+                        }
+                      }}
+                      placeholder="例如：猫、手提包、traffic light、施工牌"
                       className="h-10 w-full rounded-control border border-line bg-surface px-3 text-sm text-primary"
                     />
+                    {isOther &&
+                    (categoryInfo.kind === 'unconfirmed' ||
+                      item.class_name === CUSTOM_UNKNOWN_CLASS_NAME) ? (
+                      <label className="mt-2 flex items-start gap-2 text-sm leading-relaxed text-secondary">
+                        <input
+                          type="checkbox"
+                          data-testid={`author-gt-confirm-unknown-${item.id}`}
+                          checked={item.class_name === CUSTOM_UNKNOWN_CLASS_NAME}
+                          onChange={(event) =>
+                            onChange(item.id, {
+                              ...item,
+                              class_name: event.target.checked
+                                ? CUSTOM_UNKNOWN_CLASS_NAME
+                                : 'other',
+                            })
+                          }
+                          className="mt-1 size-4 shrink-0 accent-brand"
+                        />
+                        <span>
+                          我已核对：该类别不在 COCO 80 类中，发布时按“模型不认识”处理。
+                        </span>
+                      </label>
+                    ) : null}
                     {categoryInfo.description ? (
                       <p className="mt-1 text-sm leading-relaxed text-secondary">
                         {categoryInfo.description}

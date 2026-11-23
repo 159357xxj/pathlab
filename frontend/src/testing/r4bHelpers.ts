@@ -1,6 +1,6 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23
+﻿// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23；修改：R4B-fix2 2026-11-24
 import { execFileSync } from 'node:child_process'
-import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { expect, type Page } from '@playwright/test'
@@ -20,6 +20,66 @@ export const AUTHOR_EXIF_IMAGE = path.join(
   '__fixtures__',
   'exif-orientation-6.jpg',
 )
+
+function firstApp1Range(bytes: Buffer): { start: number; end: number } {
+  let offset = 2
+  while (offset + 4 <= bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      offset += 1
+      continue
+    }
+    let markerOffset = offset + 1
+    while (markerOffset < bytes.length && bytes[markerOffset] === 0xff) {
+      markerOffset += 1
+    }
+    if (markerOffset + 3 > bytes.length) {
+      break
+    }
+    const marker = bytes[markerOffset]
+    if (
+      marker === 0xd8 ||
+      marker === 0x01 ||
+      (marker >= 0xd0 && marker <= 0xd7)
+    ) {
+      offset = markerOffset + 1
+      continue
+    }
+    if (marker === 0xd9 || marker === 0xda) {
+      break
+    }
+    const length = bytes.readUInt16BE(markerOffset + 1)
+    const end = markerOffset + 1 + length
+    if (marker === 0xe1) {
+      return { start: offset, end }
+    }
+    offset = end
+  }
+  throw new Error('EXIF fixture 里没有 APP1')
+}
+
+/** 在 EXIF APP1 后插入一段 XMP APP1，不改变 JPEG 像素。 */
+export async function createMultiApp1Jpeg(outputPath: string): Promise<string> {
+  const bytes = await readFile(AUTHOR_EXIF_IMAGE)
+  const range = firstApp1Range(bytes)
+  const xml =
+    'http://ns.adobe.com/xap/1.0/\u0000' +
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/></x:xmpmeta>'
+  const payload = Buffer.from(xml, 'utf8')
+  const segment = Buffer.alloc(4 + payload.length)
+  segment[0] = 0xff
+  segment[1] = 0xe1
+  segment.writeUInt16BE(payload.length + 2, 2)
+  payload.copy(segment, 4)
+  await writeFile(
+    outputPath,
+    Buffer.concat([
+      bytes.subarray(0, range.end),
+      segment,
+      bytes.subarray(range.end),
+    ]),
+  )
+  return outputPath
+}
 
 export const AUTHOR_POLYGON = [
   { x: 500 / 1600, y: 1190 / 1200 },

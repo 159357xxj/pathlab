@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23
+﻿// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23；修改：R4B-fix2 2026-11-24
 /**
  * /author 示例制作工具的数据整理函数。
  * 页面只负责收集用户操作；标准类别、框缩放、导出校验和 index 条目都在这里生成，
@@ -124,11 +124,14 @@ const COCO_ZH_LABELS: Readonly<Record<string, string>> = {
   toothbrush: '牙刷',
 }
 
+export const CUSTOM_UNKNOWN_CLASS_NAME = 'custom_unknown'
+
 const KNOWN_NON_COCO_CLASS_NAMES = new Set([
   'traffic_cone',
   'trash_can',
   'construction_barrier',
   'stone_bollard',
+  CUSTOM_UNKNOWN_CLASS_NAME,
 ])
 
 function normalizeCategoryText(value: string): string {
@@ -720,11 +723,15 @@ export function buildAuthorSample(
     errors.push('选择了错误类型后，请填写“错误说明”。')
   }
   for (const item of input.groundTruth) {
-    if (
-      item.class_name === 'other' &&
-      (!item.label_zh.trim() || item.label_zh.trim() === '其他障碍物')
+    if (item.class_name === 'other') {
+      errors.push(
+        `标准框 ${item.id} 的类别还未确认：请核对 COCO 80 类，或勾选“确认模型不认识”后再导出。`,
+      )
+    } else if (
+      !item.label_zh.trim() ||
+      item.label_zh.trim() === '其他障碍物'
     ) {
-      errors.push(`标准框 ${item.id} 选了“其他”，请填写具体类别名称。`)
+      errors.push(`标准框 ${item.id} 的类别名称不能为空或只写“其他障碍物”。`)
     }
   }
 

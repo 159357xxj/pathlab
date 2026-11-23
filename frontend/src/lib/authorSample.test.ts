@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23
+﻿// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23；修改：R4B-fix2 2026-11-24
 import { describe, expect, it } from 'vitest'
 
 import type { DetectionTargetData, GroundTruth } from '../content/schema'
@@ -121,6 +121,14 @@ describe('authorSample', () => {
       class_name: 'cat',
       label_zh: '猫',
     })
+    expect(resolveCustomCategory('traffic light')).toEqual({
+      class_name: 'traffic light',
+      label_zh: '红绿灯',
+    })
+    expect(resolveCustomCategory('  traffic light  ')).toEqual({
+      class_name: 'traffic light',
+      label_zh: '红绿灯',
+    })
     expect(resolveCustomCategory('锥桶')).toEqual({
       class_name: 'traffic_cone',
       label_zh: '锥桶',
@@ -128,6 +136,10 @@ describe('authorSample', () => {
     expect(resolveCustomCategory('施工牌')).toEqual({
       class_name: 'other',
       label_zh: '施工牌',
+    })
+    expect(resolveCustomCategory('猫咪')).toEqual({
+      class_name: 'other',
+      label_zh: '猫咪',
     })
   })
 
@@ -153,6 +165,14 @@ describe('authorSample', () => {
         groundTruth({ class_name: 'other', label_zh: '施工牌' }),
       ).kind,
     ).toBe('unconfirmed')
+    expect(
+      customCategoryInfo(
+        groundTruth({
+          class_name: 'custom_unknown',
+          label_zh: '猫咪',
+        }),
+      ).kind,
+    ).toBe('custom-unknown')
   })
 
   it('猫和手提包按 COCO 未展示解释，锥桶按 COCO 不认识解释', () => {
@@ -308,7 +328,27 @@ describe('authorSample', () => {
     })
     expect(other.ok).toBe(false)
     if (!other.ok) {
-      expect(other.errors.join('；')).toContain('请填写具体类别名称')
+      expect(other.errors.join('；')).toContain('类别还未确认')
+    }
+
+    const unconfirmedNamed = buildAuthorSample({
+      meta: meta(),
+      extension: 'jpg',
+      width: 320,
+      height: 320,
+      polygons: [polygon],
+      detections: [detection()],
+      groundTruth: [
+        groundTruth({
+          id: 'g1',
+          class_name: 'other',
+          label_zh: '猫咪',
+        }),
+      ],
+    })
+    expect(unconfirmedNamed.ok).toBe(false)
+    if (!unconfirmedNamed.ok) {
+      expect(unconfirmedNamed.errors.join('；')).toContain('类别还未确认')
     }
 
     const outside = buildAuthorSample({
@@ -330,6 +370,31 @@ describe('authorSample', () => {
     expect(outside.ok).toBe(false)
     if (!outside.ok) {
       expect(outside.errors.join('；')).toContain('超出照片范围')
+    }
+  })
+
+  it('人工确认过的非 COCO 类别可以导出，并保留中性数据语义', () => {
+    const result = buildAuthorSample({
+      meta: meta(),
+      extension: 'jpg',
+      width: 320,
+      height: 320,
+      polygons: [polygon],
+      detections: [detection()],
+      groundTruth: [
+        groundTruth({
+          id: 'g1',
+          class_name: 'custom_unknown',
+          label_zh: '猫咪',
+        }),
+      ],
+    })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.sample.groundTruth[0].class_name).toBe('custom_unknown')
+      expect(customCategoryInfo(result.sample.groundTruth[0]).kind).toBe(
+        'custom-unknown',
+      )
     }
   })
 
