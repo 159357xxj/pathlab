@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix1 2026-11-24
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix1 2026-11-24；修改：R5A-fix3 2026-11-24
 /**
  * 知识点卡片的纯几何定位：优先放在目标旁空间最大的一侧，保证卡片不压住
  * 目标框，并尽量避开其他检测框、标准答案框和红色 ✕。
@@ -36,6 +36,8 @@ interface PlacementInput {
   size: CardSize
   /** 其他目标框、标准答案框和徽标等需要尽量避开的矩形。 */
   obstacles?: readonly ScreenRect[]
+  /** 标准目标框和其他卡片组；这些不允许正常内嵌卡片覆盖，重叠时必须走后备。 */
+  hardObstacles?: readonly ScreenRect[]
   padding?: number
   gap?: number
 }
@@ -196,6 +198,7 @@ export function placeKnowledgeCard({
   canvas,
   size,
   obstacles = [],
+  hardObstacles = [],
   padding = DEFAULT_PADDING,
   gap = DEFAULT_GAP,
 }: PlacementInput): KnowledgeCardPlacement {
@@ -208,6 +211,8 @@ export function placeKnowledgeCard({
         candidate: Candidate
         rect: ScreenRect
         score: number
+        obstacleOverlap: number
+        hardObstacleOverlap: number
       }
     | null = null
 
@@ -219,16 +224,21 @@ export function placeKnowledgeCard({
       (total, obstacle) => total + overlapArea(rect, obstacle),
       0,
     )
+    const hardObstacleOverlap = hardObstacles.reduce(
+      (total, obstacle) => total + overlapArea(rect, obstacle),
+      0,
+    )
     const distance = centerDistance(rect, target)
     const score =
       targetOverlap * 1_000_000 +
+      hardObstacleOverlap * 500_000 +
       overflow * 10_000 +
       obstacleOverlap * 500 +
       distance * 0.2 -
       candidate.available * 2
 
     if (!best || score < best.score) {
-      best = { candidate, rect, score }
+      best = { candidate, rect, score, obstacleOverlap, hardObstacleOverlap }
     }
   }
 
@@ -258,7 +268,12 @@ export function placeKnowledgeCard({
     width: size.width,
     height: size.height,
     side: best.candidate.side,
-    fallback: outsideCanvas || targetOverlap > 0,
+    // 与其他目标框、红色 ✕ 或其他卡片组交叠时，即使它仍在画布内也不能算
+    // “正常内嵌”；交给停靠界面统一避让，避免盖住另一个标准目标。
+    fallback:
+      outsideCanvas ||
+      targetOverlap > 0.5 ||
+      best.hardObstacleOverlap > 1,
   }
 }
 

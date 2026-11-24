@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4A-fix2 2026-11-22；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24；修改：R5A-fix2 2026-11-24
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4A-fix2 2026-11-22；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24；修改：R5A-fix2 2026-11-24；修改：R5A-fix3 2026-11-24
 import { X } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
@@ -16,6 +16,7 @@ import {
 } from '../../lib/compare'
 import {
   placeKnowledgeCard,
+  rectsOverlap,
   type CardSize,
   type ScreenRect,
 } from '../../lib/knowledgeCardPlacement'
@@ -33,6 +34,7 @@ interface Badge {
   issues: SampleIssueKind[]
   box: [number, number, number, number]
   label: string
+  targetLabel: string
   detail: string
   showAnswerBox: boolean
   cards: KnowledgeCardData[]
@@ -342,6 +344,7 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
   const detections = useLiveDetections()
   const [openTooltipKey, setOpenTooltipKey] = useState<string | null>(null)
   const [openCardKey, setOpenCardKey] = useState<string | null>(null)
+  const [activeFallbackKey, setActiveFallbackKey] = useState<string | null>(null)
   const [dismissedCards, setDismissedCards] = useState<ReadonlySet<string>>(
     () => new Set(),
   )
@@ -387,6 +390,7 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
         issues: item.issues,
         box: item.detection.box,
         label: unique(item.issues.map(sampleIssueLabel)).join('；'),
+        targetLabel: item.detection.label_zh,
         detail: item.issues
           .map((issue) => renderSampleIssue(issue, values))
           .join(' '),
@@ -413,6 +417,7 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
         issues: item.issues,
         box: item.groundTruth.box,
         label: unique(item.issues.map(sampleIssueLabel)).join('；'),
+        targetLabel: item.groundTruth.label_zh,
         detail: renderSampleIssue(specificIssue, values),
         showAnswerBox: true,
         cards: prioritizeCards(getKnowledgeCards(item.cards)),
@@ -489,7 +494,14 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
       observer.observe(element)
     }
     return () => observer.disconnect()
-  }, [groupSignature, activeOpenCardKey, groupSizes, metrics.width, metrics.height])
+  }, [
+    groupSignature,
+    activeOpenCardKey,
+    activeFallbackKey,
+    groupSizes,
+    metrics.width,
+    metrics.height,
+  ])
 
   if (
     !sample ||
@@ -506,10 +518,13 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
     badge,
     position: placeBadge(badge.box, metrics, vertices),
   }))
-  const allBoxRects: ScreenRect[] = [
-    ...comparison.detections.map((item) => boxScreenRect(item.detection.box, metrics)),
-    ...comparison.groundTruth.map((item) => boxScreenRect(item.groundTruth.box, metrics)),
-  ]
+  const detectionRects: ScreenRect[] = comparison.detections.map((item) =>
+    boxScreenRect(item.detection.box, metrics),
+  )
+  const groundTruthRects: ScreenRect[] = comparison.groundTruth.map((item) =>
+    boxScreenRect(item.groundTruth.box, metrics),
+  )
+  const allBoxRects: ScreenRect[] = [...detectionRects, ...groundTruthRects]
   const badgeRects: ScreenRect[] = badgeLayouts.map(({ position }) => ({
     left: position.left,
     top: position.top,
@@ -525,11 +540,17 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
     const obstacles = [...allBoxRects, ...badgeRects, ...placedRects].filter(
       (rect) => !sameRect(rect, target),
     )
+    // 标准目标框是硬约束；普通检测框、徽标和初始的相邻卡片只做软避让。
+    // 放置完成后再用实际卡片尺寸检查普通组是否互相压住或压到停靠栏。
+    const hardObstacles = groundTruthRects.filter(
+      (rect) => !sameRect(rect, target),
+    )
     const placement = placeKnowledgeCard({
       target,
       canvas: { width: metrics.width, height: metrics.height },
       size,
       obstacles,
+      hardObstacles,
     })
     cardPlacements.set(group.key, placement)
     placedRects.push({
@@ -540,48 +561,117 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
     })
   }
 
-  // 画布内放不下的卡片统一停靠到目标左侧的竖向窄栏：宽度由所有后备目标
-  // 的最左边缘决定，高度按真实卡片高度依次向上排，组与组之间留 8px。
-  const fallbackEntries = cardGroups
-    .map((group) => ({
-      group,
-      placement: cardPlacements.get(group.key),
-    }))
-    .filter(
-      (
-        entry,
-      ): entry is {
-        group: CardGroup
-        placement: NonNullable<ReturnType<typeof placeKnowledgeCard>>
-      } => Boolean(entry.placement?.fallback),
-    )
-  const minTargetLeft =
-    fallbackEntries.length > 0
-      ? Math.min(
-          ...fallbackEntries.map(
-            ({ group }) => stageOrigin.left + boxScreenRect(group.box, metrics).left,
-          ),
-        )
-      : 0
-  const fallbackWidth =
-    fallbackEntries.length > 0
-      ? Math.max(160, Math.min(300, Math.floor(minTargetLeft - 16 - 12)))
-      : 300
-  const dockPositions = new Map<
-    string,
-    { left: number; bottom: number; width: number }
-  >()
-  let usedBottom = 72
-  for (const { group } of fallbackEntries) {
+  // 用测量后的实际卡片组尺寸二次检查普通组：两个普通组互相压住时，让后者
+// 进入后备切换区，不能靠软评分碰运气。画布内放不下的卡片统一停靠到目标
+// 左侧的窄栏；窄栏同时让开所有目标和仍保留的普通组，且不越过画布底边。
+  const fallbackKeys = new Set(
+    cardGroups
+      .filter((group) => cardPlacements.get(group.key)?.fallback)
+      .map((group) => group.key),
+  )
+  const normalRects: ScreenRect[] = []
+  for (const group of cardGroups) {
+    if (fallbackKeys.has(group.key)) {
+      continue
+    }
+    const target = boxScreenRect(group.box, metrics)
     const size =
       groupSizes[group.key] ?? fallbackGroupSize(group, activeOpenCardKey)
-    dockPositions.set(group.key, {
-      left: 16,
-      bottom: usedBottom,
-      width: fallbackWidth,
+    // 用实测尺寸重新放置普通组，把已经确认的普通组当硬障碍；若能找到
+    // 不重叠的位置就保留内嵌，找不到才进入后备切换区。
+    const reconciled = placeKnowledgeCard({
+      target,
+      canvas: { width: metrics.width, height: metrics.height },
+      size,
+      obstacles: [...allBoxRects, ...badgeRects, ...normalRects],
+      hardObstacles: [...groundTruthRects, ...normalRects].filter(
+        (rect) => !sameRect(rect, target),
+      ),
     })
-    usedBottom += size.height + 8
+    cardPlacements.set(group.key, reconciled)
+    if (reconciled.fallback) {
+      fallbackKeys.add(group.key)
+    } else {
+      normalRects.push({
+        left: reconciled.left,
+        top: reconciled.top,
+        right: reconciled.left + reconciled.width,
+        bottom: reconciled.top + reconciled.height,
+      })
+    }
   }
+
+  const minTargetLeft =
+    fallbackKeys.size > 0
+      ? Math.min(...allBoxRects.map((rect) => stageOrigin.left + rect.left))
+      : 0
+  // 若仍有普通内嵌卡片，停靠栏也要收窄到它左侧，避免栏盖住另一组卡片。
+  const minNormalLeft =
+    fallbackKeys.size > 0
+      ? Math.min(
+          Infinity,
+          ...cardGroups
+            .filter((group) => !fallbackKeys.has(group.key))
+            .map((group) => {
+              const placement = cardPlacements.get(group.key)
+              return placement
+                ? stageOrigin.left + placement.left
+                : Number.POSITIVE_INFINITY
+            }),
+        )
+      : 0
+  const fallbackRightLimit = Math.min(minTargetLeft, minNormalLeft)
+  const fallbackWidth =
+    fallbackKeys.size > 0
+      ? Math.max(
+          160,
+          Math.min(300, Math.floor(fallbackRightLimit - 16 - 12)),
+        )
+      : 300
+  const dockTop = Math.max(72, stageOrigin.top - 12)
+  const dockMaxHeight = Math.max(
+    180,
+    stageOrigin.top + metrics.height + 8 - dockTop,
+  )
+  const dockRect: ScreenRect = {
+    left: 16 - stageOrigin.left,
+    top: dockTop - stageOrigin.top,
+    right: 16 - stageOrigin.left + fallbackWidth,
+    bottom: dockTop - stageOrigin.top + dockMaxHeight,
+  }
+  if (fallbackKeys.size > 0) {
+    for (const group of cardGroups) {
+      if (fallbackKeys.has(group.key)) {
+        continue
+      }
+      const placement = cardPlacements.get(group.key)
+      if (
+        placement &&
+        rectsOverlap(
+          {
+            left: placement.left,
+            top: placement.top,
+            right: placement.left + placement.width,
+            bottom: placement.top + placement.height,
+          },
+          dockRect,
+        )
+      ) {
+        fallbackKeys.add(group.key)
+      }
+    }
+  }
+  const fallbackEntries = cardGroups
+    .filter((group) => fallbackKeys.has(group.key))
+    .map((group) => ({
+      group,
+      placement: cardPlacements.get(group.key)!,
+    }))
+  const effectiveFallbackKey =
+    fallbackEntries.find((entry) => entry.group.key === activeFallbackKey)?.group
+      .key ??
+    fallbackEntries[0]?.group.key ??
+    null
 
   return (
     <div
@@ -683,6 +773,11 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
             if (!placement) {
               return null
             }
+            const isFallback = fallbackKeys.has(group.key)
+            if (isFallback && group.key !== effectiveFallbackKey) {
+              // 其他后备组通过上方的目标标签切换，不在同一画面重复堆叠。
+              return null
+            }
             const openCard = group.visibleCards.find(
               (card) => cardStateKey(group.key, card.id) === activeOpenCardKey,
             )
@@ -704,26 +799,64 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
                   }
                 }}
                 className={`pointer-events-auto flex max-w-full flex-col items-start gap-2 ${
-                  placement.fallback ? 'fixed z-[60]' : 'absolute'
+                  isFallback ? 'fixed z-[60]' : 'absolute'
                 }`}
                 style={
-                  placement.fallback
+                  isFallback
                     ? {
-                        left: dockPositions.get(group.key)?.left ?? 16,
-                        bottom: dockPositions.get(group.key)?.bottom ?? 72,
-                        top: 'auto',
-                        width: dockPositions.get(group.key)?.width ?? fallbackWidth,
+                        left: 16,
+                        top: dockTop,
+                        width: fallbackWidth,
+                        maxHeight: dockMaxHeight,
+                        overflowY: 'auto',
                       }
                     : { left: placement.left, top: placement.top }
                 }
                 data-testid="knowledge-card-group"
                 data-target-id={group.key}
                 data-card-side={placement.side}
-                data-card-fallback={placement.fallback ? 'true' : 'false'}
-                data-card-dock={placement.fallback ? 'left-rail' : ''}
+                data-card-fallback={isFallback ? 'true' : 'false'}
+                data-card-dock={isFallback ? 'left-rail' : ''}
+                data-card-active={
+                  isFallback ? String(group.key === effectiveFallbackKey) : ''
+                }
                 data-card-ids={group.visibleCards.map((card) => card.id).join(',')}
               >
-                {placement.fallback ? (
+                {isFallback && fallbackEntries.length > 1 ? (
+                  <div
+                    role="tablist"
+                    aria-label="画布空间不足，切换要查看的卡片目标"
+                    data-testid="knowledge-card-tabs"
+                    className="flex w-full flex-wrap gap-1 rounded-control border border-brand/40 bg-brand-soft p-1"
+                  >
+                    {fallbackEntries.map((entry, index) => {
+                      const active = entry.group.key === effectiveFallbackKey
+                      return (
+                        <button
+                          key={entry.group.key}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          data-testid="knowledge-card-tab"
+                          data-target-id={entry.group.key}
+                          title={`停靠 ${index + 1}：${entry.group.targetLabel}`}
+                          onClick={() => {
+                            setActiveFallbackKey(entry.group.key)
+                            setOpenCardKey(null)
+                          }}
+                          className={`min-h-7 flex-1 whitespace-nowrap rounded-control px-1.5 text-sm font-medium transition-colors ${
+                            active
+                              ? 'bg-surface text-brand-ink shadow-card'
+                              : 'text-secondary hover:bg-surface/70'
+                          }`}
+                        >
+                          停靠 {index + 1} · {entry.group.targetLabel}
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : null}
+                {isFallback && fallbackEntries.length === 1 ? (
                   <p
                     data-testid="knowledge-card-fallback-note"
                     className="w-full rounded-control border border-brand/40 bg-brand-soft px-2 py-1 text-sm leading-snug text-brand-ink shadow-card"
@@ -735,7 +868,7 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
                   <KnowledgeCard
                     card={focusedCard}
                     expanded={Boolean(openCard)}
-                    width={placement.fallback ? fallbackWidth : undefined}
+                    width={isFallback ? fallbackWidth : undefined}
                     onToggle={() => {
                       const key = cardStateKey(group.key, focusedCard.id)
                       setOpenCardKey((current) => (current === key ? null : key))

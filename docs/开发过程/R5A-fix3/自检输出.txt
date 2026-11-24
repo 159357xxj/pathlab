@@ -1,0 +1,385 @@
+PathLab R5A-fix3 自检真实输出
+采集开始：2026-11-24 20:17:11
+
+===== npm run typecheck（frontend） =====
+
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+
+
+退出码：0
+
+===== npm run lint（frontend） =====
+
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+退出码：0
+
+===== npm run test（frontend） =====
+
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/status.test.ts (2 tests) 5ms
+ ✓ src/lib/authorPreviewStatus.test.ts (2 tests) 6ms
+ ✓ src/lib/geometry.test.ts (17 tests) 9ms
+ ✓ src/lib/imageFileSize.test.ts (6 tests) 39ms
+ ✓ src/lib/image.test.ts (2 tests) 3ms
+ ✓ src/lib/knowledgeCardPlacement.test.ts (5 tests) 8ms
+ ✓ src/lib/detectionResults.test.ts (5 tests) 8ms
+ ✓ src/lib/occupancy.test.ts (21 tests) 14ms
+ ✓ src/store/caseStore.test.ts (9 tests) 15ms
+ ✓ src/content/sampleErrorContent.test.ts (3 tests) 9ms
+ ✓ src/lib/detectApi.test.ts (5 tests) 5ms
+ ✓ src/content/validationMessages.test.ts (7 tests) 14ms
+ ✓ src/lib/samples.test.ts (3 tests) 6ms
+ ✓ src/content/knowledgeCards.test.ts (6 tests) 13ms
+ ✓ src/lib/compare.test.ts (21 tests) 20ms
+ ✓ src/lib/authorSample.test.ts (19 tests) 27ms
+ ✓ src/content/cardOverridesCli.test.ts (2 tests) 778ms
+   ✓ 示例 cardOverrides 的真实 CLI 校验 (2)
+     ✓ 合法卡片 id 覆盖可以通过 495ms
+
+ Test Files  17 passed (17)
+      Tests  135 passed (135)
+   Start at  20:17:26
+   Duration  1.42s (import 57%, tests 20%, transform 17%, worker 5%)
+
+
+退出码：0
+
+===== npm run build（frontend） =====
+
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2435 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:   0.44 kB
+dist/assets/index-BlMfl-zm.css   37.35 kB │ gzip:   7.48 kB
+dist/assets/index-DONqShks.js   821.75 kB │ gzip: 252.90 kB
+
+node.exe : [plugin builtin:vite-reporter]
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([plugin builtin:vite-reporter] :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.29s
+
+退出码：0
+
+===== npm run check:content（frontend） =====
+
+> pathlab-frontend@0.0.0 check:content
+> node --experimental-strip-types scripts/check-content.ts
+
+内容校验通过：2 个示例、10 张知识点卡片；index.json、示例 JSON、图片、宽高和卡片 id 引用全部一致。
+
+退出码：0
+
+===== backend pytest（项目根目录） =====
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collected 43 items
+
+backend\tests\test_api.py .......................                        [ 53%]
+backend\tests\test_health.py .                                           [ 55%]
+backend\tests\test_occupancy.py ...................                      [100%]
+
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 43 passed, 1 warning in 8.59s ========================
+
+退出码：0
+
+===== 后端共享占用 14 条 =====
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0 -- D:\PathLab\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collecting ... collected 14 items
+
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u65e0\u591a\u8fb9\u5f62] PASSED [  7%]
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u63a5\u5730\u70b9\u5728\u591a\u8fb9\u5f62\u5185] PASSED [ 14%]
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u63a5\u5730\u70b9\u6070\u597d\u5728\u8fb9\u4e0a] PASSED [ 21%]
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u63a5\u5730\u70b9\u5728\u5916\u4f46\u91cd\u53e0\u8d85\u8fc720%] PASSED [ 28%]
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u91cd\u53e0\u6070\u597d20%] PASSED [ 35%]
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u91cd\u53e019.9%] PASSED [ 42%]
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u5b8c\u5168\u4e0d\u91cd\u53e0] PASSED [ 50%]
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u591a\u4e2a\u591a\u8fb9\u5f62] PASSED [ 57%]
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u6846\u6bd4\u591a\u8fb9\u5f62\u5927] PASSED [ 64%]
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u51f9\u591a\u8fb9\u5f62L\u5f62] PASSED [ 71%]
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u63a5\u5730\u70b9\u5728\u51f9\u53e3\u5185] PASSED [ 78%]
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u884c\u4eba\u539f\u56e0\u8ffd\u52a0\u8bf4\u660e] PASSED [ 85%]
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u6846\u8d34\u7740\u56fe\u7247\u8fb9\u7f18] PASSED [ 92%]
+backend/tests/test_occupancy.py::test_occupancy_matches_shared_cases[\u63a5\u5730\u70b9\u5728\u7b2c\u4e8c\u4e2a\u591a\u8fb9\u5f62\u5185] PASSED [100%]
+
+============================= 14 passed in 0.28s ==============================
+
+退出码：0
+
+===== 前端共享占用 14 条（含共享用例） =====
+
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests src/lib/occupancy.test.ts --reporter=verbose
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 用例文件至少包含 14 条 1ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 无多边形 1ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 接地点在多边形内 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 接地点恰好在边上 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 接地点在外但重叠超过20% 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 重叠恰好20% 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 重叠19.9% 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 完全不重叠 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 多个多边形 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 框比多边形大 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 凹多边形L形 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 接地点在凹口内 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 行人原因追加说明 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 框贴着图片边缘 0ms
+ ✓ src/lib/occupancy.test.ts > 共享占用用例（shared/occupancy_cases.json） > 接地点在第二个多边形内 0ms
+ ✓ src/lib/occupancy.test.ts > 占用判断原因文案 > 没有多边形时未判定 0ms
+ ✓ src/lib/occupancy.test.ts > 占用判断原因文案 > 接地点在盲道内时疑似占用 1ms
+ ✓ src/lib/occupancy.test.ts > 占用判断原因文案 > 接地点在外但重叠达到 20% 时需人工复核 0ms
+ ✓ src/lib/occupancy.test.ts > 占用判断原因文案 > 行人追加临时经过说明 0ms
+ ✓ src/lib/occupancy.test.ts > 多边形合法性 > 蝴蝶结自交会被拒绝 0ms
+ ✓ src/lib/occupancy.test.ts > 多边形合法性 > 正常四边形可以参与判断 0ms
+
+ Test Files  1 passed (1)
+      Tests  21 passed (21)
+   Start at  20:17:45
+   Duration  213ms (transform 40%, import 35%, tests 13%, worker 13%)
+
+
+退出码：0
+
+===== check-content 合法 cardOverrides 正例 =====
+内容校验通过：1 个示例、10 张知识点卡片；index.json、示例 JSON、图片、宽高和卡片 id 引用全部一致。
+
+退出码：0
+
+===== check-content 不存在 cardOverrides id 负例（预期退出 1） =====
+node : 内容校验失败：
+所在位置 行:59 字符: 93
++ ... rontend') { node --experimental-strip-types scripts/check-content.ts  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (内容校验失败：:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+- sample-01.json 的 cardOverrides.g2[1] 引用了不存在的知识点卡片“not-a-card”
+
+退出码：1
+
+===== 空白 oneLiner / detail 校验 =====
+oneLiner "" FAIL 一句话结论不能为空白
+oneLiner "   " FAIL 一句话结论不能为空白
+detail "" FAIL 原理说明不能为空白
+detail "   " FAIL 原理说明不能为空白
+
+退出码：0
+
+===== npm run check:r5a（原 R5A 回归） =====
+
+> pathlab-frontend@0.0.0 check:r5a
+> playwright test --config=src/testing/playwright.r5a.config.ts r5a.check
+
+
+Running 5 tests using 1 worker
+
+node.exe : (node:44820) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:44820) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r5a.check.screenshot.ts:97:1 › R5A 预设示例：自动卡片、漏检虚线框、单张展开和总开关 (2.6s)
+  ok 2 src\testing\r5a.check.screenshot.ts:194:1 › R5A 卡片可关闭，展开任何一张时其他卡片都收成胶囊 (1.5s)
+  ok 3 src\testing\r5a.check.screenshot.ts:234:1 › R5A 上传图片：每种“我觉得 AI 错了”显示对应卡片和说明 (1.8s)
+  ok 4 src\testing\r5a.check.screenshot.ts:302:1 › R5A 两种分辨率卡片不挡目标，窗口缩放后位置重算 (2.0s)
+  ok 5 src\testing\r5a.check.screenshot.ts:323:1 › R5A 预设示例回归：阈值、画廊和盲道拖动后卡片位置仍在画布内 (2.1s)
+
+  5 passed (11.5s)
+
+退出码：0
+
+===== npm run check:r5a-fix1（大框回归） =====
+
+> pathlab-frontend@0.0.0 check:r5a-fix1
+> playwright test --config=src/testing/playwright.r5a-fix1.config.ts r5a-fix1.check
+
+
+Running 2 tests using 1 worker
+
+node.exe : (node:44120) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:44120) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r5a-fix1.check.screenshot.ts:19:1 › R5A-fix1 合法大目标：卡片停靠、完整可见、不压目标、鼠标可展开 (3.2s)
+  ok 2 src\testing\r5a-fix1.check.screenshot.ts:90:1 › R5A-fix1 普通示例仍使用画布内自动定位，不受大框后备布局影响 (1.4s)
+
+  2 passed (5.5s)
+
+退出码：0
+
+===== npm run check:r5a-fix2（多后备组回归） =====
+
+> pathlab-frontend@0.0.0 check:r5a-fix2
+> playwright test --config=src/testing/playwright.r5a-fix2.config.ts r5a-fix2.check
+
+
+Running 2 tests using 1 worker
+
+node.exe : (node:23064) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:23064) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r5a-fix2.check.screenshot.ts:74:1 › R5A-fix2 单组后备：原例、左扩、全宽在两分辨率都完整可点 (7.6s)
+  ok 2 src\testing\r5a-fix2.check.screenshot.ts:100:1 › R5A-fix2 多目标：目标标签可切换，两组都能鼠标展开且只展开一张 (3.1s)
+
+  2 passed (11.6s)
+
+退出码：0
+
+===== npm run check:r5a-fix3（本轮混合与控件回归） =====
+
+> pathlab-frontend@0.0.0 check:r5a-fix3
+> playwright test --config=src/testing/playwright.r5a-fix3.config.ts r5a-fix3.check
+
+
+Running 3 tests using 1 worker
+
+node.exe : (node:9340) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:9340) War... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r5a-fix3.check.screenshot.ts:92:1 › R5A-fix3 混合输入的两组都避让所有目标并可操作 (3.4s)
+  ok 2 src\testing\r5a-fix3.check.screenshot.ts:125:1 › R5A-fix3 复审混合目标：后备切换区两组均可操作，且不压任何目标 (3.4s)
+  ok 3 src\testing\r5a-fix3.check.screenshot.ts:151:1 › R5A-fix3 双后备组不遮挡原图/盲道开关和 region-chip，原鼠标可点击 (3.5s)
+
+  3 passed (11.4s)
+
+退出码：0
+
+===== npm run check:r4a（关闭后端回归） =====
+
+> pathlab-frontend@0.0.0 check:r4a
+> playwright test --config=src/testing/playwright.r4a.config.ts r4a.check
+
+
+Running 7 tests using 1 worker
+
+node.exe : (node:31756) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:31756) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+R4A 离线 31 秒：所有 /api 请求 0 条，控制台错误 0 条。
+  ok 1 src\testing\r4a.check.screenshot.ts:53:1 › R4A 示例自动载入和超过 30 秒交互不请求任何 /api (33.4s)
+  ok 2 src\testing\r4a.check.screenshot.ts:80:1 › R4A 预设示例交互：画廊、阈值、图层、错误徽标和练习入口 (2.6s)
+  ok 3 src\testing\r4a.check.screenshot.ts:163:1 › R4A-01 两分辨率下红色徽标让开盲道顶点，顶点可拖且状态重判 (3.9s)
+  ok 4 src\testing\r4a.check.screenshot.ts:214:1 › R4A-01 四角同时冲突时徽标退到安全位置，真实鼠标仍能拖顶点 (4.7s)
+  ok 5 src\testing\r4a.check.screenshot.ts:321:1 › R4A-07 上传图片后恢复健康检查，而空检测页不发请求 (2.3s)
+  ok 6 src\testing\r4a.check.screenshot.ts:343:1 › R4A 首页精选示例入口仍能进入检测页 (1.6s)
+  ok 7 src\testing\r4a.check.screenshot.ts:359:1 › R4A 两种分辨率无横向滚动 (3.7s)
+
+  7 passed (53.2s)
+
+退出码：0
+
+===== npm run check:r3b（真实后端回归） =====
+
+> pathlab-frontend@0.0.0 check:r3b
+> playwright test --config=src/testing/playwright.r3b.config.ts r3b.check
+
+node.exe : [WebServer] INFO:     Started server process [37332]
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] INF...process [37332]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+
+Running 8 tests using 1 worker
+
+(node:26108) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r3b.check.screenshot.ts:32:1 › 真实检测：状态、阈值、实时重算、图层、画布列表联动和教学页 (3.4s)
+  ok 2 src\testing\r3b.check.screenshot.ts:159:1 › R3B-01 命中回归：检测框内的已选盲道顶点在两种分辨率下都能拖动 (7.1s)
+  ok 3 src\testing\r3b.check.screenshot.ts:276:1 › 不画盲道：先确认，检测结果全部为未判定 (1.6s)
+  ok 4 src\testing\r3b.check.screenshot.ts:295:1 › 空结果提示 COCO 80 类与网站 12 类的模型局限 (1.5s)
+  ok 5 src\testing\r3b.check.screenshot.ts:310:1 › 413/400/422/503 与离线各显示不同的中文提示 (2.7s)
+  ok 6 src\testing\r3b.check.screenshot.ts:348:1 › 20 秒超时提示使用预设示例 (1.8s)
+  ok 7 src\testing\r3b.check.screenshot.ts:377:1 › EXIF 方向 6：记录浏览器与后端两组尺寸；不一致时提示 (1.8s)
+  ok 8 src\testing\r3b.check.screenshot.ts:415:1 › 两种分辨率下无横向滚动，结果面板宽度符合设计规范 (1.8s)
+
+  8 passed (31.0s)
+
+退出码：0
+
+===== npm run screenshots:r5a-fix3 =====
+
+> pathlab-frontend@0.0.0 screenshots:r5a-fix3
+> playwright test --config=src/testing/playwright.r5a-fix3.config.ts r5a-fix3.screenshot
+
+
+Running 1 test using 1 worker
+
+node.exe : (node:37748) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:37748) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r5a-fix3.screenshot.ts:47:1 › R5A-fix3 混合布局与控件避让双分辨率截图 (12.3s)
+
+  1 passed (13.3s)
+
+退出码：0
+
+采集结束：2026-11-24 20:20:12
