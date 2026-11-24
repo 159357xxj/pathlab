@@ -1,0 +1,250 @@
+PathLab R4B-fix3 自检输出
+开始时间：2026-11-24 11:52
+运行环境：Windows PowerShell / Node.js 24.19.0 / Python 3.11.9
+
+============================================================
+[开始前] git tag 与状态
+------------------------------------------------------------
+$ git tag --list "r4b-done"
+r4b-done
+
+$ git rev-parse 'r4b-done^{commit}'
+f2095bd17a29bab3a3e0bc01269559483fd5ec05
+
+$ git rev-parse HEAD
+c6c3ccd13ea96ca8895c69c23c2cf3955f50059a
+HEAD 为审核提交 “Audit R4B re2: 有条件通过”；r4b-done 仍指向原 R4B 功能提交。
+
+============================================================
+backend\.venv\Scripts\python.exe -m pytest backend
+------------------------------------------------------------
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collected 43 items
+
+backend\tests\test_api.py .......................                        [ 53%]
+backend\tests\test_health.py .                                           [ 55%]
+backend\tests\test_occupancy.py ...................                      [100%]
+
+=============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 43 passed, 1 warning in 7.77s ========================
+退出码：0
+
+============================================================
+npm run typecheck
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+
+退出码：0
+
+============================================================
+npm run lint
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+
+退出码：0
+
+============================================================
+npm run test
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/imageFileSize.test.ts (6 tests) 13ms
+ ✓ src/lib/status.test.ts (2 tests) 5ms
+ ✓ src/lib/authorPreviewStatus.test.ts (2 tests) 7ms
+ ✓ src/lib/image.test.ts (2 tests) 5ms
+ ✓ src/store/caseStore.test.ts (8 tests) 12ms
+ ✓ src/lib/detectionResults.test.ts (5 tests) 7ms
+ ✓ src/lib/geometry.test.ts (17 tests) 12ms
+ ✓ src/lib/occupancy.test.ts (21 tests) 13ms
+ ✓ src/content/validationMessages.test.ts (7 tests) 14ms
+ ✓ src/lib/compare.test.ts (21 tests) 16ms
+ ✓ src/content/sampleErrorContent.test.ts (3 tests) 5ms
+ ✓ src/lib/detectApi.test.ts (5 tests) 5ms
+ ✓ src/lib/samples.test.ts (3 tests) 5ms
+ ✓ src/lib/authorSample.test.ts (19 tests) 21ms
+
+ Test Files  14 passed (14)
+      Tests  121 passed (121)
+   Start at  12:03:05
+   Duration  643ms (import 69%, transform 19%, worker 6%, tests 5%)
+退出码：0
+
+============================================================
+npm run check:content
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 check:content
+> node --experimental-strip-types scripts/check-content.ts
+
+内容校验通过：2 个示例，index.json、示例 JSON、图片和宽高全部一致。
+退出码：0
+
+============================================================
+npm run build
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2428 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:   0.45 kB
+dist/assets/index-DhyVBHjb.css   35.31 kB │ gzip:   7.20 kB
+dist/assets/index-C6V6uZF2.js   797.13 kB │ gzip: 245.05 kB
+
+✓ built in 1.02s
+[stderr]
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+退出码：0（大包提示是 Vite 警告，不是构建失败）
+
+============================================================
+shared/occupancy_cases.json：14 条，两端分别运行
+------------------------------------------------------------
+$ backend\.venv\Scripts\python.exe -c "import json; print('shared cases:', len(json.load(open('shared/occupancy_cases.json', encoding='utf-8'))))"
+shared cases: 14
+
+$ backend\.venv\Scripts\python.exe -m pytest backend\tests\test_occupancy.py -q
+...................                                                      [100%]
+19 passed in 0.25s
+
+$ npm run test -- src/lib/occupancy.test.ts
+ ✓ src/lib/occupancy.test.ts (21 tests) 6ms
+
+ Test Files  1 passed (1)
+      Tests  21 passed (21)
+退出码：0
+
+============================================================
+npm run check:r4b（PATHLAB_ROUND=R4B-fix3）
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 check:r4b
+> playwright test --config=src/testing/playwright.r4b.config.ts r4b.check
+
+
+Running 3 tests using 1 worker
+
+内容校验通过：1 个示例，index.json、示例 JSON、图片和宽高全部一致。
+R4B 作者工具：导出 sample-03.json，示例 schema 和 index 条目校验通过。
+  ok 1 src\testing\r4b.check.screenshot.ts:55:1 › R4B 作者工具完整制作并导出示例 (5.3s)
+内容校验通过：1 个示例，index.json、示例 JSON、图片和宽高全部一致。
+R4B-fix3 EXIF 照片：猫咪未确认负例先拦截；水泥隔离墩核对确认后导出 600×800，真实 check:content 通过。
+  ok 2 src\testing\r4b.check.screenshot.ts:259:1 › R4B-fix3 EXIF 方向、自定义类别和真实内容校验 (8.3s)
+内容校验通过：1 个示例，index.json、示例 JSON、图片和宽高全部一致。
+R4B-fix2 多 APP1：校正尺寸 600×800，逐键 traffic light 保留空格，真实 check:content 通过。
+  ok 3 src\testing\r4b.check.screenshot.ts:473:1 › R4B-fix2 多 APP1 方向、逐键空格和真实内容校验 (5.8s)
+
+  3 passed (21.1s)
+退出码：0
+
+============================================================
+npm run check:r4b-prod（PATHLAB_ROUND=R4B-fix3）
+------------------------------------------------------------
+> pathlab-frontend@0.0.0 check:r4b-prod
+> playwright test --config=src/testing/playwright.r4b-prod.config.ts
+
+
+Running 1 test using 1 worker
+
+  ok 1 src\testing\r4b.prod.screenshot.ts:12:1 › R4B 生产构建访问 /author 显示 404 (1.5s)
+
+
+  1 passed (4.1s)
+退出码：0
+
+============================================================
+R4B-09 正例负例核对
+------------------------------------------------------------
+事实核对：
+- frontend/src/config/detection.ts 的 COCO 80 类包含 cat。
+- backend/.venv/Lib/site-packages/ultralytics/cfg/datasets/coco.yaml 第 34 行为 15: cat。
+- 猫咪属于猫，不能用“猫咪不在 COCO 80 类”作为人工确认的正例。
+
+浏览器实际流程：
+1. 负例：在“其他”输入“猫咪”，失焦后 category kind=unconfirmed；导出被拦截，显示“类别还未确认”。
+2. 正例：把同一标准框改为“水泥隔离墩”，失焦后仍为 unconfirmed；勾选确认后 category kind=custom-unknown，导出 sample-94.json，label_zh=水泥隔离墩，class_name=custom_unknown。
+3. 导出的 JSON 临时放入 public 后：
+   npm run check:content
+   内容校验通过：3 个示例，index.json、示例 JSON、图片和宽高全部一致。
+4. 检测页画廊实际载入：
+   sample-94: EXIF 方向的水泥隔离墩 600 × 800
+   tooltip: 漏检；模型不认识的物体 | 漏检：AI 没有检出这个水泥隔离墩。它不在 COCO 80 类里，模型没有这个概念。标准答案：已人工核对：水泥隔离墩不在 COCO 80 类中，发布时按模型不认识处理。
+   image-ready: true errors: 0
+5. 负例猫咪仍保留在自动化测试中，导出会被拦截；猫、手提包仍按 COCO 已知但网站未展示解释。
+6. 随后删除临时 sample-94 文件并恢复 index.json；frontend/public/samples 无改动。
+
+============================================================
+回归：npm run check:r3b
+------------------------------------------------------------
+Running 8 tests using 1 worker
+
+  ok 1 src\testing\r3b.check.screenshot.ts:32:1 › 真实检测：状态、阈值、实时重算、图层、画布列表联动和教学页 (4.1s)
+  ok 2 src\testing\r3b.check.screenshot.ts:159:1 › R3B-01 命中回归：检测框内的已选盲道顶点在两种分辨率下都能拖动 (6.9s)
+  ok 3 src\testing\r3b.check.screenshot.ts:276:1 › 不画盲道：先确认，检测结果全部为未判定 (1.6s)
+  ok 4 src\testing\r3b.check.screenshot.ts:295:1 › 空结果提示 COCO 80 类与网站 12 类的模型局限 (1.4s)
+  ok 5 src\testing\r3b.check.screenshot.ts:310:1 › 413/400/422/503 与离线各显示不同的中文提示 (2.6s)
+  ok 6 src\testing\r3b.check.screenshot.ts:348:1 › 20 秒超时提示使用预设示例 (1.8s)
+  ok 7 src\testing\r3b.check.screenshot.ts:377:1 › EXIF 方向 6：记录浏览器与后端两组尺寸；不一致时提示 (1.6s)
+  ok 8 src\testing\r3b.check.screenshot.ts:415:1 › 两种分辨率下无横向滚动，结果面板宽度符合设计规范 (1.8s)
+
+  8 passed (23.7s)
+退出码：0
+
+============================================================
+回归：npm run check:r3a
+------------------------------------------------------------
+Running 8 tests using 1 worker
+
+  ok 1 src\testing\r3a.check.screenshot.ts:123:3 › PathLab R3A 交互自查 › EXIF Orientation=6 的测试图上传后显示为 600×800 (1.1s)
+  ok 2 src\testing\r3a.check.screenshot.ts:146:3 › PathLab R3A 交互自查 › 相离间隔的连点只加点，起点、双击与完成按钮都能闭合 (7.9s)
+  ok 3 src\testing\r3a.check.screenshot.ts:205:3 › PathLab R3A 交互自查 › 上传校验、图层、自交拦截、Esc、撤销、删除选中和清除 (6.1s)
+  ok 4 src\testing\r3a.check.screenshot.ts:329:3 › PathLab R3A 交互自查 › 键盘可以选中并删除指定盲道区域 (2.8s)
+  ok 5 src\testing\r3a.check.screenshot.ts:418:3 › PathLab R3A 交互自查 › 1366×768 下多行区域列表可点击、可聚焦且不被页脚遮挡 (16.8s)
+  ok 6 src\testing\r3a.check.screenshot.ts:655:3 › PathLab R3A 交互自查 › 切换教学页后仍显示同一张当前图片 (2.2s)
+  ok 7 src\testing\r3a.check.screenshot.ts:691:3 › PathLab R3A 交互自查 › 首页、说明页、导航和后端状态点正常 (1.3s)
+  ok 8 src\testing\r3a.check.screenshot.ts:707:3 › PathLab R3A 交互自查 › 辅助文字不小于 14px，间距是 4 的倍数 (2.0s)
+
+  8 passed (41.9s)
+退出码：0
+
+============================================================
+回归：npm run check:r4a（关闭后端后运行）
+------------------------------------------------------------
+Running 7 tests using 1 worker
+
+R4A 离线 31 秒：所有 /api 请求 0 条，控制台错误 0 条。
+  ok 1 src\testing\r4a.check.screenshot.ts:53:1 › R4A 示例自动载入和超过 30 秒交互不请求任何 /api (33.3s)
+  ok 2 src\testing\r4a.check.screenshot.ts:80:1 › R4A 预设示例交互：画廊、阈值、图层、错误徽标和练习入口 (2.6s)
+  ok 3 src\testing\r4a.check.screenshot.ts:163:1 › R4A-01 两分辨率下红色徽标让开盲道顶点，顶点可拖且状态重判 (3.8s)
+  ok 4 src\testing\r4a.check.screenshot.ts:214:1 › R4A-01 四角同时冲突时徽标退到安全位置，真实鼠标仍能拖顶点 (4.5s)
+  ok 5 src\testing\r4a.check.screenshot.ts:321:1 › R4A-07 上传图片后恢复健康检查，而空检测页不发请求 (2.3s)
+  ok 6 src\testing\r4a.check.screenshot.ts:343:1 › R4A 首页精选示例入口仍能进入检测页 (1.4s)
+  ok 7 src\testing\r4a.check.screenshot.ts:359:1 › R4A 两种分辨率无横向滚动 (3.6s)
+
+  7 passed (52.9s)
+退出码：0
+
+============================================================
+说明
+------------------------------------------------------------
+- 本轮只修正指南、正面浏览器示例和对应新截图；未回退或重写 R4B-01/02/08 的解析、类别确认、输入逻辑。
+- R4B-fix2 及更早历史截图和过程材料没有修改或删除。
+- 旧“猫咪不在 COCO 80 类”的正例事实错误已在新指南和 R4B-fix3 截图中纠正。

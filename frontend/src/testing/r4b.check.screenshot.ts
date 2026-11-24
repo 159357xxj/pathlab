@@ -1,4 +1,4 @@
-﻿// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23；修改：R4B-fix2 2026-11-24
+﻿// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23；修改：R4B-fix2 2026-11-24；修改：R4B-fix3 2026-11-24
 // R4B 作者工具自查：真实后端检测、画盲道、采纳/拖动 AI 框、手画锥桶框、
 // 填类别与占用、查看右侧比对、导出 JSON 和 index 条目；R4B-fix1 增加 EXIF、
 // 自定义类别、状态图标和真正 content 校验的覆盖。
@@ -256,7 +256,7 @@ test('R4B 作者工具完整制作并导出示例', async ({ page }) => {
   )
 })
 
-test('R4B-fix2 EXIF 方向、自定义类别和真实内容校验', async ({ page }) => {
+test('R4B-fix3 EXIF 方向、自定义类别和真实内容校验', async ({ page }) => {
   const signals = watchSignals(page)
   const outputDir = path.join(PROJECT_ROOT, 'data', 'r1_out')
   const screenshotDir = path.join(
@@ -349,7 +349,7 @@ test('R4B-fix2 EXIF 方向、自定义类别和真实内容校验', async ({ pag
   await page.getByTestId('author-gt-occupies-g1-yes').click()
   await page
     .getByTestId('author-gt-note-g1')
-    .fill('猫咪是暂未确认的类别；需要人工确认后再发布。')
+    .fill('猫咪在工具中暂未识别；应先按 cat 处理，不能确认模型不认识。')
   await page.getByTestId('author-id').fill('sample-94')
   await fillAuthorForm(page, {
     title: 'EXIF 方向的待确认类别',
@@ -360,24 +360,50 @@ test('R4B-fix2 EXIF 方向、自定义类别和真实内容校验', async ({ pag
   await page.getByRole('switch', { name: '标记为占位示例' }).click()
   await closeAuthorNotice(page)
 
-  // 未确认类别不能发布。
+  // 负例：未确认类别不能发布。
   await page.getByTestId('author-export').click()
   await expect(page.getByTestId('author-export-errors')).toContainText(
     '类别还未确认',
   )
   await expect(page.getByTestId('author-export-success')).toHaveCount(0)
 
-  // 人工核对后确认不是 COCO 类别，才能导出。
+  // 正例：改用确实不在 COCO 80 类里的“水泥隔离墩”，人工核对后确认。
+  await page.getByTestId('author-gt-other-g1').fill('水泥隔离墩')
+  await page.getByTestId('author-gt-other-g1').press('Tab')
+  await expect(
+    page.getByTestId('author-gt-category-status-g1'),
+  ).toHaveAttribute('data-category-kind', 'unconfirmed')
   await page.getByTestId('author-gt-confirm-unknown-g1').check()
   await page
     .getByTestId('author-gt-note-g1')
-    .fill('已人工核对：猫咪不在 COCO 80 类中，发布时按模型不认识处理。')
+    .fill('已人工核对：水泥隔离墩不在 COCO 80 类中，发布时按模型不认识处理。')
+  await fillAuthorForm(page, {
+    title: 'EXIF 方向的水泥隔离墩',
+    description: '水泥隔离墩不在 COCO 80 类；照片按校正后的 600×800 导出。',
+    errorCase: null,
+  })
   await expect(
     page.getByTestId('author-gt-category-status-g1'),
   ).toHaveAttribute('data-category-kind', 'custom-unknown')
   await expect(page.getByTestId('author-preview-gt-g1')).toContainText(
     '模型没有这个概念',
   )
+
+  await closeAuthorNotice(page)
+  await page.getByTestId('author-gt-item-g1').evaluate((element) => {
+    element.scrollIntoView({ block: 'start', behavior: 'instant' })
+    window.scrollBy({ top: -80, behavior: 'instant' })
+  })
+  await page.waitForTimeout(200)
+  const confirmationTime = stamp()
+  await addScreenshotLabel(page, ROUND, confirmationTime.label)
+  await page.screenshot({
+    path: path.join(
+      screenshotDir,
+      `author_cement_barrier_confirmation_1366x768_${confirmationTime.file}.png`,
+    ),
+    fullPage: false,
+  })
 
   const downloadPromise = page.waitForEvent('download')
   await page.getByTestId('author-export').click()
@@ -391,7 +417,7 @@ test('R4B-fix2 EXIF 方向、自定义类别和真实内容校验', async ({ pag
   expect(parsed.height).toBe(800)
   expect(parsed.image).toBe('sample-94.jpg')
   expect(parsed.groundTruth[0].class_name).toBe('custom_unknown')
-  expect(parsed.groundTruth[0].label_zh).toBe('猫咪')
+  expect(parsed.groundTruth[0].label_zh).toBe('水泥隔离墩')
   expect(parsed.groundTruth[0].box[0]).toBeGreaterThanOrEqual(0)
   expect(parsed.groundTruth[0].box[2]).toBeLessThanOrEqual(600)
   expect(parsed.groundTruth[0].box[3]).toBeLessThanOrEqual(800)
@@ -410,17 +436,17 @@ test('R4B-fix2 EXIF 方向、自定义类别和真实内容校验', async ({ pag
   console.log(contentCheckOutput.trim())
 
   await writeFile(
-    path.join(outputDir, 'r4b_fix2_export_exif_sample94.json'),
+    path.join(outputDir, 'r4b_fix3_export_exif_sample94.json'),
     jsonText,
     'utf8',
   )
   await writeFile(
-    path.join(outputDir, 'r4b_fix2_index_entry_exif.json'),
+    path.join(outputDir, 'r4b_fix3_index_entry_exif.json'),
     indexText,
     'utf8',
   )
   await writeFile(
-    path.join(outputDir, 'r4b_fix2_check_exif.txt'),
+    path.join(outputDir, 'r4b_fix3_check_exif.txt'),
     contentCheckOutput,
     'utf8',
   )
@@ -432,7 +458,7 @@ test('R4B-fix2 EXIF 方向、自定义类别和真实内容校验', async ({ pag
   await page.screenshot({
     path: path.join(
       screenshotDir,
-      `author_exif_confirmed_unknown_1366x768_${time.file}.png`,
+      `author_exif_cement_barrier_1366x768_${time.file}.png`,
     ),
     fullPage: false,
   })
@@ -440,7 +466,7 @@ test('R4B-fix2 EXIF 方向、自定义类别和真实内容校验', async ({ pag
   expect(signals.pageErrors).toEqual([])
   expect(signals.consoleErrors).toEqual([])
   console.log(
-    'R4B-fix2 EXIF 照片：未确认类别先拦截，人工确认后导出 600×800，真实 check:content 通过。',
+    'R4B-fix3 EXIF 照片：猫咪未确认负例先拦截；水泥隔离墩核对确认后导出 600×800，真实 check:content 通过。',
   )
 })
 
