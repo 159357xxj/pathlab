@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix1 2026-11-24
 /**
  * 知识点卡片的纯几何定位：优先放在目标旁空间最大的一侧，保证卡片不压住
  * 目标框，并尽量避开其他检测框、标准答案框和红色 ✕。
@@ -23,6 +23,11 @@ export interface KnowledgeCardPlacement {
   width: number
   height: number
   side: CardSide
+  /**
+   * 目标太大、画布内找不到既不压目标又不越界的空位时为 true。
+   * 界面会把卡片停靠到画布外的左下角，而不是让它被 overflow 裁掉。
+   */
+  fallback: boolean
 }
 
 interface PlacementInput {
@@ -230,8 +235,22 @@ export function placeKnowledgeCard({
   if (!best) {
     const left = Math.max(padding, Math.min(target.right + gap, canvas.width - size.width))
     const top = Math.max(padding, Math.min(target.top, canvas.height - size.height))
-    return { left, top, width: size.width, height: size.height, side: 'auto' }
+    return {
+      left,
+      top,
+      width: size.width,
+      height: size.height,
+      side: 'auto',
+      fallback: true,
+    }
   }
+
+  const targetOverlap = overlapArea(best.rect, target)
+  const outsideCanvas =
+    best.rect.left < -0.5 ||
+    best.rect.top < -0.5 ||
+    best.rect.right > canvas.width + 0.5 ||
+    best.rect.bottom > canvas.height + 0.5
 
   return {
     left: best.rect.left,
@@ -239,6 +258,7 @@ export function placeKnowledgeCard({
     width: size.width,
     height: size.height,
     side: best.candidate.side,
+    fallback: outsideCanvas || targetOverlap > 0,
   }
 }
 

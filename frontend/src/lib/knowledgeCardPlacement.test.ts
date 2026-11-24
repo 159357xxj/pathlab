@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix1 2026-11-24
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -60,9 +60,23 @@ describe('知识点卡片定位', () => {
       size: { width: 300, height: 220 },
       obstacles: [],
     })
+    expect(result.fallback).toBe(false)
     expect(result.left).toBeGreaterThanOrEqual(0)
     expect(result.top).toBeGreaterThanOrEqual(0)
     expect(result.left + result.width).toBeLessThanOrEqual(600)
     expect(result.top + result.height).toBeLessThanOrEqual(420)
+  })
+
+  it('目标大到画布放不下时标为后备布局，仍不压目标框', () => {
+    const target = { left: 40, top: 20, right: 760, bottom: 520 }
+    const result = placement(target)
+    const rect = {
+      left: result.left,
+      top: result.top,
+      right: result.left + result.width,
+      bottom: result.top + result.height,
+    }
+    expect(result.fallback).toBe(true)
+    expect(rectsOverlap(rect, target)).toBe(false)
   })
 })

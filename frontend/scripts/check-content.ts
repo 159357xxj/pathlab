@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4B-fix1 2026-11-23；修改：R5A 2026-11-24
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4B-fix1 2026-11-23；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24
 /**
  * 校验 frontend/public/samples 下的全部预设示例和知识点卡片。
  * 运行：npm run check:content
@@ -232,6 +232,18 @@ for (const entry of entries) {
   }
   if (sample.image !== entry.thumbnail) {
     errors.push(`${fileName} 的 image 与 index.json 的 thumbnail 不一致`)
+  }
+
+  // compareSample 对 cardOverrides 是“整组替换”，因此覆盖值里的每个 id
+  // 都必须真实存在；否则页面会只剩红 ✕、卡片组为空。
+  for (const [targetId, overrideIds] of Object.entries(sample.cardOverrides ?? {})) {
+    overrideIds.forEach((cardId, index) => {
+      if (!cardIds.has(cardId)) {
+        errors.push(
+          `${fileName} 的 cardOverrides.${targetId}[${index}] 引用了不存在的知识点卡片“${cardId}”`,
+        )
+      }
+    })
   }
 
   let actual: ImageSize | null = null

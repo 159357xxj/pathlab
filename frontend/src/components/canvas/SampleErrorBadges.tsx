@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4A-fix2 2026-11-22；修改：R5A 2026-11-24
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4A-fix2 2026-11-22；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24
 import { X } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
@@ -642,13 +642,29 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
                     groupRefs.current.delete(group.key)
                   }
                 }}
-                className="pointer-events-auto absolute flex max-w-full flex-col items-start gap-2"
-                style={{ left: placement.left, top: placement.top }}
+                className={`pointer-events-auto flex max-w-full flex-col items-start gap-2 ${
+                  placement.fallback ? 'fixed z-[60]' : 'absolute'
+                }`}
+                style={
+                  placement.fallback
+                    ? { left: 16, bottom: 72, top: 'auto' }
+                    : { left: placement.left, top: placement.top }
+                }
                 data-testid="knowledge-card-group"
                 data-target-id={group.key}
                 data-card-side={placement.side}
+                data-card-fallback={placement.fallback ? 'true' : 'false'}
+                data-card-dock={placement.fallback ? 'bottom-left' : ''}
                 data-card-ids={group.visibleCards.map((card) => card.id).join(',')}
               >
+                {placement.fallback ? (
+                  <p
+                    data-testid="knowledge-card-fallback-note"
+                    className="rounded-control border border-brand/40 bg-brand-soft px-2 py-1 text-sm leading-snug text-brand-ink shadow-card"
+                  >
+                    画布空间不足，卡片停靠在左下角
+                  </p>
+                ) : null}
                 {focusedCard ? (
                   <KnowledgeCard
                     card={focusedCard}

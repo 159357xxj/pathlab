@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix1 2026-11-24
 /**
  * 知识点卡片的内容契约。卡片正文由组员起草、老师审核，所有文字都放在
  * cards.json，组件只负责展示；check:content 与单元测试共用这里的规则。
@@ -30,8 +30,12 @@ export const REQUIRED_KNOWLEDGE_CARD_IDS = [
 export type KnowledgeCardKind = (typeof KNOWLEDGE_CARD_KINDS)[number]
 export type KnowledgeCardAnchor = (typeof KNOWLEDGE_CARD_ANCHORS)[number]
 
+const nonBlank = (label: string) =>
+  z.string().refine((value) => value.trim().length > 0, `${label}不能为空白`)
 const maxChars = (limit: number, message: string) =>
   z.string().refine((value) => Array.from(value).length <= limit, message)
+const requiredText = (label: string, limit: number, tooLong: string) =>
+  nonBlank(label).and(maxChars(limit, tooLong))
 
 export const knowledgeCardSchema = z
   .object({
@@ -40,8 +44,8 @@ export const knowledgeCardSchema = z
       .regex(/^[a-z][a-z0-9-]*$/, 'id 只能用小写字母、数字和短横线'),
     kind: z.enum(KNOWLEDGE_CARD_KINDS, 'kind 只能是 error 或 concept'),
     title: z.string().min(1, '标题不能为空').max(20, '标题不能超过 20 字'),
-    oneLiner: maxChars(30, '一句话结论不能超过 30 字'),
-    detail: maxChars(120, '原理说明不能超过 120 字'),
+    oneLiner: requiredText('一句话结论', 30, '一句话结论不能超过 30 字'),
+    detail: requiredText('原理说明', 120, '原理说明不能超过 120 字'),
     learnAnchor: z.enum(KNOWLEDGE_CARD_ANCHORS, '教学页锚点不合法'),
     draft: z.literal(true, '卡片内容必须标为 draft: true'),
   })

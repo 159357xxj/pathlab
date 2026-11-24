@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix1 2026-11-24
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -61,5 +61,27 @@ describe('知识点卡片内容', () => {
     ]) {
       expect(ids).toContain(referenced)
     }
+  })
+
+  it('一句话结论和原理说明都不能是空白，但仍保留字数上限', () => {
+    const base = cards[0]
+    for (const value of ['', '   ', '\n\t']) {
+      expect(
+        knowledgeCardsSchema.safeParse([{ ...base, oneLiner: value }]).success,
+      ).toBe(false)
+      expect(
+        knowledgeCardsSchema.safeParse([{ ...base, detail: value }]).success,
+      ).toBe(false)
+    }
+    expect(
+      knowledgeCardsSchema.safeParse([
+        { ...base, oneLiner: '字'.repeat(31) },
+      ]).success,
+    ).toBe(false)
+    expect(
+      knowledgeCardsSchema.safeParse([
+        { ...base, detail: '字'.repeat(121) },
+      ]).success,
+    ).toBe(false)
   })
 })

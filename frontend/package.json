@@ -22,7 +22,9 @@
     "screenshots:r4b": "playwright test --config=src/testing/playwright.r4b.config.ts r4b.screenshot",
     "check:r4b-prod": "playwright test --config=src/testing/playwright.r4b-prod.config.ts",
     "check:r5a": "playwright test --config=src/testing/playwright.r5a.config.ts r5a.check",
-    "screenshots:r5a": "playwright test --config=src/testing/playwright.r5a.config.ts r5a.screenshot"
+    "screenshots:r5a": "playwright test --config=src/testing/playwright.r5a.config.ts r5a.screenshot",
+    "check:r5a-fix1": "playwright test --config=src/testing/playwright.r5a-fix1.config.ts r5a-fix1.check",
+    "screenshots:r5a-fix1": "playwright test --config=src/testing/playwright.r5a-fix1.config.ts r5a-fix1.screenshot"
   },
   "dependencies": {
     "konva": "^10.9.1",
