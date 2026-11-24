@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R4A 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R4A 2026-11-22；修改：R5A 2026-11-24
 import { Check, CircleX, Images, Pencil, Trash2, Undo2, Upload } from 'lucide-react'
 
 import { Button, Card, Switch } from '../ui'
@@ -41,6 +41,9 @@ export function CanvasToolbar({
   const editingPolygonId = useCaseStore((state) => state.editingPolygonId)
   const layers = useCaseStore((state) => state.layers)
   const setLayer = useCaseStore((state) => state.setLayer)
+  const sample = useCaseStore((state) => state.sample)
+  const showAiErrors = useCaseStore((state) => state.showAiErrors)
+  const setShowAiErrors = useCaseStore((state) => state.setShowAiErrors)
 
   const canUndo = draftPoints.length > 0 || polygons.length > 0
   const canFinish = isDrawing && draftPoints.length >= 3
@@ -128,6 +131,13 @@ export function CanvasToolbar({
             disabled={!hasImage}
           />
         ))}
+        {sample ? (
+          <Switch
+            checked={showAiErrors}
+            onChange={setShowAiErrors}
+            label="显示 AI 的错误"
+          />
+        ) : null}
       </div>
     </Card>
   )

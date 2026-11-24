@@ -1,0 +1,92 @@
+[
+  {
+    "id": "bbox",
+    "kind": "concept",
+    "title": "检测框",
+    "oneLiner": "检测框是模型框出的物体范围，不等于物体轮廓。",
+    "detail": "YOLO 用矩形框标出物体大概在哪里，只记录左上角和右下角。斜放的物体或挤在一起的人，框里常会留下多余空白。",
+    "learnAnchor": "#steps",
+    "draft": true
+  },
+  {
+    "id": "class",
+    "kind": "concept",
+    "title": "类别",
+    "oneLiner": "每个框都带类别，表示模型认为框里是什么。",
+    "detail": "模型从训练过的类别里选最像的一类。框位置和类别是两项独立结果，框画得对，类别仍可能认错。",
+    "learnAnchor": "#steps",
+    "draft": true
+  },
+  {
+    "id": "confidence",
+    "kind": "concept",
+    "title": "置信度与阈值",
+    "oneLiner": "置信度是模型的把握程度，不是真实正确率。",
+    "detail": "分数高只说明模型比较有把握，不代表一定正确。阈值按分数筛选已有结果，不会重新识别，也不会补出漏掉的物体。",
+    "learnAnchor": "#threshold",
+    "draft": true
+  },
+  {
+    "id": "false-positive",
+    "kind": "error",
+    "title": "误检",
+    "oneLiner": "画面里没有这个目标，AI 却多画了一个框。",
+    "detail": "误检常来自相似纹理、反光或背景杂物。模型只给出框和分数，不会判断这里是否真该有障碍物，所以仍要对照照片复核。",
+    "learnAnchor": "#errors",
+    "draft": true
+  },
+  {
+    "id": "missed",
+    "kind": "error",
+    "title": "漏检",
+    "oneLiner": "有障碍物，但 AI 没有画出对应的框。",
+    "detail": "目标太小、太暗、被挡住，或根本不在模型的类别里，都可能造成漏检。阈值调低只能看到已保存的低分框，不能保证找回真正漏掉的目标。",
+    "learnAnchor": "#errors",
+    "draft": true
+  },
+  {
+    "id": "occlusion",
+    "kind": "error",
+    "title": "遮挡",
+    "oneLiner": "目标被挡住一部分时，框和判断都可能变差。",
+    "detail": "遮挡会让模型只看到局部，框可能偏小、偏移，类别和置信度也会下降。重叠的行人、车辆尤其容易这样。",
+    "learnAnchor": "#errors",
+    "draft": true
+  },
+  {
+    "id": "unknown-class",
+    "kind": "error",
+    "title": "模型不认识的物体",
+    "oneLiner": "YOLO11n 只认识 COCO 的 80 类物体。",
+    "detail": "YOLO11n 用 COCO 数据集训练，只认识 80 类物体。本网站只显示其中 12 类，锥桶、垃圾桶都不在其中，模型对它们没有概念。",
+    "learnAnchor": "#errors",
+    "draft": true
+  },
+  {
+    "id": "ground-point",
+    "kind": "concept",
+    "title": "接地点与透视",
+    "oneLiner": "用框底边中心近似接地点，透视和遮挡时会不准。",
+    "detail": "网站把检测框底边的中点当作物体接触地面的位置。透视、遮挡或物体悬空时，这个近似会偏，占用判断也可能跟着出错。",
+    "learnAnchor": "#polygon",
+    "draft": true
+  },
+  {
+    "id": "iou",
+    "kind": "concept",
+    "title": "IoU 与框的定位偏差",
+    "oneLiner": "IoU 衡量两个框的重合程度，越接近 1 越重合。",
+    "detail": "用交集面积除以并集面积。教学中 IoU 不低于 0.5 且类别正确，才算框画得对；低于 0.1 通常不算同一个目标。",
+    "learnAnchor": "#iou",
+    "draft": true
+  },
+  {
+    "id": "polygon",
+    "kind": "concept",
+    "title": "盲道标注范围",
+    "oneLiner": "盲道范围由人标注，边界差一点也可能改变结论。",
+    "detail": "网站先看目标接地点是否落在你画的多边形里，再参考框与盲道的重叠。坡道、转角和阴影容易让人画偏，判断前要对照原图检查。",
+    "learnAnchor": "#polygon",
+    "draft": true
+  }
+]

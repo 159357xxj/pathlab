@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R5A 2026-11-24
 /**
  * 预设示例的“标准答案 vs AI 结果”比对。
  * 只在运行时根据冻结的 detections 和 groundTruth 计算，不保存计算结果。
@@ -10,6 +10,7 @@ import {
   IOU_MATCH_THRESHOLD,
   IOU_OFFSET_FLOOR,
 } from '../config/detection'
+import { ISSUE_CARD_IDS } from '../content/sampleIssueCardIds'
 import type {
   DetectionTargetData,
   GroundTruth,
@@ -29,17 +30,7 @@ export const AI_JUDGEMENTS = [
 
 export type AiJudgement = (typeof AI_JUDGEMENTS)[number]
 
-/** 每种错误对应的 R5 知识点卡片 id；同一目标可能同时触发多张卡片。 */
-export const ISSUE_CARD_IDS: Record<SampleIssueKind, readonly string[]> = {
-  false_positive: ['false-positive'],
-  missed: ['missed'],
-  unknown_class: ['unknown-class'],
-  not_displayed: ['class'],
-  offset: ['iou'],
-  wrong_class: ['class'],
-  occupancy: ['ground-point', 'polygon'],
-}
-
+export { ISSUE_CARD_IDS }
 export const OCCUPIES_LABELS: Record<Occupies, string> = {
   yes: '占用',
   no: '不占用',

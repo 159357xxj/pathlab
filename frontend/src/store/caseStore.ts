@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3B 2026-11-22；修改：R4A 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3B 2026-11-22；修改：R4A 2026-11-22；修改：R5A 2026-11-24
 import { create } from 'zustand'
 
 import { CONF_FLOOR, DEFAULT_DISPLAY_THRESHOLD, MAX_DISPLAY_THRESHOLD } from '../config/detection'
@@ -53,6 +53,8 @@ interface CaseState {
   editingPolygonId: string | null
   isDrawing: boolean
   draftPoints: Point[]
+  /** 预设示例的红色 ✕、漏检虚线框和知识点卡片总开关；上传图片不自动判错。 */
+  showAiErrors: boolean
 
   setImage: (image: CaseImageInput) => void
   loadSampleCase: (sample: Sample, imageUrl: string) => void
@@ -60,6 +62,7 @@ interface CaseState {
   setDetections: (detections: DetectionTarget[] | null) => void
   setThreshold: (threshold: number) => void
   setLayer: (layer: PolygonLayer, visible: boolean) => void
+  setShowAiErrors: (visible: boolean) => void
   setSelectedTarget: (id: string | null) => void
   setHoveredTarget: (id: string | null) => void
   setEditingPolygon: (id: string | null) => void
@@ -120,6 +123,7 @@ export const useCaseStore = create<CaseState>((set, get) => ({
   editingPolygonId: null,
   isDrawing: false,
   draftPoints: [],
+  showAiErrors: true,
 
   setImage: (image) =>
     set({
@@ -134,6 +138,7 @@ export const useCaseStore = create<CaseState>((set, get) => ({
       isDrawing: false,
       draftPoints: [],
       layers: DEFAULT_LAYERS,
+      showAiErrors: true,
     }),
 
   loadSampleCase: (sample, imageUrl) =>
@@ -158,6 +163,7 @@ export const useCaseStore = create<CaseState>((set, get) => ({
       isDrawing: false,
       draftPoints: [],
       layers: DEFAULT_LAYERS,
+      showAiErrors: true,
     }),
 
   clearCase: () =>
@@ -178,6 +184,7 @@ export const useCaseStore = create<CaseState>((set, get) => ({
       editingPolygonId: null,
       isDrawing: false,
       draftPoints: [],
+      showAiErrors: true,
     }),
 
   setDetections: (detections) =>
@@ -195,6 +202,8 @@ export const useCaseStore = create<CaseState>((set, get) => ({
     set((state) => ({
       layers: { ...state.layers, [layer]: visible },
     })),
+
+  setShowAiErrors: (visible) => set({ showAiErrors: visible }),
 
   setSelectedTarget: (id) => set({ selectedTargetId: id }),
 

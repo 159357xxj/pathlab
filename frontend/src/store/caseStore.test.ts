@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3B 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3B 2026-11-22；修改：R5A 2026-11-24
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { DEFAULT_DISPLAY_THRESHOLD } from '../config/detection'
@@ -26,6 +26,22 @@ describe('当前案例状态', () => {
       detectionBoxes: true,
       analysisMarkers: true,
     })
+  })
+
+  it('AI 错误提示默认显示，载入新图片后恢复默认', () => {
+    expect(useCaseStore.getState().showAiErrors).toBe(true)
+    useCaseStore.getState().setShowAiErrors(false)
+    expect(useCaseStore.getState().showAiErrors).toBe(false)
+    useCaseStore.getState().setImage({
+      source: 'upload',
+      sampleId: null,
+      imageUrl: 'blob:error-toggle',
+      imageFile: null,
+      imageWidth: 800,
+      imageHeight: 600,
+      imageName: 'toggle.jpg',
+    })
+    expect(useCaseStore.getState().showAiErrors).toBe(true)
   })
 
   it('载入新图片时清空旧多边形、检测结果和选择', () => {
