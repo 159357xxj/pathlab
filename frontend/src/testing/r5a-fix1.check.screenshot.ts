@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A-fix1
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A-fix1；修改：R5A-fix2 2026-11-24
 // R5A-fix1 浏览器自查：合法大目标下卡片采用左下停靠后备布局，
 // 两分辨率均完整可见、不压目标、可用鼠标展开，并保留正常示例的内嵌定位。
 import { expect, test, type Page } from '@playwright/test'
@@ -30,7 +30,7 @@ test('R5A-fix1 合法大目标：卡片停靠、完整可见、不压目标、�
     const card = group.getByTestId('knowledge-card')
     const target = page.getByTestId('missed-answer-box')
     const note = page.getByTestId('knowledge-card-fallback-note')
-    await expect(group).toHaveAttribute('data-card-dock', 'bottom-left')
+    await expect(group).toHaveAttribute('data-card-dock', 'left-rail')
 
     const [groupBox, cardBox, targetBox] = await Promise.all([
       group.boundingBox(),

@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix2 2026-11-24
 import { ArrowRight, BookOpen, ChevronDown, CircleAlert, X } from 'lucide-react'
 import { useId } from 'react'
 import { Link } from 'react-router'
@@ -10,6 +10,8 @@ export interface KnowledgeCardProps {
   card: KnowledgeCardData
   expanded: boolean
   compact?: boolean
+  /** 停靠卡片需要按目标左侧的实际空隙收窄，普通卡片不传时保持 300px。 */
+  width?: number
   onToggle: () => void
   onClose: () => void
 }
@@ -18,6 +20,7 @@ export function KnowledgeCard({
   card,
   expanded,
   compact = false,
+  width,
   onToggle,
   onClose,
 }: KnowledgeCardProps) {
@@ -51,6 +54,7 @@ export function KnowledgeCard({
       data-expanded={expanded ? 'true' : 'false'}
       data-card-kind={card.kind}
       className="relative w-[300px] max-w-full overflow-hidden rounded-card border border-line bg-surface py-3 pl-4 pr-3 text-left shadow-pop"
+      style={width === undefined ? undefined : { width }}
     >
       <span
         className={cn('absolute inset-y-0 left-0 w-1', accent)}

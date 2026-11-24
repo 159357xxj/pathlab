@@ -1,10 +1,11 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix1 2026-11-24
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix1 2026-11-24；修改：R5A-fix2 2026-11-24
 import { describe, expect, it } from 'vitest'
 
 import {
   CORRECTION_CARD_IDS,
   KNOWLEDGE_CARD_ANCHORS,
   REQUIRED_KNOWLEDGE_CARD_IDS,
+  knowledgeCardSchema,
   knowledgeCardsSchema,
   type KnowledgeCardData,
 } from './knowledgeCardSchema'
@@ -65,23 +66,37 @@ describe('知识点卡片内容', () => {
 
   it('一句话结论和原理说明都不能是空白，但仍保留字数上限', () => {
     const base = cards[0]
+    expect(knowledgeCardSchema.safeParse(base).success).toBe(true)
+
     for (const value of ['', '   ', '\n\t']) {
-      expect(
-        knowledgeCardsSchema.safeParse([{ ...base, oneLiner: value }]).success,
-      ).toBe(false)
-      expect(
-        knowledgeCardsSchema.safeParse([{ ...base, detail: value }]).success,
-      ).toBe(false)
+      const oneLiner = knowledgeCardSchema.safeParse({ ...base, oneLiner: value })
+      expect(oneLiner.success).toBe(false)
+      if (!oneLiner.success) {
+        expect(oneLiner.error.issues.some((issue) => issue.path.includes('oneLiner'))).toBe(
+          true,
+        )
+      }
+
+      const detail = knowledgeCardSchema.safeParse({ ...base, detail: value })
+      expect(detail.success).toBe(false)
+      if (!detail.success) {
+        expect(detail.error.issues.some((issue) => issue.path.includes('detail'))).toBe(
+          true,
+        )
+      }
     }
+
     expect(
-      knowledgeCardsSchema.safeParse([
-        { ...base, oneLiner: '字'.repeat(31) },
-      ]).success,
+      knowledgeCardSchema.safeParse({ ...base, oneLiner: '字'.repeat(30) }).success,
+    ).toBe(true)
+    expect(
+      knowledgeCardSchema.safeParse({ ...base, oneLiner: '字'.repeat(31) }).success,
     ).toBe(false)
     expect(
-      knowledgeCardsSchema.safeParse([
-        { ...base, detail: '字'.repeat(121) },
-      ]).success,
+      knowledgeCardSchema.safeParse({ ...base, detail: '字'.repeat(120) }).success,
+    ).toBe(true)
+    expect(
+      knowledgeCardSchema.safeParse({ ...base, detail: '字'.repeat(121) }).success,
     ).toBe(false)
   })
 })
