@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4B-fix1 2026-11-23；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24；修改：R5B 2026-11-25；修改：R5B-fix1 2026-11-25
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4B-fix1 2026-11-23；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24；修改：R5B 2026-11-25；修改：R5B-fix1 2026-11-25；修改：R6A 2026-11-26
 /**
  * 校验 frontend/public/samples 下的全部预设示例和知识点卡片。
  * 运行：npm run check:content
@@ -13,6 +13,7 @@ import {
   FEEDBACK_PLACEHOLDERS,
   feedbackTemplatesSchema,
 } from '../src/content/feedbackTemplateSchema.ts'
+import { lessonContentSchema } from '../src/content/lessonSchema.ts'
 import {
   CORRECTION_CARD_IDS,
   knowledgeCardsSchema,
@@ -39,6 +40,7 @@ const FEEDBACK_PATH = path.join(
   'content',
   'feedback_templates.json',
 )
+const LESSONS_PATH = path.join(FRONTEND_ROOT, 'src', 'content', 'lessons.json')
 const SAMPLES_DIR = process.argv[2]
   ? path.resolve(process.argv[2])
   : DEFAULT_SAMPLES_DIR
@@ -86,6 +88,21 @@ async function readFeedbackTemplates(): Promise<{ body?: unknown; errors: string
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     return { errors: [`feedback_templates.json 不是有效的 JSON：${message}`] }
+  }
+}
+
+async function readLessons(): Promise<{ body?: unknown; errors: string[] }> {
+  let text: string
+  try {
+    text = await readFile(LESSONS_PATH, 'utf8')
+  } catch {
+    return { errors: ['找不到 src/content/lessons.json'] }
+  }
+  try {
+    return { body: JSON.parse(text) as unknown, errors: [] }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { errors: [`lessons.json 不是有效的 JSON：${message}`] }
   }
 }
 
@@ -213,6 +230,18 @@ if (feedbackRead.body !== undefined) {
       Object.keys(parsedFeedback.data.occupancy).length
     summaryFeedbackCount = Object.keys(parsedFeedback.data.summary).length
     errors.push(...checkFeedbackPlaceholders(feedbackRead.body))
+  }
+}
+
+const lessonsRead = await readLessons()
+errors.push(...lessonsRead.errors)
+let lessonSectionCount = 0
+if (lessonsRead.body !== undefined) {
+  const parsedLessons = lessonContentSchema.safeParse(lessonsRead.body)
+  if (!parsedLessons.success) {
+    errors.push(...formatZodError('lessons.json', parsedLessons.error))
+  } else {
+    lessonSectionCount = Object.keys(parsedLessons.data.sections).length
   }
 }
 
@@ -353,6 +382,6 @@ if (errors.length > 0) {
   process.exitCode = 1
 } else {
   console.log(
-    `内容校验通过：${entries.length} 个示例、${cardIds.size} 张知识点卡片、${feedbackPairCount} 组题目反馈、${summaryFeedbackCount} 条总结反馈；index.json、示例 JSON、图片、宽高、卡片 id 引用和模板占位符全部一致。`,
+    `内容校验通过：${entries.length} 个示例、${cardIds.size} 张知识点卡片、${feedbackPairCount} 组题目反馈、${summaryFeedbackCount} 条总结反馈、${lessonSectionCount} 个教学小节；index.json、示例 JSON、图片、宽高、卡片 id 引用、模板占位符和 lessons.json 全部一致。`,
   )
 }

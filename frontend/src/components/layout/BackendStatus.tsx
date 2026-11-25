@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R4A-fix1 2026-11-22；修改：R5B 2026-11-25
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R4A-fix1 2026-11-22；修改：R5B 2026-11-25；修改：R6A 2026-11-26
 import { useLocation } from 'react-router'
 
 import { cn } from '../../lib/cn'
@@ -17,10 +17,15 @@ export function BackendStatus() {
   const { pathname } = useLocation()
   const sampleLoaded = useCaseStore((state) => state.sample !== null)
   const hasUpload = useCaseStore((state) => state.imageFile !== null)
-  // 预设示例和练习页完全离线；检测页在还没上传图片时也不需要探测服务。
-  // 上传后立即恢复健康轮询，保留真实检测模式的状态灯。
-  const offlineOnlyPage = pathname === '/detect' || pathname === '/practice'
-  const monitoring = !sampleLoaded && (!offlineOnlyPage || hasUpload)
+  // 预设示例、练习页和教学页完全离线；检测页在还没上传图片时也不需要探测服务。
+  // 上传后立即恢复健康轮询，保留真实检测模式的状态灯。教学页即使使用上传图片，
+  // 也只读取已有的检测结果，不需要检测服务。
+  const offlineOnlyPage =
+    pathname === '/detect' || pathname === '/practice' || pathname === '/learn'
+  const monitoring =
+    pathname !== '/learn' &&
+    !sampleLoaded &&
+    (!offlineOnlyPage || hasUpload)
   const state = useBackendStatus(monitoring)
   const label = monitoring
     ? backendStatusText(state)
@@ -28,7 +33,9 @@ export function BackendStatus() {
       ? '示例模式 · 离线可用'
       : pathname === '/practice'
         ? '练习只使用预设示例'
-        : '上传图片后检查服务'
+        : pathname === '/learn'
+          ? '教学页 · 本页不需要检测服务'
+          : '上传图片后检查服务'
 
   return (
     <span

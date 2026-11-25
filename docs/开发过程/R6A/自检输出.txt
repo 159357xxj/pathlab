@@ -1,0 +1,223 @@
+# R6A 自检输出
+
+以下为 2026-11-26 本轮实际运行的终端输出。Playwright 每次退出时由 Node 打印的 `NO_COLOR` / `FORCE_COLOR` 环境警告与网站无关，已省略；其余内容照实保留。后端在 R6A 浏览器自查期间保持关闭；R5A、R5B、R4A 回归也使用预设示例，不依赖后端。
+
+## npm run typecheck
+
+```text
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+```
+
+退出码 0。
+
+## npm run lint
+
+```text
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+```
+
+退出码 0。
+
+## npm run test
+
+```text
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/imageFileSize.test.ts (6 tests) 22ms
+ ✓ src/lib/geometry.test.ts (17 tests) 10ms
+ ✓ src/lib/status.test.ts (2 tests) 4ms
+ ✓ src/lib/authorPreviewStatus.test.ts (2 tests) 6ms
+ ✓ src/lib/knowledgeCardPlacement.test.ts (5 tests) 8ms
+ ✓ src/lib/edgeDetection.test.ts (3 tests) 6ms
+ ✓ src/store/caseStore.test.ts (9 tests) 15ms
+ ✓ src/lib/detectionResults.test.ts (5 tests) 8ms
+ ✓ src/lib/occupancy.test.ts (21 tests) 9ms
+ ✓ src/content/sampleErrorContent.test.ts (3 tests) 5ms
+ ✓ src/content/feedbackTemplates.test.ts (10 tests) 8ms
+ ✓ src/content/validationMessages.test.ts (7 tests) 17ms
+ ✓ src/content/lessons.test.ts (4 tests) 8ms
+ ✓ src/content/knowledgeCards.test.ts (6 tests) 12ms
+ ✓ src/lib/image.test.ts (2 tests) 5ms
+ ✓ src/lib/samples.test.ts (3 tests) 10ms
+ ✓ src/lib/compare.test.ts (21 tests) 19ms
+ ✓ src/lib/authorSample.test.ts (19 tests) 21ms
+ ✓ src/lib/practice.test.ts (14 tests) 14ms
+ ✓ src/lib/detectApi.test.ts (5 tests) 3ms
+ ✓ src/content/cardOverridesCli.test.ts (2 tests) 813ms
+   ✓ 示例 cardOverrides 的真实 CLI 校验 (2)
+     ✓ 合法卡片 id 覆盖可以通过 509ms
+     ✓ 不存在的卡片 id 非 0 退出，并指出文件、目标和元素 301ms
+
+ Test Files  21 passed (21)
+      Tests  166 passed (166)
+   Start at  02:33:11
+   Duration  1.18s (import 66%, tests 18%, transform 11%, worker 5%)
+```
+
+退出码 0。
+
+## npm run build
+
+```text
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2453 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:   0.45 kB
+dist/assets/index-B0rFS2fW.css   41.81 kB │ gzip:   8.17 kB
+dist/assets/index-CcGkdnx5.js   901.22 kB │ gzip: 275.26 kB
+
+✓ built in 1.58s
+[stderr]
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.output.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+```
+
+退出码 0；只有 Vite 的单包体积提示，不是构建失败。
+
+## npm run check:content
+
+```text
+> pathlab-frontend@0.0.0 check:content
+> node --experimental-strip-types scripts/check-content.ts
+
+内容校验通过：2 个示例、10 张知识点卡片、7 组题目反馈、3 条总结反馈、6 个教学小节；index.json、示例 JSON、图片、宽高、卡片 id 引用、模板占位符和 lessons.json 全部一致。
+```
+
+退出码 0。
+
+## backend\.venv\Scripts\python.exe -m pytest backend
+
+```text
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collected 43 items
+
+backend\tests\test_api.py .......................                        [ 53%]
+backend\tests\test_health.py .                                           [ 55%]
+backend\tests\test_occupancy.py ...................                      [100%]
+
+=============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 43 passed, 1 warning in 12.64s ========================
+```
+
+退出码 0；1 条 warning 来自 FastAPI/Starlette 的测试客户端依赖提示。
+
+## npm run check:r6a
+
+关闭后端运行，5 项浏览器自查全部通过；其中第 1 项和第 5 项同时监听 `pageerror` 和控制台 `error`，均未出现错误。
+
+```text
+> pathlab-frontend@0.0.0 check:r6a
+> playwright test --config=src/testing/playwright.r6a.config.ts r6a.check
+
+Running 5 tests using 1 worker
+
+  ok 1 src\testing\r6a.check.screenshot.ts:46:1 › 直接打开 /learn 自动载入 featured 示例，两种分辨率无横向滚动 (3.0s)
+  ok 2 src\testing\r6a.check.screenshot.ts:87:1 › 分步讲解五步可切换，边缘滤镜有教学示意，候选框可点开信息卡 (2.0s)
+  ok 3 src\testing\r6a.check.screenshot.ts:174:1 › 置信度阈值：计数、竖线和 0.05 / 0.8 两个实验同步变化 (2.1s)
+  ok 4 src\testing\r6a.check.screenshot.ts:220:1 › 盲道演示：拖动顶点实时更新，恢复按钮还原 (2.2s)
+  ok 5 src\testing\r6a.check.screenshot.ts:270:1 › 知识点卡片跳转到 #steps、#threshold、#polygon 后定位正确 (2.5s)
+
+  5 passed (13.6s)
+```
+
+退出码 0。
+
+## npm run check:r5a（回归）
+
+```text
+> pathlab-frontend@0.0.0 check:r5a
+> playwright test --config=src/testing/playwright.r5a.config.ts r5a.check
+
+Running 5 tests using 1 worker
+
+  ok 1 src\testing\r5a.check.screenshot.ts:97:1 › R5A 预设示例：自动卡片、漏检虚线框、单张展开和总开关 (3.2s)
+  ok 2 src\testing\r5a.check.screenshot.ts:194:1 › R5A 卡片可关闭，展开任何一张时其他卡片都收成胶囊 (1.5s)
+  ok 3 src\testing\r5a.check.screenshot.ts:234:1 › R5A 上传图片：每种“我觉得 AI 错了”显示对应卡片和说明 (1.9s)
+  ok 4 src\testing\r5a.check.screenshot.ts:302:1 › R5A 两种分辨率卡片不挡目标，窗口缩放后位置重算 (1.9s)
+  ok 5 src\testing\r5a.check.screenshot.ts:323:1 › R5A 预设示例回归：阈值、画廊和盲道拖动后卡片正常内嵌或安全停靠 (1.9s)
+
+  5 passed (12.3s)
+```
+
+退出码 0。
+
+## npm run check:r5b（回归）
+
+```text
+> pathlab-frontend@0.0.0 check:r5b
+> playwright test --config=src/testing/playwright.r5b.config.ts r5b.check
+
+Running 4 tests using 1 worker
+
+  ok 1 src\testing\r5b.check.screenshot.ts:18:1 › R5B 首页入口与示例 A：隐藏 AI 判断、两题全对、锥桶漏检和总结 (3.7s)
+  ok 2 src\testing\r5b.check.screenshot.ts:142:1 › R5B 示例 B：四种反馈分支、知识点卡片按钮和 3/5 总结 (2.6s)
+  ok 3 src\testing\r5b.check.screenshot.ts:211:1 › R5B 数字键选择、回车看答案和进入下一题 (1.3s)
+  ok 4 src\testing\r5b.check.screenshot.ts:239:1 › R5B 检测页入口、退出练习和换一张示例 (4.0s)
+
+  4 passed (13.4s)
+```
+
+退出码 0。
+
+## npm run check:r4a（回归）
+
+```text
+> pathlab-frontend@0.0.0 check:r4a
+> playwright test --config=src/testing/playwright.r4a.config.ts r4a.check
+
+R4A 离线 31 秒：所有 /api 请求 0 条，控制台错误 0 条。
+  ok 1 src\testing\r4a.check.screenshot.ts:53:1 › R4A 示例自动载入和超过 30 秒交互不请求任何 /api (34.1s)
+  ok 2 src\testing\r4a.check.screenshot.ts:80:1 › R4A 预设示例交互：画廊、阈值、图层、错误徽标和练习入口 (2.9s)
+  ok 3 src\testing\r4a.check.screenshot.ts:163:1 › R4A-01 两分辨率下红色徽标让开盲道顶点，顶点可拖且状态重判 (4.0s)
+  ok 4 src\testing\r4a.check.screenshot.ts:214:1 › R4A-01 四角同时冲突时徽标退到安全位置，真实鼠标仍能拖顶点 (4.8s)
+  ok 5 src\testing\r4a.check.screenshot.ts:321:1 › R4A-07 上传图片后恢复健康检查，而空检测页不发请求 (2.4s)
+  ok 6 src\testing\r4a.check.screenshot.ts:343:1 › R4A 首页精选示例入口仍能进入检测页 (1.7s)
+  ok 7 src\testing\r4a.check.screenshot.ts:359:1 › R4A 两种分辨率无横向滚动 (3.7s)
+
+  7 passed (55.4s)
+```
+
+退出码 0。
+
+## npm run screenshots:r6a
+
+```text
+> pathlab-frontend@0.0.0 screenshots:r6a
+> playwright test --config=src/testing/playwright.r6a.config.ts r6a.screenshot
+
+Running 1 test using 1 worker
+
+  ok 1 src\testing\r6a.screenshot.ts:32:1 › R6A 双分辨率截图 (6.2s)
+
+  1 passed (7.2s)
+```
+
+退出码 0。输出文件：
+
+- `docs/screenshots/R6A/learn_steps_edge_filter_1366x768_20261126-0232.png`
+- `docs/screenshots/R6A/learn_threshold_1366x768_20261126-0232.png`
+- `docs/screenshots/R6A/learn_polygon_1366x768_20261126-0232.png`
+- `docs/screenshots/R6A/learn_steps_edge_filter_1920x1080_20261126-0232.png`
+- `docs/screenshots/R6A/learn_threshold_1920x1080_20261126-0232.png`
+- `docs/screenshots/R6A/learn_polygon_1920x1080_20261126-0232.png`

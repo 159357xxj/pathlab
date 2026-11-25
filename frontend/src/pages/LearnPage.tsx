@@ -1,91 +1,294 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3B 2026-11-22
-import { Image as ImageIcon } from 'lucide-react'
-import { Link } from 'react-router'
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3B 2026-11-22；修改：R6A 2026-11-26
+import {
+  Image as ImageIcon,
+  Images,
+  Info,
+  LoaderCircle,
+  TriangleAlert,
+} from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router'
 
 import { CaseThumbnail } from '../components/canvas/CaseThumbnail'
-import { Card, buttonStyles } from '../components/ui'
+import { SampleGallery } from '../components/canvas/SampleGallery'
+import { LessonHeading, LessonSummary } from '../components/learn/LessonSection'
+import { PolygonDemo } from '../components/learn/PolygonDemo'
+import { StepWalkthrough } from '../components/learn/StepWalkthrough'
+import { ThresholdLab } from '../components/learn/ThresholdLab'
+import { Button, buttonStyles, Card, DemoTag } from '../components/ui'
+import { lessons } from '../content/lessons'
+import { featuredSample, loadSample, loadSampleIndex, sampleImageSrc } from '../lib/samples'
+import { cn } from '../lib/cn'
 import { useCaseStore } from '../store/caseStore'
 
-const sections = [
-  { id: 'steps', title: '分步讲解', know: 'YOLO 从输入图片到输出检测框，大致经过哪几步。' },
-  { id: 'threshold', title: '置信度阈值', know: '拖动阈值为什么只会筛选已有结果，而不会重新跑模型。' },
-  { id: 'polygon', title: '盲道区域判断', know: '同一个检测框，为什么换个盲道范围就可能是不同状态。' },
-  { id: 'iou', title: 'IoU 手动量尺', know: '怎样用交集和并集判断两个框重合得好不好。' },
-  { id: 'errors', title: '典型错误案例', know: '漏检、误检、遮挡和标注不准分别长什么样。' },
-  { id: 'quiz', title: '互动测验', know: '用几道小题检查自己是否真的理解了本节概念。' },
+const page = lessons.page
+const sectionIds = ['steps', 'threshold', 'polygon', 'iou', 'errors', 'quiz'] as const
+type SectionId = (typeof sectionIds)[number]
+
+const sectionEntries: Array<{ id: SectionId; title: string; know: string }> = [
+  { id: 'steps', ...lessons.sections.steps },
+  { id: 'threshold', ...lessons.sections.threshold },
+  { id: 'polygon', ...lessons.sections.polygon },
+  { id: 'iou', ...lessons.sections.iou },
+  { id: 'errors', ...lessons.sections.errors },
+  { id: 'quiz', ...lessons.sections.quiz },
 ]
 
 export function LearnPage() {
-  // 教学模式与检测页共用同一份“当前案例”，只读取已有数据，不在这里出题或判定。
+  // 教学模式与检测页共用同一份“当前案例”，只读取已有数据，不在这里改检测结果。
   const imageUrl = useCaseStore((state) => state.imageUrl)
   const imageName = useCaseStore((state) => state.imageName)
   const imageWidth = useCaseStore((state) => state.imageWidth)
   const imageHeight = useCaseStore((state) => state.imageHeight)
   const polygons = useCaseStore((state) => state.polygons)
   const detections = useCaseStore((state) => state.detections)
+  const sample = useCaseStore((state) => state.sample)
+  const source = useCaseStore((state) => state.source)
+  const loadSampleCase = useCaseStore((state) => state.loadSampleCase)
+  const location = useLocation()
+
+  const [autoLoading, setAutoLoading] = useState(
+    () => !useCaseStore.getState().imageUrl,
+  )
+  const [autoLoaded, setAutoLoaded] = useState(false)
+  const [autoError, setAutoError] = useState<string | null>(null)
+  const [autoAttempt, setAutoAttempt] = useState(0)
+  const [galleryOpen, setGalleryOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState<SectionId>('steps')
+  const alignedHash = useRef<string | null>(null)
+
+  // 直接打开 /learn 时没有当前案例：载入 featured 示例，并在页面上说明正在使用示例图片。
+  useEffect(() => {
+    const current = useCaseStore.getState()
+    if (current.imageUrl) {
+      return
+    }
+    let active = true
+
+    const loadFeatured = async () => {
+      const entries = await loadSampleIndex()
+      const entry = featuredSample(entries)
+      if (!entry) {
+        throw new Error('还没有精选示例。')
+      }
+      const loaded = await loadSample(entry.id)
+      if (!active) {
+        return
+      }
+      loadSampleCase(loaded, sampleImageSrc(loaded.image))
+      setAutoLoaded(true)
+    }
+
+    void loadFeatured()
+      .catch((reason: unknown) => {
+        if (active) {
+          setAutoError(
+            reason instanceof Error ? reason.message : page.sampleLoadFailed,
+          )
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setAutoLoading(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [autoAttempt, loadSampleCase])
+
+  // 目录高亮：以视口上方约 128px 为判定线，滚动时更新当前小节。
+  useEffect(() => {
+    const updateActive = () => {
+      const elements = sectionIds
+        .map((id) => document.getElementById(id))
+        .filter((element): element is HTMLElement => Boolean(element))
+      if (elements.length === 0) {
+        return
+      }
+      let current = elements[0].id as SectionId
+      for (const element of elements) {
+        if (element.getBoundingClientRect().top <= 128) {
+          current = element.id as SectionId
+        }
+      }
+      const atBottom =
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 4
+      if (atBottom) {
+        current = elements[elements.length - 1].id as SectionId
+      }
+      setActiveSection((previous) => (previous === current ? previous : current))
+    }
+
+    updateActive()
+    window.addEventListener('scroll', updateActive, { passive: true })
+    window.addEventListener('resize', updateActive)
+    return () => {
+      window.removeEventListener('scroll', updateActive)
+      window.removeEventListener('resize', updateActive)
+    }
+  }, [imageUrl, autoLoading, detections?.length, polygons.length])
+
+  // 深链接可能在示例图片载入前就触发滚动；图片就位后再对齐一次。
+  useEffect(() => {
+    if (!imageUrl || !location.hash || alignedHash.current === location.hash) {
+      return
+    }
+    const id = decodeURIComponent(location.hash.slice(1))
+    if (!sectionIds.includes(id as SectionId)) {
+      return
+    }
+    alignedHash.current = location.hash
+    const timer = window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'instant', block: 'start' })
+    }, 120)
+    return () => window.clearTimeout(timer)
+  }, [imageUrl, location.hash])
+
+  const chooseSample = useCallback(
+    async (id: string) => {
+      const loaded = await loadSample(id)
+      const previousUrl = useCaseStore.getState().imageUrl
+      loadSampleCase(loaded, sampleImageSrc(loaded.image))
+      if (previousUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(previousUrl)
+      }
+      setAutoLoaded(false)
+      setAutoError(null)
+      setGalleryOpen(false)
+    },
+    [loadSampleCase],
+  )
+
+  const showSampleNotice = source === 'sample' && Boolean(sample)
 
   return (
     <div>
       <header className="mb-6">
-        <p className="text-sm font-medium text-brand-ink">教学模式</p>
-        <h1 className="mt-1 text-2xl font-bold text-primary">原理教学</h1>
-        <p className="mt-1 text-sm text-secondary">
-          围绕当前图片理解 YOLO 的处理步骤、置信度、区域判断和模型局限。
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm font-medium text-brand-ink">{page.eyebrow}</p>
+          <span className="rounded-pill border border-line bg-surface px-2.5 py-0.5 text-sm text-muted">
+            {page.draftBadge}
+          </span>
+        </div>
+        <h1 className="mt-1 text-2xl font-bold text-primary">{page.title}</h1>
+        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-secondary">
+          {page.intro}
         </p>
       </header>
 
-      <Card className="mb-6" data-testid="learn-case-banner">
-        {imageUrl ? (
+      {imageUrl ? (
+        <Card className="mb-6" data-testid="learn-case-banner">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <div className="w-full shrink-0 sm:w-[280px]">
               <CaseThumbnail />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-brand-ink">当前案例</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-medium text-brand-ink">{page.currentCase}</p>
+                {showSampleNotice ? (
+                  <span
+                    data-testid="learn-sample-notice"
+                    data-auto-loaded={autoLoaded ? 'true' : 'false'}
+                    className="inline-flex items-center gap-1.5 rounded-pill bg-brand-soft px-2.5 py-1 text-sm font-medium text-brand-ink"
+                  >
+                    <Info className="size-3.5" aria-hidden="true" />
+                    {page.autoSampleNotice}
+                  </span>
+                ) : null}
+                {sample?.placeholder ? (
+                  <DemoTag text="教学示意 · 占位示例" />
+                ) : null}
+              </div>
               <p className="mt-1 break-all text-lg font-semibold text-primary">
-                {imageName ?? '未命名图片'}
+                {sample?.title ?? imageName ?? '未命名图片'}
               </p>
-              <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-secondary">
+              <div
+                className="mt-1 flex flex-wrap gap-x-4 text-sm text-secondary"
+                data-testid="learn-image-meta"
+              >
+                <span className="min-w-0 break-all">{imageName ?? '未命名图片'}</span>
                 <span>
-                  {imageWidth} × {imageHeight}
+                  {page.imageMeta} {imageWidth} × {imageHeight}
                 </span>
-                <span>盲道 {polygons.length} 个</span>
-                <span>检测结果 {detections?.length ?? 0} 个</span>
-              </p>
+                <span>
+                  {page.polygonMeta} {polygons.length} 个
+                </span>
+                <span>
+                  {page.detectionMeta} {detections?.length ?? 0} 个
+                </span>
+              </div>
               <p className="mt-2 text-sm leading-relaxed text-secondary">
-                缩略图上的黄色区域是盲道，彩色框是本次检测结果。
+                {showSampleNotice ? page.sampleSourceNote : page.uploadedSourceNote}
               </p>
+              <p className="mt-0.5 text-sm text-muted">{page.thumbnailNote}</p>
             </div>
-            <Link
-              to="/detect"
-              className={buttonStyles('secondary', 'md', 'shrink-0')}
-            >
-              更换图片
-            </Link>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="font-semibold text-primary">还没有当前案例</p>
-              <p className="mt-1 text-sm text-secondary">
-                先到检测页上传图片并完成一次检测，这里会显示缩略图。
-              </p>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Button variant="secondary" onClick={() => setGalleryOpen(true)}>
+                <Images className="size-4" aria-hidden="true" />
+                {page.chooseSample}
+              </Button>
+              <Link to="/detect" className={buttonStyles('secondary', 'md')}>
+                {page.changeImage}
+              </Link>
             </div>
-            <Link to="/detect" className={buttonStyles('secondary', 'md')}>
-              去检测页
-            </Link>
           </div>
-        )}
-      </Card>
+        </Card>
+      ) : (
+        <Card className="mb-6" data-testid="learn-case-banner">
+          {autoError ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <TriangleAlert className="mt-0.5 size-5 shrink-0 text-suspected" aria-hidden="true" />
+                <div>
+                  <p className="font-semibold text-primary">{page.sampleLoadFailed}</p>
+                  <p className="mt-1 text-sm text-secondary">{autoError}</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setAutoLoading(true)
+                    setAutoError(null)
+                    setAutoAttempt((value) => value + 1)
+                  }}
+                >
+                  重试
+                </Button>
+                <Link to="/detect" className={buttonStyles('secondary', 'md')}>
+                  {page.changeImage}
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              {autoLoading ? (
+                <LoaderCircle className="size-5 animate-spin text-brand-ink" aria-hidden="true" />
+              ) : (
+                <ImageIcon className="size-5 text-secondary" aria-hidden="true" />
+              )}
+              <div>
+                <p className="font-semibold text-primary">
+                  {autoLoading ? page.loadingSample : page.noCase}
+                </p>
+                <p className="mt-0.5 text-sm text-secondary">{page.noCaseHint}</p>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
 
       <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <aside className="self-start lg:sticky lg:top-24">
+        <aside className="self-start lg:sticky lg:top-24" aria-label="教学页目录">
           <Card className="p-4">
             <div className="flex items-center gap-3 border-b border-line pb-3">
               {imageUrl ? (
                 <img
                   src={imageUrl}
-                  alt={`当前案例图片：${imageName ?? '未命名图片'}`}
+                  alt={`当前案例缩略图：${imageName ?? '未命名图片'}`}
                   className="size-10 shrink-0 rounded-control border border-line object-cover"
                 />
               ) : (
@@ -94,70 +297,166 @@ export function LearnPage() {
                 </span>
               )}
               <div className="min-w-0">
-                <p className="text-sm font-medium text-primary">当前图片</p>
-                {imageUrl ? (
-                  <div className="text-sm text-secondary" data-testid="learn-image-meta">
-                    <p className="break-all">{imageName ?? '未命名图片'}</p>
-                    <p>
-                      {imageWidth} × {imageHeight}
-                    </p>
-                    <p>盲道 {polygons.length} 个</p>
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted">尚未选择</p>
-                )}
+                <p className="text-sm font-medium text-primary">{page.currentCase}</p>
+                <p className="truncate text-sm text-muted">
+                  {imageName ?? (autoLoading ? page.loadingSample : page.noCase)}
+                </p>
               </div>
             </div>
-            <Link to="/detect" className={buttonStyles('secondary', 'md', 'mt-3 w-full')}>
-              {imageUrl ? '去检测页更换图片' : '去检测页选择图片'}
-            </Link>
-            <nav aria-label="本页目录" className="mt-4">
-              <p className="text-sm font-semibold text-primary">本页目录</p>
-              <ol className="mt-2 space-y-1">
-                {sections.map((section, index) => (
-                  <li key={section.id}>
-                    <a
-                      href={`#${section.id}`}
-                      className="flex items-center gap-2 rounded-control px-2 py-2 text-sm text-secondary transition-colors hover:bg-panel hover:text-primary"
-                    >
-                      <span className="w-4 text-right text-muted">{index + 1}</span>
-                      {section.title}
-                    </a>
-                  </li>
-                ))}
+            <nav aria-label="本页目录" className="mt-3">
+              <ol className="space-y-1">
+                {sectionEntries.map((section, index) => {
+                  const active = activeSection === section.id
+                  return (
+                    <li key={section.id}>
+                      <a
+                        href={`#${section.id}`}
+                        data-testid={`learn-toc-${section.id}`}
+                        aria-current={active ? 'location' : undefined}
+                        className={cn(
+                          'flex items-center gap-2 rounded-control px-2 py-2 text-sm transition-colors duration-150',
+                          active
+                            ? 'bg-brand-soft font-semibold text-brand-ink'
+                            : 'text-secondary hover:bg-panel hover:text-primary',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'w-4 text-right text-sm',
+                            active ? 'text-brand-ink' : 'text-muted',
+                          )}
+                        >
+                          {index + 1}
+                        </span>
+                        {section.title}
+                      </a>
+                    </li>
+                  )
+                })}
               </ol>
             </nav>
           </Card>
         </aside>
 
-        <div className="space-y-4">
-          <Card className="border-brand/30 bg-brand-soft/40">
-            <p className="text-sm font-medium text-brand-ink">
-              教学提示：本页先搭好结构，具体内容和交互会在后续轮次逐步加入。
-            </p>
-          </Card>
-
-          {sections.map((section, index) => (
-            <section key={section.id} id={section.id} className="scroll-mt-24">
-              <Card>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-xl font-bold text-primary">
-                    {index + 1}. {section.title}
-                  </h2>
-                  <span className="text-sm text-muted">第 {index + 1} 节</span>
+        <div className="min-w-0 space-y-5">
+          <section id="steps" className="scroll-mt-24" data-testid="learn-section-steps">
+            <Card>
+              <LessonHeading
+                number={1}
+                title={lessons.sections.steps.title}
+                know={lessons.sections.steps.know}
+              />
+              {imageUrl ? (
+                <div className="mt-5">
+                  <p className="mb-4 rounded-control bg-panel px-3 py-2 text-sm leading-relaxed text-secondary">
+                    {lessons.sections.steps.intro}
+                  </p>
+                  <StepWalkthrough
+                    key={`steps-${sample?.id ?? imageUrl}`}
+                    imageUrl={imageUrl}
+                    imageWidth={imageWidth}
+                    imageHeight={imageHeight}
+                    imageName={imageName ?? '未命名图片'}
+                    copy={lessons.sections.steps}
+                  />
                 </div>
-                <p className="mt-2 text-sm text-secondary">
-                  <span className="font-medium text-primary">学完这节你会知道：</span>
-                  {section.know}
+              ) : (
+                <p className="mt-6 rounded-control bg-panel px-4 py-8 text-center text-sm text-secondary">
+                  {autoLoading ? page.loadingSample : page.noCaseHint}
                 </p>
-                <div className="mt-6 rounded-control border border-dashed border-line bg-panel/50 px-6 py-12 text-center">
-                  <p className="text-sm text-muted">本节内容将在后续轮次加入</p>
+              )}
+              <LessonSummary>{lessons.sections.steps.summary}</LessonSummary>
+            </Card>
+          </section>
+
+          <section
+            id="threshold"
+            className="scroll-mt-24"
+            data-testid="learn-section-threshold"
+          >
+            <Card>
+              <LessonHeading
+                number={2}
+                title={lessons.sections.threshold.title}
+                know={lessons.sections.threshold.know}
+              />
+              {imageUrl ? (
+                <div className="mt-5">
+                  <p className="mb-4 text-sm leading-relaxed text-secondary">
+                    {lessons.sections.threshold.intro}
+                  </p>
+                  <ThresholdLab copy={lessons.sections.threshold} />
                 </div>
-              </Card>
-            </section>
-          ))}
+              ) : (
+                <p className="mt-6 rounded-control bg-panel px-4 py-8 text-center text-sm text-secondary">
+                  {autoLoading ? page.loadingSample : page.noCaseHint}
+                </p>
+              )}
+              <LessonSummary>{lessons.sections.threshold.summary}</LessonSummary>
+            </Card>
+          </section>
+
+          <section
+            id="polygon"
+            className="scroll-mt-24"
+            data-testid="learn-section-polygon"
+          >
+            <Card>
+              <LessonHeading
+                number={3}
+                title={lessons.sections.polygon.title}
+                know={lessons.sections.polygon.know}
+              />
+              {imageUrl ? (
+                <div className="mt-5">
+                  <p className="mb-4 text-sm leading-relaxed text-secondary">
+                    {lessons.sections.polygon.intro}
+                  </p>
+                  <PolygonDemo
+                    key={`polygon-${sample?.id ?? imageUrl}`}
+                    imageUrl={imageUrl}
+                    imageWidth={imageWidth}
+                    imageHeight={imageHeight}
+                    imageName={imageName ?? '未命名图片'}
+                    copy={lessons.sections.polygon}
+                  />
+                </div>
+              ) : (
+                <p className="mt-6 rounded-control bg-panel px-4 py-8 text-center text-sm text-secondary">
+                  {autoLoading ? page.loadingSample : page.noCaseHint}
+                </p>
+              )}
+              <LessonSummary>{lessons.sections.polygon.summary}</LessonSummary>
+            </Card>
+          </section>
+
+          {(['iou', 'errors', 'quiz'] as const).map((id, index) => {
+            const section = lessons.sections[id]
+            return (
+              <section
+                key={id}
+                id={id}
+                className="scroll-mt-24"
+                data-testid={`learn-section-${id}`}
+              >
+                <Card>
+                  <LessonHeading
+                    number={index + 4}
+                    title={section.title}
+                    know={section.know}
+                  />
+                </Card>
+              </section>
+            )
+          })}
         </div>
       </div>
+
+      <SampleGallery
+        open={galleryOpen}
+        onClose={() => setGalleryOpen(false)}
+        onSelect={chooseSample}
+      />
     </div>
   )
 }
