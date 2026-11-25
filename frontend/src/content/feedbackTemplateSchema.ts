@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B；修改：R5B-fix1 2026-11-25
 /**
  * “先猜后看”反馈语模板的内容契约。
  * 模板按“题目类型 × 正确答案 × 学生对错”组织，正文由组员继续修改；
@@ -20,8 +20,13 @@ export const FEEDBACK_BRANCHES = [
   'studentWrongAiRight',
   'studentWrongAiWrong',
 ] as const
-export const FEEDBACK_NOTES = ['missed', 'aiAlsoWrong'] as const
+export const FEEDBACK_NOTES = ['missed', 'aiAlsoWrong', 'noReason'] as const
 export const FEEDBACK_PLACEHOLDERS = ['label', 'reason', 'iou'] as const
+export const SUMMARY_FEEDBACK_KEYS = [
+  'allCorrect',
+  'mostCorrect',
+  'needReview',
+] as const
 
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number]
 export type BoxFeedbackAnswer = (typeof BOX_FEEDBACK_ANSWERS)[number]
@@ -29,6 +34,7 @@ export type OccupancyFeedbackAnswer = (typeof OCCUPANCY_FEEDBACK_ANSWERS)[number
 export type FeedbackBranch = (typeof FEEDBACK_BRANCHES)[number]
 export type FeedbackNoteKey = (typeof FEEDBACK_NOTES)[number]
 export type FeedbackPlaceholder = (typeof FEEDBACK_PLACEHOLDERS)[number]
+export type SummaryFeedbackKey = (typeof SUMMARY_FEEDBACK_KEYS)[number]
 
 const nonBlank = z
   .string()
@@ -63,6 +69,14 @@ export const feedbackTemplatesSchema = z
       .object({
         missed: maxChars(40),
         aiAlsoWrong: maxChars(40),
+        noReason: maxChars(50),
+      })
+      .strict(),
+    summary: z
+      .object({
+        allCorrect: maxChars(80),
+        mostCorrect: maxChars(80),
+        needReview: maxChars(80),
       })
       .strict(),
     box: z

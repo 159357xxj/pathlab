@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R5B 2026-11-25
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R5B 2026-11-25；修改：R5B-fix1 2026-11-25
 import { LoaderCircle } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -146,7 +146,7 @@ function PracticeSession({ sample, onChangeSample }: PracticeSessionProps) {
   }
 
   return (
-    <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="grid min-h-0 gap-6 lg:h-[calc(100svh-18.5rem)] lg:min-h-[28rem] lg:grid-cols-[minmax(0,1fr)_400px]">
       <section
         aria-label="练习画布"
         className="flex min-h-[320px] flex-col gap-3 lg:min-h-0"
@@ -308,7 +308,7 @@ export function PracticePage() {
   const ready = sampleReady && !showLoading
 
   return (
-    <div className="flex min-h-0 flex-col lg:h-[calc(100svh-13.5rem)]">
+    <div className="flex min-h-0 flex-col">
       <header className="mb-3 flex shrink-0 flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-brand-ink">练习模式</p>

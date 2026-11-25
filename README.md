@@ -1,4 +1,4 @@
-<!-- AI 辅助修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3B 2026-11-22；修改：R4A 2026-11-22；修改：R4B 2026-11-23；修改：R5A 2026-11-24；修改：R5B 2026-11-25 -->
+<!-- AI 辅助修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3B 2026-11-22；修改：R4A 2026-11-22；修改：R4B 2026-11-23；修改：R5A 2026-11-24；修改：R5B 2026-11-25；修改：R5B-fix1 2026-11-25 -->
 
 # PathLab
 
@@ -89,6 +89,8 @@ npm run check:content
 
 练习页支持数字键 1 到 4 选择、回车看答案或进入下一题；揭晓有一次 180ms 的轻微动画，并遵守系统“减少动态效果”设置。总结页显示答对题数和本图涉及的卡片，成绩不写入 localStorage 或后端。
 
+R5B-fix1 起，总结页三档分数文案放在 `feedback_templates.json` 的 `summary` 中；占用反馈使用示例 `groundTruth.note` 的 `{reason}`，不再从 `yes`/`no`/`unsure` 反推“接地点在盲道内/外”。总结页不再使用固定视口高度，展开卡片滚到底时正文和“去教学页看详细讲解”链接位于固定页脚上方。
+
 ### 用 `/author` 制作示例（R4B）
 
 先启动后端和前端开发服务器，再打开 <http://localhost:5173/author>。依次选择已打码照片、画盲道、运行检测、采纳或手画标准框、填写类别/占用/备注，右侧会实时显示误检、漏检、位置偏了和可讲的知识点。最后导出 `sample-XX.json` 并复制 `index.json` 条目。
@@ -128,6 +130,8 @@ npm run check:r5a        # R5A：关闭后端，检查自动卡片、漏检框�
 npm run screenshots:r5a  # R5A 双分辨率截图
 npm run check:r5b        # R5B：关闭后端，完整走两张示例的练习、四种反馈、键盘和总结页
 npm run screenshots:r5b  # R5B 练习题目、揭晓和总结页双分辨率截图
+npm run check:r5b-fix1   # R5B-fix1：总结页页脚避让、遮挡型 unsure 和低分总结文案
+npm run screenshots:r5b-fix1 # R5B-fix1 双分辨率截图，含展开卡片滚到底
 ```
 
 `check:r4b` 会启动后端和前端；`check:r4b-prod` 使用 `vite preview`，不需要后端。R4B 截图输出到 `docs/screenshots/R4B/`。
@@ -202,7 +206,7 @@ npm run build
 npm run check:content
 ```
 
-R5B 前端有 153 条单元测试：R4A 的“标准答案 vs AI 结果”比对和真实占位示例测试仍在，R4B 的示例制作测试仍在，R5A 的卡片内容/映射校验和卡片避让定位测试仍在；R5B 新增 13 条练习出题、漏检和四种反馈分支测试，以及 5 条反馈模板测试。比对逻辑在 `frontend/src/lib/compare.ts`，练习出题和反馈在 `frontend/src/lib/practice.ts`，示例 schema 在 `frontend/src/content/schema.ts`，卡片正文在 `frontend/src/content/cards.json`，反馈模板在 `frontend/src/content/feedback_templates.json`。R5A 另有 5 项、R5B 另有 4 项浏览器自查（关闭后端），R5B 截图写到 `docs/screenshots/R5B/`。
+R5B-fix1 前端有 159 条单元测试：R4A 的“标准答案 vs AI 结果”比对和真实占位示例测试仍在，R4B 的示例制作测试仍在，R5A 的卡片内容/映射校验和卡片避让定位测试仍在；R5B 新增练习出题、漏检、四种反馈分支和反馈模板测试，R5B-fix1 再增加遮挡型 unsure、占用模板不编造空间事实和三档总结文案测试。比对逻辑在 `frontend/src/lib/compare.ts`，练习出题和反馈在 `frontend/src/lib/practice.ts`，示例 schema 在 `frontend/src/content/schema.ts`，卡片正文在 `frontend/src/content/cards.json`，反馈模板在 `frontend/src/content/feedback_templates.json`。R5A 另有 5 项、R5B 另有 4 项浏览器自查（关闭后端），R5B 截图写到 `docs/screenshots/R5B/`。
 
 ## 目录说明
 
@@ -215,7 +219,7 @@ R5B 前端有 153 条单元测试：R4A 的“标准答案 vs AI 结果”比对
 - `shared/occupancy_cases.json`：前后端共用的占用判断用例，R3 前端实现也必须全部通过。
 - `frontend/src/`：React + TypeScript 前端，使用 Vite 和 Tailwind CSS。R4A 新增 `content/schema.ts`、`lib/compare.ts`、`lib/samples.ts`、首页精选示例和示例画廊；R4B 新增 `pages/AuthorPage.tsx`、`components/author/`、`lib/authorSample.ts`；R5A 新增 `content/cards.json`、`components/knowledge/KnowledgeCard.tsx`、`components/results/CorrectionFlow.tsx` 和卡片定位逻辑；R5B 新增 `components/practice/`、`lib/practice.ts`、`content/feedback_templates.json` 和 `content/feedbackTemplates.ts`，并重写 `pages/PracticePage.tsx`。
 - `frontend/public/samples/`：预设示例列表、示例 JSON、图片；用 `npm run check:content` 校验。
-- `frontend/src/testing/`：R3A、R3B、R4A、R4B、R5A、R5B 的 Playwright 交互自查与截图脚本，以及各自的专用配置。
+- `frontend/src/testing/`：R3A、R3B、R4A、R4B、R5A、R5B、R5B-fix1 的 Playwright 交互自查与截图脚本，以及各自的专用配置。
 - `frontend/scripts/check-content.ts`：预设示例内容校验入口，由 `npm run check:content` 调用。
 - `data/`：照片与试跑输出，提交规则见 `data/README.md`。
 - `docs/`：需求文档与 UI 设计规范，开发时不修改原文。

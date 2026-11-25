@@ -1,9 +1,13 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B；修改：R5B-fix1 2026-11-25
 /** 练习总结：答对题数、本图涉及的知识点胶囊和下一步按钮。成绩只在本页内存中。 */
 import { ArrowRight, BookOpen, RotateCcw, Shuffle } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import {
+  summaryFeedback,
+  summaryFeedbackKey,
+} from '../../content/feedbackTemplates'
 import type { Sample } from '../../content/schema'
 import { getKnowledgeCards } from '../../content/knowledgeCards'
 import {
@@ -32,6 +36,7 @@ export function PracticeSummary({
   const [activeCardId, setActiveCardId] = useState<string | null>(null)
   const score = answers.filter((answer) => answer.studentCorrect).length
   const total = questions.length
+  const scoreNote = summaryFeedback(summaryFeedbackKey(score, total))
   const cards = getKnowledgeCards(summaryCardIds(answers))
   const activeCard =
     cards.find((card) => card.id === activeCardId) ?? null
@@ -48,11 +53,7 @@ export function PracticeSummary({
             答对 {score} / {total} 题
           </p>
           <p className="text-sm text-secondary" data-testid="practice-score-note">
-            {score === total
-              ? '全部答对，说明你已经能对照标准答案判断框和占用情况。'
-              : score >= Math.ceil(total / 2)
-                ? '大部分判断是对的，重点看看下面这些知识点。'
-                : '先看看知识点卡片，再练一次会更顺。'}
+            {scoreNote}
           </p>
         </div>
         <div className="mt-4 h-2 overflow-hidden rounded-pill bg-panel">
@@ -122,7 +123,7 @@ export function PracticeSummary({
               })}
             </div>
             {activeCard ? (
-              <div className="mt-4" data-testid="practice-summary-card-detail">
+              <div className="mt-4 scroll-mb-28" data-testid="practice-summary-card-detail">
                 <KnowledgeCard
                   card={activeCard}
                   expanded

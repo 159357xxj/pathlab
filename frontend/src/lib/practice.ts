@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B；修改：R5B-fix1 2026-11-25
 /**
  * “先猜后看”练习的出题与反馈纯函数。
  * 所有题目都在浏览器里根据预设示例和 compare.ts 的比对结果生成，不请求后端，
@@ -362,7 +362,7 @@ export function buildPracticeFeedback(
   const branch = feedbackBranch(studentCorrect, aiCorrect)
   const values = {
     label: question.standardLabel,
-    reason: question.reason,
+    reason: question.reason.trim() || feedbackNote('noReason'),
     iou: question.iou.toFixed(2),
   }
   const override = sampleFeedbackText(sample, question, studentCorrect)

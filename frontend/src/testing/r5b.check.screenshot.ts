@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B；修改：R5B-fix1 2026-11-25
 // R5B 浏览器自查：首页和检测页入口、示例 A 全对、示例 B 的四种反馈分支、
 // 漏检卡片、键盘操作、总结页胶囊、换示例和退出练习。全程不启动后端。
 import { expect, test } from '@playwright/test'
@@ -124,6 +124,7 @@ test('R5B 首页入口与示例 A：隐藏 AI 判断、两题全对、锥桶漏�
   // 总结页：分数、知识点胶囊和再练一次。
   await expect(page.getByTestId('practice-summary')).toBeVisible()
   await expect(page.getByTestId('practice-score')).toHaveText('答对 5 / 5 题')
+  await expect(page.getByTestId('practice-score-note')).toContainText('全部答对')
   await page.getByTestId('practice-summary-card-unknown-class').click()
   const summaryCard = page.getByTestId('practice-summary-card-detail')
   await expect(summaryCard.locator('[data-testid="knowledge-card"]')).toHaveAttribute(
@@ -201,6 +202,9 @@ test('R5B 示例 B：四种反馈分支、知识点卡片按钮和 3/5 总结', 
   await goNext(page)
 
   await expect(page.getByTestId('practice-score')).toHaveText('答对 3 / 5 题')
+  await expect(page.getByTestId('practice-score-note')).toContainText(
+    '大部分判断是对的',
+  )
   expectNoSignals(signals)
 })
 

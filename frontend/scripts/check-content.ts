@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4B-fix1 2026-11-23；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24；修改：R5B 2026-11-25
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4B-fix1 2026-11-23；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24；修改：R5B 2026-11-25；修改：R5B-fix1 2026-11-25
 /**
  * 校验 frontend/public/samples 下的全部预设示例和知识点卡片。
  * 运行：npm run check:content
@@ -199,6 +199,7 @@ if (cardsRead.body !== undefined) {
 const feedbackRead = await readFeedbackTemplates()
 errors.push(...feedbackRead.errors)
 let feedbackPairCount = 0
+let summaryFeedbackCount = 0
 
 if (feedbackRead.body !== undefined) {
   const parsedFeedback = feedbackTemplatesSchema.safeParse(feedbackRead.body)
@@ -210,6 +211,7 @@ if (feedbackRead.body !== undefined) {
     feedbackPairCount =
       Object.keys(parsedFeedback.data.box).length +
       Object.keys(parsedFeedback.data.occupancy).length
+    summaryFeedbackCount = Object.keys(parsedFeedback.data.summary).length
     errors.push(...checkFeedbackPlaceholders(feedbackRead.body))
   }
 }
@@ -351,6 +353,6 @@ if (errors.length > 0) {
   process.exitCode = 1
 } else {
   console.log(
-    `内容校验通过：${entries.length} 个示例、${cardIds.size} 张知识点卡片、${feedbackPairCount} 组反馈模板；index.json、示例 JSON、图片、宽高、卡片 id 引用和模板占位符全部一致。`,
+    `内容校验通过：${entries.length} 个示例、${cardIds.size} 张知识点卡片、${feedbackPairCount} 组题目反馈、${summaryFeedbackCount} 条总结反馈；index.json、示例 JSON、图片、宽高、卡片 id 引用和模板占位符全部一致。`,
   )
 }

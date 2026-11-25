@@ -8,7 +8,13 @@
   },
   "notes": {
     "missed": "AI 漏检了它。",
-    "aiAlsoWrong": "AI 在这里也判断错了。"
+    "aiAlsoWrong": "AI 在这里也判断错了。",
+    "noReason": "案例没有补充说明，需要结合原图人工确认。"
+  },
+  "summary": {
+    "allCorrect": "全部答对，说明你已经能对照标准答案判断框和占用情况。",
+    "mostCorrect": "大部分判断是对的，重点看看下面这些知识点。",
+    "needReview": "先看看知识点卡片，再练一次会更顺。"
   },
   "box": {
     "right": {
@@ -30,16 +36,16 @@
   },
   "occupancy": {
     "yes": {
-      "studentRight": "{label}的接地点落在盲道范围内，所以算占用。",
-      "studentWrong": "{label}的接地点落在盲道范围内，所以算占用；可以对照画布上的盲道区域看。"
+      "studentRight": "标准答案认为{label}占用了盲道，依据是：{reason}",
+      "studentWrong": "标准答案认为{label}占用了盲道，依据是：{reason}"
     },
     "no": {
-      "studentRight": "{label}的接地点在盲道外，所以算不占用。",
-      "studentWrong": "{label}的接地点在盲道外，所以算不占用，不算占用盲道。"
+      "studentRight": "标准答案认为{label}没有占用盲道，依据是：{reason}",
+      "studentWrong": "标准答案认为{label}没有占用盲道，依据是：{reason}"
     },
     "unsure": {
-      "studentRight": "{label}压到盲道边缘、接地点在外，需要人工复核，所以答“说不准”是对的。",
-      "studentWrong": "这个目标压到盲道边缘，但接地点不在盲道内，标准答案是“说不准，需要人工看”。"
+      "studentRight": "标准答案把这里判为“说不准”，依据是：{reason}",
+      "studentWrong": "标准答案是“说不准，需要人工看”，依据是：{reason}"
     }
   }
 }

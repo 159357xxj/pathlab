@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B；修改：R5B-fix1 2026-11-25
 import { describe, expect, it } from 'vitest'
 
 import sample01Json from '../../public/samples/sample-01.json'
@@ -214,6 +214,29 @@ describe('四种反馈分支', () => {
     expect(feedback.cards).toEqual(
       expect.arrayContaining(['ground-point', 'polygon']),
     )
+  })
+
+  it('遮挡型 unsure 使用案例备注，不编造“压到边缘、接地点在外”', () => {
+    const occluded = sampleSchema.parse({
+      ...sample01Json,
+      groundTruth: sample01Json.groundTruth.map((item) =>
+        item.id === 'g1'
+          ? {
+              ...item,
+              occupies: 'unsure',
+              note: '接地点被遮挡，无法确认是否在盲道内，需要人工复核。',
+            }
+          : item,
+      ),
+    })
+    const question = questionsForSample(occluded)[1]
+    const feedback = buildPracticeFeedback(question, 'unsure', occluded)
+    expect(question.kind).toBe('occupancy')
+    expect(question.standardAnswer).toBe('unsure')
+    expect(feedback.studentCorrect).toBe(true)
+    expect(feedback.body).toContain('接地点被遮挡，无法确认是否在盲道内')
+    expect(feedback.body).not.toContain('压到盲道边缘')
+    expect(feedback.body).not.toContain('接地点在外')
   })
 
   it('同一个目标既有偏移又占用判错时，占用题先弹占用卡片', () => {
