@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4A-fix2 2026-11-22；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24；修改：R5A-fix2 2026-11-24；修改：R5A-fix3 2026-11-24
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4A-fix2 2026-11-22；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24；修改：R5A-fix2 2026-11-24；修改：R5A-fix3 2026-11-24；修改：R5A-fix5 2026-11-25
 import { X } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
@@ -628,7 +628,7 @@ export function SampleErrorBadges({ metrics }: SampleErrorBadgesProps) {
           Math.min(300, Math.floor(fallbackRightLimit - 16 - 12)),
         )
       : 300
-  const dockTop = Math.max(72, stageOrigin.top - 12)
+  const dockTop = Math.max(72, stageOrigin.top + 8)
   const dockMaxHeight = Math.max(
     180,
     stageOrigin.top + metrics.height + 8 - dockTop,

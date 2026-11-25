@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22；修改：R5A-fix4 2026-11-25
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22；修改：R5A-fix4 2026-11-25；修改：R5A-fix5 2026-11-25
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { Pencil, WifiOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -8,6 +8,7 @@ import { Image as KonvaImage, Layer, Rect, Stage } from 'react-konva'
 import { CANVAS_COLORS, CANVAS_PADDING } from '../../config/canvas'
 import { newEdgeCrossesPolyline, type Point } from '../../lib/geometry'
 import { useCaseStore } from '../../store/caseStore'
+import { DemoTag } from '../ui'
 import { BlindPathHandles } from './BlindPathHandles'
 import { BlindPathLayer } from './BlindPathLayer'
 import { DetectionBoxes } from './DetectionBoxes'
@@ -181,89 +182,114 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
   }
 
   return (
-    <div
-      ref={ref}
-      className={`relative h-full w-full overflow-hidden rounded-control bg-panel ${
-        isDrawing ? 'cursor-crosshair' : ''
-      }`}
-      data-testid="detect-stage"
-      data-image-ready={image ? 'true' : 'false'}
-      data-draft-count={draftPoints.length}
-      data-is-drawing={isDrawing ? 'true' : 'false'}
-      data-image-rect={`${Math.round(metrics.offsetX)},${Math.round(metrics.offsetY)},${Math.round(metrics.displayWidth)},${Math.round(metrics.displayHeight)}`}
-      data-visible-boxes={visibleDetectionCount}
-      data-highlighted-target={highlightedTargetId ?? ''}
-      data-sample-id={sample?.id ?? ''}
-      data-offline-sample={sample ? 'true' : 'false'}
-      aria-label="盲道标注画布"
-      role="group"
-    >
-      {size.width > 0 && size.height > 0 && (
-        <Stage
-          width={size.width}
-          height={size.height}
-          onClick={handleStageClick}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={() => setPointer(null)}
+    <div className="flex h-full w-full flex-col rounded-control bg-panel">
+      {sample?.placeholder ? (
+        <div
+          data-testid="sample-label-bar"
+          className="relative z-30 flex shrink-0 flex-wrap items-center gap-2 px-3 pb-2 pt-3"
         >
-          <Layer>
-            <Rect
-              name="canvas-background"
-              width={size.width}
-              height={size.height}
-              fill={CANVAS_COLORS.surface2}
+          <span
+            data-testid="teaching-schematic-tag"
+            className="inline-flex shrink-0"
+          >
+            <DemoTag
+              text="教学示意 · 占位示例，待替换为真实照片"
+              className="whitespace-nowrap"
             />
-            {image && showImage && (
-              <KonvaImage
-                name="photo"
-                image={image}
-                x={metrics.offsetX}
-                y={metrics.offsetY}
-                width={metrics.displayWidth}
-                height={metrics.displayHeight}
-              />
-            )}
-          </Layer>
-          <Layer>
-            <BlindPathLayer metrics={metrics} pointer={pointer} />
-            <DetectionBoxes metrics={metrics} />
-            <BlindPathHandles metrics={metrics} onBlocked={onBlocked} />
-          </Layer>
-        </Stage>
-      )}
-
-      {sample ? (
-        <div className="pointer-events-none absolute left-3 top-3 z-20 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2">
+          </span>
           <span className="inline-flex items-center gap-2 rounded-pill bg-brand-soft px-3 py-1 text-sm font-semibold text-brand-ink shadow-card">
             <WifiOff className="size-3.5" aria-hidden="true" />
             预设示例 · 离线可用
           </span>
-          </div>
+        </div>
       ) : null}
 
-      {sample ? <SampleErrorBadges key={sample.id} metrics={metrics} /> : null}
-
-      {/* 绘制时接管点击：覆盖层只监听点击，不遮挡画布上的悬停预览 */}
-      {isDrawing && (
-        <div
-          className="absolute inset-0 z-10 cursor-crosshair"
-          data-testid="draw-click-layer"
-          onClick={handleContainerClick}
-          onMouseMove={handleOverlayMouseMove}
-          onMouseLeave={() => setPointer(null)}
-          aria-hidden="true"
-        />
-      )}
-
-      {isDrawing && (
-        <div
-          className="pointer-events-none absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-2 rounded-pill border border-brand/40 bg-brand-soft/95 px-3 py-2 text-sm font-medium text-brand-ink shadow-card"
-          data-testid="draw-hint"
-        >
-          <Pencil className="size-4" aria-hidden="true" />
-          单击添加顶点，点击起点或双击完成，Esc 取消
+      <div
+        ref={ref}
+        className={`relative min-h-0 flex-1 ${
+          isDrawing ? 'cursor-crosshair' : ''
+        }`}
+        data-testid="detect-stage"
+        data-image-ready={image ? 'true' : 'false'}
+        data-draft-count={draftPoints.length}
+        data-is-drawing={isDrawing ? 'true' : 'false'}
+        data-image-rect={`${Math.round(metrics.offsetX)},${Math.round(metrics.offsetY)},${Math.round(metrics.displayWidth)},${Math.round(metrics.displayHeight)}`}
+        data-visible-boxes={visibleDetectionCount}
+        data-highlighted-target={highlightedTargetId ?? ''}
+        data-sample-id={sample?.id ?? ''}
+        data-offline-sample={sample ? 'true' : 'false'}
+        aria-label="盲道标注画布"
+        role="group"
+      >
+        <div className="absolute inset-0 overflow-hidden rounded-control">
+          {size.width > 0 && size.height > 0 && (
+            <Stage
+              width={size.width}
+              height={size.height}
+              onClick={handleStageClick}
+              onMouseMove={handleMouseMove}
+              onMouseLeave={() => setPointer(null)}
+            >
+              <Layer>
+                <Rect
+                  name="canvas-background"
+                  width={size.width}
+                  height={size.height}
+                  fill={CANVAS_COLORS.surface2}
+                />
+                {image && showImage && (
+                  <KonvaImage
+                    name="photo"
+                    image={image}
+                    x={metrics.offsetX}
+                    y={metrics.offsetY}
+                    width={metrics.displayWidth}
+                    height={metrics.displayHeight}
+                  />
+                )}
+              </Layer>
+              <Layer>
+                <BlindPathLayer metrics={metrics} pointer={pointer} />
+                <DetectionBoxes metrics={metrics} />
+                <BlindPathHandles metrics={metrics} onBlocked={onBlocked} />
+              </Layer>
+            </Stage>
+          )}
         </div>
-      )}
+
+        {sample && !sample.placeholder ? (
+          <div className="pointer-events-none absolute left-3 top-3 z-20 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2">
+            <span className="inline-flex items-center gap-2 rounded-pill bg-brand-soft px-3 py-1 text-sm font-semibold text-brand-ink shadow-card">
+              <WifiOff className="size-3.5" aria-hidden="true" />
+              预设示例 · 离线可用
+            </span>
+          </div>
+        ) : null}
+
+        {sample ? <SampleErrorBadges key={sample.id} metrics={metrics} /> : null}
+
+        {/* 绘制时接管点击：覆盖层只监听点击，不遮挡画布上的悬停预览 */}
+        {isDrawing && (
+          <div
+            className="absolute inset-0 z-10 cursor-crosshair"
+            data-testid="draw-click-layer"
+            onClick={handleContainerClick}
+            onMouseMove={handleOverlayMouseMove}
+            onMouseLeave={() => setPointer(null)}
+            aria-hidden="true"
+          />
+        )}
+
+        {isDrawing && (
+          <div
+            className="pointer-events-none absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-2 rounded-pill border border-brand/40 bg-brand-soft/95 px-3 py-2 text-sm font-medium text-brand-ink shadow-card"
+            data-testid="draw-hint"
+          >
+            <Pencil className="size-4" aria-hidden="true" />
+            单击添加顶点，点击起点或双击完成，Esc 取消
+          </div>
+        )}
+      </div>
     </div>
   )
 }

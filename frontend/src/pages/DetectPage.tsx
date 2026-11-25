@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22；修改：R5A-fix4 2026-11-25
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22；修改：R5A-fix4 2026-11-25；修改：R5A-fix5 2026-11-25
 import { Images, Image as ImageIcon, LoaderCircle, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -452,18 +452,7 @@ export function DetectPage() {
         <p className="text-sm text-secondary">
           上传照片，圈出盲道，再查看每个目标的状态和依据。
         </p>
-        {sample?.placeholder ? (
-          <span
-            data-testid="teaching-schematic-tag"
-            className="inline-flex shrink-0"
-          >
-            <DemoTag
-              text="教学示意 · 占位示例，待替换为真实照片"
-              className="whitespace-nowrap"
-            />
-          </span>
-        ) : null}
-      </header>
+        </header>
 
       <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section aria-label="图片画布" className="flex min-h-0 flex-col gap-3">

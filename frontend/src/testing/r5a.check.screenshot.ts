@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix5 2026-11-25
 // R5A 浏览器自查：预设示例的自动卡片、漏检虚线框、展开互斥、总开关，
 // 以及上传图片的“我觉得 AI 错了”三种入口。全程不请求真实后端。
 import { expect, test, type Page } from '@playwright/test'
@@ -320,7 +320,7 @@ test('R5A 两种分辨率卡片不挡目标，窗口缩放后位置重算', asyn
   ).toBe(true)
 })
 
-test('R5A 预设示例回归：阈值、画廊和盲道拖动后卡片位置仍在画布内', async ({
+test('R5A 预设示例回归：阈值、画廊和盲道拖动后卡片正常内嵌或安全停靠', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
@@ -364,14 +364,34 @@ test('R5A 预设示例回归：阈值、画廊和盲道拖动后卡片位置仍�
   await page.mouse.up()
 
   await expect(page.getByTestId('target-item-d1')).toContainText('需人工复核')
-  for (const box of await page
+  const viewport = page.viewportSize()
+  if (!viewport) {
+    throw new Error('拿不到当前视口尺寸')
+  }
+  // R5A-fix3 起，画布内放不下的卡片可以进入左侧停靠区；普通内嵌组仍在
+  // 画布内，停靠组只要完整留在视口内即可，不能要求它被裁进画布。
+  for (const group of await page
     .getByTestId('knowledge-card-group')
     .evaluateAll((elements) =>
-      elements.map((element) => element.getBoundingClientRect().toJSON()),
+      elements.map((element) => ({
+        fallback: element.getAttribute('data-card-fallback') === 'true',
+        box: element.getBoundingClientRect().toJSON(),
+      })),
     )) {
-    expect(box.left).toBeGreaterThanOrEqual(stageBox.x - 1)
-    expect(box.top).toBeGreaterThanOrEqual(stageBox.y - 1)
-    expect(box.right).toBeLessThanOrEqual(stageBox.x + stageBox.width + 1)
-    expect(box.bottom).toBeLessThanOrEqual(stageBox.y + stageBox.height + 1)
+    if (group.fallback) {
+      expect(group.box.left).toBeGreaterThanOrEqual(0)
+      expect(group.box.top).toBeGreaterThanOrEqual(0)
+      expect(group.box.right).toBeLessThanOrEqual(viewport.width)
+      expect(group.box.bottom).toBeLessThanOrEqual(viewport.height)
+    } else {
+      expect(group.box.left).toBeGreaterThanOrEqual(stageBox.x - 1)
+      expect(group.box.top).toBeGreaterThanOrEqual(stageBox.y - 1)
+      expect(group.box.right).toBeLessThanOrEqual(
+        stageBox.x + stageBox.width + 1,
+      )
+      expect(group.box.bottom).toBeLessThanOrEqual(
+        stageBox.y + stageBox.height + 1,
+      )
+    }
   }
 })
