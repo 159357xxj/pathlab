@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22；修改：R5A-fix4 2026-11-25
 import type { KonvaEventObject } from 'konva/lib/Node'
 import { Pencil, WifiOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -238,13 +238,7 @@ export function DetectCanvas({ onBlocked }: DetectCanvasProps) {
             <WifiOff className="size-3.5" aria-hidden="true" />
             预设示例 · 离线可用
           </span>
-          {sample.placeholder ? (
-            <span className="inline-flex items-center gap-2 rounded-pill bg-info-soft px-3 py-1 text-sm font-medium text-info-ink shadow-card">
-              <span aria-hidden="true">ⓘ</span>
-              教学示意 · 占位示例，待替换为真实照片
-            </span>
-          ) : null}
-        </div>
+          </div>
       ) : null}
 
       {sample ? <SampleErrorBadges key={sample.id} metrics={metrics} /> : null}
