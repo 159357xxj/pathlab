@@ -1,0 +1,45 @@
+{
+  "draft": true,
+  "titles": {
+    "studentRightAiRight": "判断正确！",
+    "studentRightAiWrong": "这次你比 AI 判断得更准！",
+    "studentWrongAiRight": "这次没判断对，看看原因",
+    "studentWrongAiWrong": "你和 AI 都判断错了"
+  },
+  "notes": {
+    "missed": "AI 漏检了它。",
+    "aiAlsoWrong": "AI 在这里也判断错了。"
+  },
+  "box": {
+    "right": {
+      "studentRight": "这个框和标准框的 IoU 是 {iou}，类别也一致，所以算画得对。",
+      "studentWrong": "标准框与 AI 框的 IoU 是 {iou}，类别也一致，所以这个框算画得对。"
+    },
+    "offset": {
+      "studentRight": "AI 框和标准框的 IoU 只有 {iou}，重叠不到一半，所以框的位置偏了。",
+      "studentWrong": "这个框确实偏了：它和标准框的 IoU 只有 {iou}，重叠不到一半。"
+    },
+    "wrong_class": {
+      "studentRight": "框的位置对得上，但 AI 把类别认错了；标准答案是{label}。",
+      "studentWrong": "框的位置基本对，但类别错了；标准答案是{label}，不是 AI 说的那一类。"
+    },
+    "false_positive": {
+      "studentRight": "标准答案里这里没有障碍物，AI 多画了一个框。",
+      "studentWrong": "这里其实没有障碍物，AI 多画了一个框；标准答案里没有它。"
+    }
+  },
+  "occupancy": {
+    "yes": {
+      "studentRight": "{label}的接地点落在盲道范围内，所以算占用。",
+      "studentWrong": "{label}的接地点落在盲道范围内，所以算占用；可以对照画布上的盲道区域看。"
+    },
+    "no": {
+      "studentRight": "{label}的接地点在盲道外，所以算不占用。",
+      "studentWrong": "{label}的接地点在盲道外，所以算不占用，不算占用盲道。"
+    },
+    "unsure": {
+      "studentRight": "{label}压到盲道边缘、接地点在外，需要人工复核，所以答“说不准”是对的。",
+      "studentWrong": "这个目标压到盲道边缘，但接地点不在盲道内，标准答案是“说不准，需要人工看”。"
+    }
+  }
+}

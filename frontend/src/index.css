@@ -1,4 +1,4 @@
-/* 修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21 */
+/* 修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R5B 2026-11-25 */
 @import "tailwindcss";
 
 :root {
@@ -197,6 +197,22 @@
 
 .shadow-card:focus-visible {
   box-shadow: 0 0 0 1px var(--text), var(--shadow-card);
+}
+
+/* 练习揭晓只做一次约 180ms 的轻微缩放和淡入，不做彩带或音效。 */
+@keyframes practice-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.practice-reveal {
+  animation: practice-reveal 180ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,52 @@
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B
+import { describe, expect, it } from 'vitest'
+
+import rawTemplates from './feedback_templates.json'
+import {
+  feedbackNote,
+  feedbackTemplate,
+  feedbackTitle,
+  renderFeedback,
+} from './feedbackTemplates'
+import { feedbackTemplatesSchema } from './feedbackTemplateSchema'
+
+const templates = feedbackTemplatesSchema.parse(rawTemplates)
+
+describe('反馈语模板', () => {
+  it('按题目类型、正确答案和学生对错取到非空模板', () => {
+    for (const answer of ['right', 'offset', 'wrong_class', 'false_positive'] as const) {
+      expect(feedbackTemplate('box', answer, true).length).toBeGreaterThan(0)
+      expect(feedbackTemplate('box', answer, false).length).toBeGreaterThan(0)
+    }
+    for (const answer of ['yes', 'no', 'unsure'] as const) {
+      expect(feedbackTemplate('occupancy', answer, true).length).toBeGreaterThan(0)
+      expect(feedbackTemplate('occupancy', answer, false).length).toBeGreaterThan(0)
+    }
+  })
+
+  it('标题和说明使用模板文件里的固定文案', () => {
+    expect(feedbackTitle('studentRightAiRight')).toBe('判断正确！')
+    expect(feedbackTitle('studentRightAiWrong')).toBe(
+      '这次你比 AI 判断得更准！',
+    )
+    expect(feedbackTitle('studentWrongAiWrong')).toBe('你和 AI 都判断错了')
+    expect(feedbackNote('missed')).toBe('AI 漏检了它。')
+    expect(feedbackNote('aiAlsoWrong')).toBe('AI 在这里也判断错了。')
+  })
+
+  it('替换 {label}、{reason}、{iou} 占位符', () => {
+    const body = renderFeedback(
+      'IoU {iou}；{label}；{reason}',
+      { iou: '0.42', label: '自行车', reason: '车轮压在盲道上' },
+    )
+    expect(body).toBe('IoU 0.42；自行车；车轮压在盲道上')
+  })
+
+  it('不认识的占位符原样保留，交给 check:content 报错', () => {
+    expect(renderFeedback('{unknown}', {})).toBe('{unknown}')
+  })
+
+  it('模板文件必须标为 draft: true', () => {
+    expect(templates.draft).toBe(true)
+  })
+})

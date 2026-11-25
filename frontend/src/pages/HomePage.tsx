@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R4A 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R4A 2026-11-22；修改：R5B 2026-11-25
 import { ArrowRight, GraduationCap, MousePointerClick, ScanLine } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -24,7 +24,7 @@ const features = [
     icon: MousePointerClick,
     title: '先猜后看',
     text: '先自己判断框和占用情况，再揭晓 AI 的结果与标准答案，看看谁更准。',
-    to: '/practice',
+    to: '/practice?featured=1',
     action: '去练习',
   },
   {
@@ -58,7 +58,7 @@ export function HomePage() {
               开始检测
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
-            <Link to="/practice" className={buttonStyles('secondary', 'lg')}>
+            <Link to="/practice?featured=1" className={buttonStyles('secondary', 'lg')}>
               先猜后看练习
             </Link>
             <Link to="/learn" className={buttonStyles('text', 'lg')}>

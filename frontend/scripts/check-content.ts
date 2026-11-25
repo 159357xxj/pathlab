@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4B-fix1 2026-11-23；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4B-fix1 2026-11-23；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24；修改：R5B 2026-11-25
 /**
  * 校验 frontend/public/samples 下的全部预设示例和知识点卡片。
  * 运行：npm run check:content
@@ -9,6 +9,10 @@ import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import {
+  FEEDBACK_PLACEHOLDERS,
+  feedbackTemplatesSchema,
+} from '../src/content/feedbackTemplateSchema.ts'
 import {
   CORRECTION_CARD_IDS,
   knowledgeCardsSchema,
@@ -29,6 +33,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const FRONTEND_ROOT = path.resolve(HERE, '..')
 const DEFAULT_SAMPLES_DIR = path.join(FRONTEND_ROOT, 'public', 'samples')
 const CARDS_PATH = path.join(FRONTEND_ROOT, 'src', 'content', 'cards.json')
+const FEEDBACK_PATH = path.join(
+  FRONTEND_ROOT,
+  'src',
+  'content',
+  'feedback_templates.json',
+)
 const SAMPLES_DIR = process.argv[2]
   ? path.resolve(process.argv[2])
   : DEFAULT_SAMPLES_DIR
@@ -62,6 +72,52 @@ async function readCards(): Promise<{ body?: unknown; errors: string[] }> {
     const message = error instanceof Error ? error.message : String(error)
     return { errors: [`cards.json 不是有效的 JSON：${message}`] }
   }
+}
+
+async function readFeedbackTemplates(): Promise<{ body?: unknown; errors: string[] }> {
+  let text: string
+  try {
+    text = await readFile(FEEDBACK_PATH, 'utf8')
+  } catch {
+    return { errors: ['找不到 src/content/feedback_templates.json'] }
+  }
+  try {
+    return { body: JSON.parse(text) as unknown, errors: [] }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { errors: [`feedback_templates.json 不是有效的 JSON：${message}`] }
+  }
+}
+
+function checkFeedbackPlaceholders(value: unknown): string[] {
+  const allowed = new Set<string>(FEEDBACK_PLACEHOLDERS)
+  const errors: string[] = []
+
+  const walk = (current: unknown, field: string) => {
+    if (typeof current === 'string') {
+      for (const match of current.matchAll(/\{(\w+)\}/g)) {
+        const name = match[1]
+        if (!allowed.has(name)) {
+          errors.push(
+            `feedback_templates.json 的 ${field} 使用了不支持的占位符 {${name}}`,
+          )
+        }
+      }
+      return
+    }
+    if (Array.isArray(current)) {
+      current.forEach((item, index) => walk(item, `${field}[${index}]`))
+      return
+    }
+    if (current && typeof current === 'object') {
+      for (const [key, item] of Object.entries(current)) {
+        walk(item, field === '根节点' ? key : `${field}.${key}`)
+      }
+    }
+  }
+
+  walk(value, '根节点')
+  return errors
 }
 
 async function imageSize(fileName: string): Promise<ImageSize | null> {
@@ -137,6 +193,24 @@ if (cardsRead.body !== undefined) {
         errors.push(`cards.json 缺少代码引用的知识点卡片“${id}”`)
       }
     }
+  }
+}
+
+const feedbackRead = await readFeedbackTemplates()
+errors.push(...feedbackRead.errors)
+let feedbackPairCount = 0
+
+if (feedbackRead.body !== undefined) {
+  const parsedFeedback = feedbackTemplatesSchema.safeParse(feedbackRead.body)
+  if (!parsedFeedback.success) {
+    errors.push(
+      ...formatZodError('feedback_templates.json', parsedFeedback.error),
+    )
+  } else {
+    feedbackPairCount =
+      Object.keys(parsedFeedback.data.box).length +
+      Object.keys(parsedFeedback.data.occupancy).length
+    errors.push(...checkFeedbackPlaceholders(feedbackRead.body))
   }
 }
 
@@ -277,6 +351,6 @@ if (errors.length > 0) {
   process.exitCode = 1
 } else {
   console.log(
-    `内容校验通过：${entries.length} 个示例、${cardIds.size} 张知识点卡片；index.json、示例 JSON、图片、宽高和卡片 id 引用全部一致。`,
+    `内容校验通过：${entries.length} 个示例、${cardIds.size} 张知识点卡片、${feedbackPairCount} 组反馈模板；index.json、示例 JSON、图片、宽高、卡片 id 引用和模板占位符全部一致。`,
   )
 }
