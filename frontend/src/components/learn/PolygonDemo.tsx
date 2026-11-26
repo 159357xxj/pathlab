@@ -1,14 +1,17 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26
 import { MapPin, RotateCcw, TriangleAlert } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 
 import { CANVAS_COLORS } from '../../config/canvas'
 import type { LessonContent } from '../../content/lessonSchema'
+import { detectionSourceKind } from '../../lib/detectionSource'
 import { polygonArea, polygonSelfIntersects } from '../../lib/geometry'
 import { judgeOccupancy, pointInPolygons } from '../../lib/occupancy'
+import { PERSPECTIVE_DIAGRAM, perspectivePolygonPoints } from '../../lib/perspectiveDiagram'
 import { useCaseStore } from '../../store/caseStore'
 import type { TrackPolygon } from '../../store/caseStore'
 import { DemoTag, StatusBadge } from '../ui'
+import { DetectionSourceTag } from './DetectionSourceTag'
 import { LearnStage } from './LearnStage'
 import { OutputTag } from './OutputTag'
 
@@ -32,6 +35,21 @@ function PerspectiveDiagram({
 }: {
   copy: LessonContent['sections']['polygon']
 }) {
+  const { polygon, detectionBox, approximateGround, trueContact } =
+    PERSPECTIVE_DIAGRAM
+  const gridLines = [150, 180, 210, 240].map((y) => {
+    const topLeft = polygon[3]
+    const bottomLeft = polygon[0]
+    const topRight = polygon[2]
+    const bottomRight = polygon[1]
+    const ratio = (y - topLeft.y) / (bottomLeft.y - topLeft.y)
+    return {
+      y,
+      leftX: topLeft.x + (bottomLeft.x - topLeft.x) * ratio,
+      rightX: topRight.x + (bottomRight.x - topRight.x) * ratio,
+    }
+  })
+
   return (
     <div
       className="relative overflow-hidden rounded-card border border-line bg-panel p-4 pt-14"
@@ -39,24 +57,24 @@ function PerspectiveDiagram({
     >
       <DemoTag className="absolute left-4 top-4 z-10" />
       <svg
-        viewBox="0 0 640 300"
+        viewBox="0 0 640 320"
         role="img"
         aria-label={copy.diagramCaption}
         className="mx-auto block h-auto w-full max-w-[640px]"
       >
-        <rect width="640" height="300" rx="12" fill={CANVAS_COLORS.surface2} />
+        <rect width="640" height="320" rx="12" fill={CANVAS_COLORS.surface2} />
         <polygon
-          points="175,285 440,285 365,120 275,120"
+          points={perspectivePolygonPoints()}
           fill={CANVAS_COLORS.polygonFill}
           stroke={CANVAS_COLORS.brand}
           strokeWidth="3"
         />
-        {[150, 180, 210, 240].map((y) => (
+        {gridLines.map(({ y, leftX, rightX }) => (
           <line
             key={`path-h-${y}`}
-            x1={268 - (y - 120) * 0.55}
+            x1={leftX}
             y1={y}
-            x2={372 + (y - 120) * 1.05}
+            x2={rightX}
             y2={y}
             stroke={CANVAS_COLORS.brandInk}
             strokeOpacity="0.32"
@@ -64,8 +82,8 @@ function PerspectiveDiagram({
           />
         ))}
         <text
-          x="235"
-          y="266"
+          x="190"
+          y="306"
           fill={CANVAS_COLORS.brandInk}
           fontSize="18"
           fontWeight="600"
@@ -74,10 +92,10 @@ function PerspectiveDiagram({
         </text>
 
         <rect
-          x="326"
-          y="132"
-          width="104"
-          height="116"
+          x={detectionBox.x}
+          y={detectionBox.y}
+          width={detectionBox.width}
+          height={detectionBox.height}
           rx="3"
           fill={CANVAS_COLORS.surface}
           fillOpacity="0.18"
@@ -86,70 +104,103 @@ function PerspectiveDiagram({
           strokeDasharray="9 7"
         />
         <path
-          d="M350 215 L378 160 L406 215 Z"
+          d="M430 240 L460 180 L490 240 Z"
           fill={CANVAS_COLORS.text}
           fillOpacity="0.72"
         />
-        <circle
-          cx="378"
-          cy="248"
-          r="7"
-          fill={CANVAS_COLORS.suspected}
-          stroke={CANVAS_COLORS.surface}
-          strokeWidth="3"
-        />
+        <text
+          x="402"
+          y="132"
+          fill={CANVAS_COLORS.info}
+          fontSize="17"
+          fontWeight="600"
+        >
+          {copy.diagramLabels.box}
+        </text>
+
         <line
-          x1="378"
-          y1="248"
-          x2="348"
-          y2="262"
+          x1={approximateGround.x}
+          y1={approximateGround.y}
+          x2={trueContact.x}
+          y2={trueContact.y}
           stroke={CANVAS_COLORS.suspected}
           strokeWidth="3"
           strokeDasharray="6 5"
         />
         <circle
-          cx="348"
-          cy="262"
+          cx={approximateGround.x}
+          cy={approximateGround.y}
+          r="7"
+          fill={CANVAS_COLORS.suspected}
+          stroke={CANVAS_COLORS.surface}
+          strokeWidth="3"
+          data-testid="perspective-approx-point"
+        />
+        <circle
+          cx={trueContact.x}
+          cy={trueContact.y}
           r="6"
           fill={CANVAS_COLORS.clear}
           stroke={CANVAS_COLORS.surface}
           strokeWidth="3"
+          data-testid="perspective-true-point"
         />
-        <text x="335" y="122" fill={CANVAS_COLORS.info} fontSize="17" fontWeight="600">
-          {copy.diagramLabels.box}
-        </text>
-        <text
-          x="401"
-          y="253"
-          fill={CANVAS_COLORS.suspected}
-          fontSize="16"
-          fontWeight="600"
-        >
+
+        <line
+          x1={approximateGround.x}
+          y1={approximateGround.y}
+          x2="520"
+          y2="220"
+          stroke={CANVAS_COLORS.suspected}
+          strokeWidth="2"
+        />
+        <text x="526" y="202" fill={CANVAS_COLORS.suspected} fontSize="16" fontWeight="600">
           {copy.diagramLabels.ground}
         </text>
-        <text
-          x="140"
-          y="282"
-          fill={CANVAS_COLORS.clear}
-          fontSize="16"
-          fontWeight="600"
-        >
+        <text x="526" y="222" fill={CANVAS_COLORS.suspected} fontSize="16">
+          {copy.diagramLabels.groundOutside}
+        </text>
+
+        <line
+          x1={trueContact.x}
+          y1={trueContact.y}
+          x2="250"
+          y2="220"
+          stroke={CANVAS_COLORS.clear}
+          strokeWidth="2"
+        />
+        <text x="130" y="202" fill={CANVAS_COLORS.clear} fontSize="16" fontWeight="600">
           {copy.diagramLabels.truePoint}
         </text>
-        <text x="470" y="150" fill={CANVAS_COLORS.text} fontSize="16">
+        <text x="130" y="222" fill={CANVAS_COLORS.clear} fontSize="16">
+          {copy.diagramLabels.trueInside}
+        </text>
+
+        <text x="500" y="150" fill={CANVAS_COLORS.text} fontSize="16">
           {copy.diagramLabels.perspective}
         </text>
         <path
-          d="M470 161 C458 152 451 145 449 136"
+          d="M500 160 C490 153 482 147 478 140"
           fill="none"
           stroke={CANVAS_COLORS.text}
           strokeOpacity="0.5"
           strokeWidth="2"
         />
-        <text x="413" y="102" fill={CANVAS_COLORS.text} fillOpacity="0.7" fontSize="15">
+        <text x="390" y="102" fill={CANVAS_COLORS.text} fillOpacity="0.7" fontSize="15">
           {copy.diagramLabels.floating}
         </text>
       </svg>
+
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <span className="inline-flex items-center gap-1.5 text-suspected-ink">
+          <span className="size-2.5 rounded-pill bg-suspected" aria-hidden="true" />
+          红点：{copy.diagramLabels.ground}（{copy.diagramLabels.groundOutside}）
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-clear-ink">
+          <span className="size-2.5 rounded-pill bg-clear" aria-hidden="true" />
+          绿点：{copy.diagramLabels.truePoint}（{copy.diagramLabels.trueInside}）
+        </span>
+      </div>
       <p className="mt-2 text-sm leading-relaxed text-secondary">
         {copy.diagramCaption}
       </p>
@@ -167,7 +218,16 @@ export function PolygonDemo({
 }: PolygonDemoProps) {
   const storedDetections = useCaseStore((state) => state.detections)
   const sourcePolygons = useCaseStore((state) => state.polygons)
+  const sample = useCaseStore((state) => state.sample)
+  const source = useCaseStore((state) => state.source)
   const threshold = useCaseStore((state) => state.threshold)
+  const sourceKind = detectionSourceKind(source, sample)
+  const isPlaceholder = sourceKind === 'placeholder'
+  const stageLabel = isPlaceholder
+    ? copy.stagePlaceholder
+    : sourceKind === 'stored'
+      ? copy.stageStored
+      : copy.stageReal
   const [initialPolygons] = useState<TrackPolygon[]>(() =>
     clonePolygons(sourcePolygons),
   )
@@ -251,6 +311,14 @@ export function PolygonDemo({
           <span>
             <span className="font-medium text-primary">{copy.dragHint}</span>
             <span className="mt-0.5 block text-muted">{copy.localOnlyNote}</span>
+            {isPlaceholder ? (
+              <span
+                data-testid="polygon-source-note"
+                className="mt-1 block text-info-ink"
+              >
+                {copy.placeholderNote}
+              </span>
+            ) : null}
           </span>
         </p>
         <button
@@ -279,11 +347,11 @@ export function PolygonDemo({
             onVertexMove={moveVertex}
             className="h-[480px]"
             testId="polygon-stage"
-            overlay={
-              <div className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-2">
-                <OutputTag text={copy.stageReal} />
+            header={
+              <>
+                <DetectionSourceTag kind={sourceKind} text={stageLabel} />
                 <OutputTag tone="rule" text={copy.stageRule} />
-              </div>
+              </>
             }
           />
         </div>

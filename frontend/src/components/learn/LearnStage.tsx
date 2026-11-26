@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26
 import { ImageOff, LoaderCircle } from 'lucide-react'
 import {
   useEffect,
@@ -41,6 +41,8 @@ export interface LearnStageProps {
   onVertexMove?: (polygonId: string, index: number, point: Point) => boolean
   className?: string
   testId?: string
+  /** 来源标签和计数放在画布外的顶栏，避免压住边角检测框。 */
+  header?: ReactNode
   overlay?: ReactNode
 }
 
@@ -91,6 +93,7 @@ export function LearnStage({
   onVertexMove,
   className,
   testId = 'learn-stage',
+  header,
   overlay,
 }: LearnStageProps) {
   const { image, failed } = useCanvasImage(imageUrl)
@@ -174,7 +177,7 @@ export function LearnStage({
   return (
     <div
       className={cn(
-        'relative isolate overflow-hidden rounded-card border border-line bg-panel',
+        'relative isolate flex flex-col overflow-hidden rounded-card border border-line bg-panel',
         className,
       )}
       data-testid={testId}
@@ -182,8 +185,18 @@ export function LearnStage({
       data-stage-mode={mode}
       data-visible-boxes={detections.length}
     >
-      {imageUrl ? (
-        <div className="absolute inset-0 flex items-center justify-center p-2 sm:p-3">
+      {header ? (
+        <div
+          data-testid={`${testId}-header`}
+          className="relative z-10 flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-2"
+        >
+          {header}
+        </div>
+      ) : null}
+
+      <div className="relative min-h-0 flex-1">
+        {imageUrl ? (
+          <div className="absolute inset-0 flex items-center justify-center p-2 sm:p-3">
           <div className="relative h-full w-full" ref={canvasRef}>
             <img
               src={imageUrl}
@@ -401,6 +414,7 @@ export function LearnStage({
       ) : null}
 
       {overlay}
+      </div>
     </div>
   )
 }

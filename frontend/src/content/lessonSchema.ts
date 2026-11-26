@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26
 /**
  * 教学页文案的内容契约。讲解正文放在 lessons.json，组件只负责交互与排版；
  * 所有教学草稿必须标 draft: true，避免把未审核文案当成定稿发布。
@@ -39,12 +39,19 @@ const ruleStepSchema = z.object({
 
 export const lessonContentSchema = z.object({
   draft: z.literal(true, '教学内容必须标为 draft: true'),
+  sourceLabels: z.object({
+    placeholderTag: text,
+    uploadedTag: text,
+    storedTag: text,
+  }),
   page: z.object({
     eyebrow: text,
     title: text,
     intro: text,
     currentCase: text,
-    thumbnailNote: text,
+    thumbnailPlaceholderNote: text,
+    thumbnailUploadedNote: text,
+    thumbnailStoredNote: text,
     autoSampleNotice: text,
     sampleSourceNote: text,
     uploadedSourceNote: text,
@@ -71,12 +78,18 @@ export const lessonContentSchema = z.object({
       scalingModel: text,
       scalingPadding: text,
       scalingKeepRatio: text,
+      scalingSchematicBadge: text,
+      scalingActualTitle: text,
+      scalingExamples: z.array(text).length(3, '需要三个已核对的输入尺寸例子'),
+      scalingActualNote: text,
       edgeDemoTitle: text,
       edgeFooter: text,
       edgeDisclaimer: text,
       edgeNote: text,
       realOutputNote: text,
       realOutputNoLowNote: text,
+      placeholderOutputNote: text,
+      placeholderFilterNote: text,
       candidateCount: text,
       clickBoxHint: text,
       lowConfidenceCandidate: text,
@@ -97,6 +110,8 @@ export const lessonContentSchema = z.object({
       step4Kept: text,
       step4Hidden: text,
       resultReal: text,
+      resultStored: text,
+      resultPlaceholder: text,
       resultRule: text,
       resultEmpty: text,
     }),
@@ -108,7 +123,10 @@ export const lessonContentSchema = z.object({
       unit: text,
       barsTitle: text,
       barsReal: text,
+      barsStored: text,
+      barsPlaceholder: text,
       barsCaption: text,
+      placeholderNote: text,
       thresholdMark: text,
       tryTitle: text,
       tryTips: z.array(tryTipSchema).length(2, '需要两个试一试提示'),
@@ -118,8 +136,11 @@ export const lessonContentSchema = z.object({
     polygon: fullLessonSectionSchema.extend({
       intro: text,
       localOnlyNote: text,
+      placeholderNote: text,
       dragHint: text,
       stageReal: text,
+      stageStored: text,
+      stagePlaceholder: text,
       stageRule: text,
       restore: text,
       targetsTitle: text,
@@ -142,6 +163,8 @@ export const lessonContentSchema = z.object({
         box: text,
         ground: text,
         truePoint: text,
+        groundOutside: text,
+        trueInside: text,
         floating: text,
         perspective: text,
       }),

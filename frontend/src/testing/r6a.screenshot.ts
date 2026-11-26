@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26
 // R6A 截图：分步讲解（特征提取）、置信度阈值、盲道判断演示，各两种分辨率。
 // 后端关闭；当前案例自动来自 public/samples，不请求真实检测接口。
 import { mkdir } from 'node:fs/promises'
@@ -44,6 +44,15 @@ test('R6A 双分辨率截图', async ({ page }) => {
     )
     await page.waitForTimeout(300)
     await screenshot(page, outputDir, 'learn_steps_edge_filter', viewport.name)
+
+    await page.getByTestId('learn-step-tab-3').click()
+    await expect(
+      page
+        .getByTestId('learn-stage-candidates')
+        .getByTestId('detection-source-tag'),
+    ).toHaveAttribute('data-source', 'placeholder')
+    await page.waitForTimeout(250)
+    await screenshot(page, outputDir, 'learn_steps_candidate_source', viewport.name)
 
     await loadLearn(page, 'threshold')
     await setRangeValue(page, 'learn-threshold-slider', 0.9)

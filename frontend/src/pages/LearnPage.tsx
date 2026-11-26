@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3B 2026-11-22；修改：R6A 2026-11-26
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3B 2026-11-22；修改：R6A 2026-11-26；修改：R6A-fix1 2026-11-26
 import {
   Image as ImageIcon,
   Images,
@@ -12,11 +12,13 @@ import { Link, useLocation } from 'react-router'
 import { CaseThumbnail } from '../components/canvas/CaseThumbnail'
 import { SampleGallery } from '../components/canvas/SampleGallery'
 import { LessonHeading, LessonSummary } from '../components/learn/LessonSection'
+import { DetectionSourceTag } from '../components/learn/DetectionSourceTag'
 import { PolygonDemo } from '../components/learn/PolygonDemo'
 import { StepWalkthrough } from '../components/learn/StepWalkthrough'
 import { ThresholdLab } from '../components/learn/ThresholdLab'
 import { Button, buttonStyles, Card, DemoTag } from '../components/ui'
 import { lessons } from '../content/lessons'
+import { detectionSourceKind } from '../lib/detectionSource'
 import { featuredSample, loadSample, loadSampleIndex, sampleImageSrc } from '../lib/samples'
 import { cn } from '../lib/cn'
 import { useCaseStore } from '../store/caseStore'
@@ -163,6 +165,13 @@ export function LearnPage() {
   )
 
   const showSampleNotice = source === 'sample' && Boolean(sample)
+  const sourceKind = detectionSourceKind(source, sample)
+  const thumbnailNote =
+    sourceKind === 'placeholder'
+      ? page.thumbnailPlaceholderNote
+      : sourceKind === 'stored'
+        ? page.thumbnailStoredNote
+        : page.thumbnailUploadedNote
 
   return (
     <div>
@@ -180,10 +189,15 @@ export function LearnPage() {
       </header>
 
       {imageUrl ? (
-        <Card className="mb-6" data-testid="learn-case-banner">
+        <Card
+          className="mb-6"
+          data-testid="learn-case-banner"
+          data-source-kind={sourceKind}
+        >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <div className="w-full shrink-0 sm:w-[280px]">
               <CaseThumbnail />
+              <DetectionSourceTag kind={sourceKind} className="mt-2 inline-flex" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -223,7 +237,7 @@ export function LearnPage() {
               <p className="mt-2 text-sm leading-relaxed text-secondary">
                 {showSampleNotice ? page.sampleSourceNote : page.uploadedSourceNote}
               </p>
-              <p className="mt-0.5 text-sm text-muted">{page.thumbnailNote}</p>
+              <p className="mt-0.5 text-sm text-muted">{thumbnailNote}</p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
               <Button variant="secondary" onClick={() => setGalleryOpen(true)}>

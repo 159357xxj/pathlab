@@ -1,10 +1,11 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26
 // R6A 浏览器自查：直接打开 /learn 自动载入示例、5 步讲解、边缘滤镜、
 // 候选框信息卡、阈值联动、盲道顶点实时重判与恢复，以及知识点卡片锚点回归。
 import path from 'node:path'
 
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
+import { CONF_FLOOR, MAX_DISPLAY_THRESHOLD } from '../config/detection'
 import { closeNotice, uploadImage } from './r3bHelpers'
 import {
   expectNoBlockingSignals,
@@ -43,6 +44,56 @@ const MOCK_DETECTION_RESPONSE = {
   ],
 }
 
+async function mockBackendForUpload(page: Page) {
+  await page.route('**/api/health', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ status: 'ok', model_loaded: true }),
+    })
+  })
+  await page.route('**/api/detect', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(MOCK_DETECTION_RESPONSE),
+    })
+  })
+}
+
+async function uploadAndDetect(page: Page) {
+  await page.goto('/detect', { waitUntil: 'networkidle' })
+  await uploadImage(page, SAMPLE_IMAGE)
+  await closeNotice(page)
+  await page.getByTestId('start-detect').click()
+  await page.getByRole('button', { name: '仍然检测' }).click()
+  await expect(page.getByTestId('target-list')).toBeVisible({ timeout: 15_000 })
+  await closeNotice(page)
+}
+
+async function routeCornerSample(page: Page) {
+  await page.route('**/samples/sample-01.json', async (route) => {
+    const response = await route.fetch()
+    const body = (await response.json()) as {
+      detections: Array<Record<string, unknown>>
+    }
+    const target = body.detections.find((item) => item.id === 'd1')
+    if (!target) {
+      throw new Error('sample-01 中找不到 d1')
+    }
+    target.box = [20, 20, 220, 70]
+    target.ground_point = [120, 70]
+    target.status = 'clear'
+    target.overlap_ratio = 0
+    target.reason = '位置测试备注：检测框位于画布左上角'
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    })
+  })
+}
+
 test('直接打开 /learn 自动载入 featured 示例，两种分辨率无横向滚动', async ({
   page,
 }) => {
@@ -65,6 +116,23 @@ test('直接打开 /learn 自动载入 featured 示例，两种分辨率无横�
     )
     await expect(page.getByTestId('learn-image-meta')).toContainText('sample-01.jpg')
     await expect(page.getByTestId('learn-image-meta')).toContainText('盲道 1 个')
+    await expect(page.getByTestId('learn-case-banner')).toHaveAttribute(
+      'data-source-kind',
+      'placeholder',
+    )
+    await expect(
+      page
+        .getByTestId('learn-case-banner')
+        .getByTestId('detection-source-tag')
+        .first(),
+    ).toHaveAttribute('data-source', 'placeholder')
+    await expect(page.getByTestId('learn-case-banner')).toContainText(
+      '占位示例的预设数据',
+    )
+    await expect(page.getByTestId('learn-case-banner')).not.toContainText(
+      '检测框为模型真实输出',
+    )
+    await expect(page.locator('body')).not.toContainText('模型真实输出')
     await expect(page.getByTestId('learn-toc-steps')).toHaveAttribute(
       'aria-current',
       'location',
@@ -84,11 +152,39 @@ test('直接打开 /learn 自动载入 featured 示例，两种分辨率无横�
   }
 })
 
+test('从检测页进入教学模式沿用同一案例', async ({ page }) => {
+  const signals = watchSignals(page)
+  await page.goto('/detect?sample=sample-01', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('detect-stage')).toHaveAttribute(
+    'data-sample-id',
+    'sample-01',
+  )
+  await page.getByRole('button', { name: '进入教学模式' }).click()
+  await expect(page).toHaveURL(/\/learn$/)
+  await expect(page.getByTestId('learn-image-meta')).toContainText('sample-01.jpg')
+  await expect(page.getByTestId('learn-image-meta')).toContainText('检测结果 2 个')
+  await expect(page.getByTestId('learn-case-banner')).toHaveAttribute(
+    'data-source-kind',
+    'placeholder',
+  )
+  expectNoBlockingSignals(signals)
+})
+
 test('分步讲解五步可切换，边缘滤镜有教学示意，候选框可点开信息卡', async ({
   page,
 }) => {
   const signals = watchSignals(page)
   await loadLearn(page, 'steps')
+  await expect(page.getByTestId('scaling-actual-sizes')).toBeVisible()
+  await expect(page.getByTestId('scaling-actual-sizes')).toContainText(
+    '1600×1200 → 640×480',
+  )
+  await expect(page.getByTestId('scaling-actual-sizes')).toContainText(
+    '1200×1600 → 480×640',
+  )
+  await expect(page.getByTestId('scaling-demo')).toContainText(
+    '640 × 640 · 教学示意',
+  )
 
   await page.getByTestId('learn-step-tab-2').click()
   await expect(page.getByTestId('learn-step-panel-2')).toBeVisible()
@@ -108,11 +204,22 @@ test('分步讲解五步可切换，边缘滤镜有教学示意，候选框可�
 
   await page.getByTestId('learn-step-tab-3').click()
   await expect(page.getByTestId('learn-step-panel-3')).toBeVisible()
-  await expect(
-    page.getByTestId('learn-stage-candidates').getByTestId('output-tag'),
-  ).toContainText('模型真实输出')
-  await expect(page.getByTestId('real-output-note')).toBeVisible()
-  await expect(page.getByTestId('real-output-note')).toContainText(
+  const candidateStage = page.getByTestId('learn-stage-candidates')
+  await expect(candidateStage.getByTestId('detection-source-tag')).toHaveAttribute(
+    'data-source',
+    'placeholder',
+  )
+  await expect(candidateStage.getByTestId('detection-source-tag')).toContainText(
+    '教学示意',
+  )
+  await expect(candidateStage).not.toContainText('模型真实输出')
+  await expect(page.getByTestId('source-note')).toHaveAttribute(
+    'data-source',
+    'placeholder',
+  )
+  await expect(page.getByTestId('source-note')).toBeVisible()
+  await expect(page.getByTestId('source-note')).toContainText('教学示意')
+  await expect(page.getByTestId('source-note')).not.toContainText(
     '模型真实输出',
   )
   await page
@@ -135,6 +242,17 @@ test('分步讲解五步可切换，边缘滤镜有教学示意，候选框可�
   const stepSlider = page.getByRole('slider', {
     name: '置信度阈值（分步演示）',
   })
+  await expect(stepSlider).toHaveAttribute('min', String(CONF_FLOOR))
+  await expect(stepSlider).toHaveAttribute('max', String(MAX_DISPLAY_THRESHOLD))
+  await expect(
+    page
+      .getByTestId('learn-stage-threshold-step')
+      .getByTestId('detection-source-tag'),
+  ).toHaveAttribute('data-source', 'placeholder')
+  await expect(page.getByTestId('learn-stage-threshold-step')).not.toContainText(
+    '模型真实输出',
+  )
+  await expect(page.getByTestId('placeholder-filter-note')).toBeVisible()
   await stepSlider.evaluate((element) => {
     const input = element as HTMLInputElement
     const setter = Object.getOwnPropertyDescriptor(
@@ -147,9 +265,6 @@ test('分步讲解五步可切换，边缘滤镜有教学示意，候选框可�
   await expect(stepSlider).toHaveValue('0.9')
   await expect(page.getByTestId('step-threshold-counts')).toContainText('保留 1')
   await expect(page.getByTestId('step-threshold-counts')).toContainText('隐藏 1')
-  await expect(
-    page.getByTestId('learn-stage-threshold-step').getByTestId('output-tag'),
-  ).toContainText('模型真实输出')
   await stepSlider.evaluate((element) => {
     const input = element as HTMLInputElement
     const setter = Object.getOwnPropertyDescriptor(
@@ -166,6 +281,20 @@ test('分步讲解五步可切换，边缘滤镜有教学示意，候选框可�
   await expect(page.getByTestId('learn-stage-results')).toContainText('疑似占用')
   await expect(page.getByTestId('learn-stage-results')).toContainText('未占用')
   await expect(page.getByTestId('result-status-counts')).toBeVisible()
+  const resultStage = page.getByTestId('learn-stage-results')
+  await expect(resultStage.getByTestId('detection-source-tag')).toHaveAttribute(
+    'data-source',
+    'placeholder',
+  )
+  await expect(resultStage).not.toContainText('模型真实输出')
+  const step5Panel = page.getByTestId('learn-step-panel-5')
+  await expect(step5Panel.getByTestId('detection-source-tag').last()).toContainText(
+    '教学示意',
+  )
+  await expect(
+    step5Panel.locator('[data-testid="output-tag"][data-tone="rule"]'),
+  ).toContainText('网站按盲道规则计算')
+  await expect(step5Panel).not.toContainText('模型真实输出')
   await expect(page.getByRole('button', { name: '下一步' })).toBeDisabled()
 
   expectNoBlockingSignals(signals)
@@ -181,6 +310,23 @@ test('置信度阈值：计数、竖线和 0.05 / 0.8 两个实验同步变化',
   await expect(page.getByTestId('threshold-hidden')).toHaveText('0')
   await expect(page.getByTestId('threshold-bar-d1')).toBeVisible()
   await expect(page.getByTestId('threshold-bar-d2')).toBeVisible()
+  const thresholdSection = page.getByTestId('learn-section-threshold')
+  await expect(
+    thresholdSection.getByTestId('detection-source-tag').first(),
+  ).toHaveAttribute('data-source', 'placeholder')
+  await expect(thresholdSection).not.toContainText('模型真实输出')
+  await expect(page.getByTestId('threshold-source-note')).toBeVisible()
+  await expect(page.getByTestId('threshold-source-note')).toContainText(
+    '占位示例',
+  )
+  await expect(page.getByTestId('learn-threshold-slider')).toHaveAttribute(
+    'min',
+    String(CONF_FLOOR),
+  )
+  await expect(page.getByTestId('learn-threshold-slider')).toHaveAttribute(
+    'max',
+    String(MAX_DISPLAY_THRESHOLD),
+  )
   await expect(
     page.getByText(
       '滑块只是筛选本次识别的结果，不会重新运行模型；模型本次没有检出的物体，调低阈值也不会出现。',
@@ -228,10 +374,24 @@ test('盲道演示：拖动顶点实时更新，恢复按钮还原', async ({ pa
   await expect(target).toHaveAttribute('data-status', 'suspected')
   await expect(target).toHaveAttribute('data-overlap', '94')
   await expect(target).toContainText('在盲道内')
-  await expect(page.getByTestId('polygon-rule-steps').locator('li')).toHaveCount(3)
+  const polygonSection = page.getByTestId('learn-section-polygon')
   await expect(
-    page.getByTestId('perspective-demo').getByText('教学示意', { exact: true }),
-  ).toBeVisible()
+    polygonSection.getByTestId('detection-source-tag').first(),
+  ).toHaveAttribute('data-source', 'placeholder')
+  await expect(polygonSection).not.toContainText('模型真实输出')
+  await expect(page.getByTestId('polygon-source-note')).toBeVisible()
+  await expect(
+    page
+      .getByTestId('polygon-stage')
+      .locator('[data-testid="output-tag"][data-tone="rule"]'),
+  ).toContainText('网站规则计算')
+  await expect(page.getByTestId('polygon-rule-steps').locator('li')).toHaveCount(3)
+  const perspective = page.getByTestId('perspective-demo')
+  await expect(perspective.getByText('教学示意', { exact: true })).toBeVisible()
+  await expect(perspective).toContainText('红点：框底边中心（盲道外）')
+  await expect(perspective).toContainText('绿点：真实接触位置（盲道内）')
+  await expect(page.getByTestId('perspective-approx-point')).toBeVisible()
+  await expect(page.getByTestId('perspective-true-point')).toBeVisible()
 
   // 1366×768 下固定页脚会挡住图片底边，先像真实用户一样向下滚一点，再拖顶点。
   await page.evaluate(() => window.scrollBy({ top: 220, behavior: 'instant' }))
@@ -243,12 +403,12 @@ test('盲道演示：拖动顶点实时更新，恢复按钮还原', async ({ pa
   }
   await page.mouse.move(
     vertexBox.x + vertexBox.width / 2,
-    vertexBox.y + vertexBox.height / 2,
+    vertexBox.y + vertexBox.height / 2 - 8,
   )
   await page.mouse.down()
   await page.mouse.move(
     vertexBox.x + vertexBox.width / 2 - 150,
-    vertexBox.y + vertexBox.height / 2,
+    vertexBox.y + vertexBox.height / 2 - 8,
     { steps: 16 },
   )
   await page.mouse.up()
@@ -263,6 +423,198 @@ test('盲道演示：拖动顶点实时更新，恢复按钮还原', async ({ pa
   await page.getByTestId('restore-polygon').click()
   await expect(target).toHaveAttribute('data-status', 'suspected')
   await expect(target).toHaveAttribute('data-overlap', '94')
+
+  expectNoBlockingSignals(signals)
+})
+
+test('非占位预设示例标为预存的模型真实输出', async ({ page }) => {
+  const signals = watchSignals(page)
+  await page.route('**/samples/sample-01.json', async (route) => {
+    const response = await route.fetch()
+    const body = (await response.json()) as Record<string, unknown>
+    body.placeholder = false
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    })
+  })
+
+  await page.goto('/learn', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('learn-case-banner')).toHaveAttribute(
+    'data-source-kind',
+    'stored',
+  )
+  const bannerTag = page
+    .getByTestId('learn-case-banner')
+    .getByTestId('detection-source-tag')
+    .first()
+  await expect(bannerTag).toHaveAttribute('data-source', 'stored')
+  await expect(bannerTag).toContainText('模型真实输出')
+  await expect(bannerTag).toContainText('示例预存')
+
+  await page.getByTestId('learn-step-tab-3').click()
+  const candidateStage = page.getByTestId('learn-stage-candidates')
+  await expect(candidateStage.getByTestId('detection-source-tag')).toHaveAttribute(
+    'data-source',
+    'stored',
+  )
+  await expect(page.getByTestId('source-note')).toHaveAttribute(
+    'data-source',
+    'stored',
+  )
+  await expect(page.getByTestId('source-note')).toContainText('模型真实输出')
+
+  await page.getByTestId('learn-toc-threshold').click()
+  await expect(
+    page
+      .getByTestId('learn-section-threshold')
+      .getByTestId('detection-source-tag')
+      .first(),
+  ).toHaveAttribute('data-source', 'stored')
+
+  await page.getByTestId('learn-toc-polygon').click()
+  await expect(
+    page.getByTestId('polygon-stage').getByTestId('detection-source-tag'),
+  ).toHaveAttribute('data-source', 'stored')
+
+  expectNoBlockingSignals(signals)
+})
+
+test('上传图片真实分支显示模型真实输出，不残留占位声明', async ({ page }) => {
+  const signals = watchSignals(page)
+  await mockBackendForUpload(page)
+  await uploadAndDetect(page)
+  await page.getByRole('button', { name: '进入教学模式' }).click()
+  await page.waitForURL(/\/learn$/)
+  await page.waitForTimeout(300)
+
+  await expect(page.getByTestId('learn-case-banner')).toHaveAttribute(
+    'data-source-kind',
+    'uploaded',
+  )
+  await expect(
+    page
+      .getByTestId('learn-case-banner')
+      .getByTestId('detection-source-tag')
+      .first(),
+  ).toHaveAttribute('data-source', 'uploaded')
+  await expect(page.getByTestId('learn-case-banner')).toContainText(
+    '检测框为模型真实输出',
+  )
+
+  await page.getByTestId('learn-step-tab-3').click()
+  const candidateStage = page.getByTestId('learn-stage-candidates')
+  await expect(candidateStage.getByTestId('detection-source-tag')).toHaveAttribute(
+    'data-source',
+    'uploaded',
+  )
+  await expect(candidateStage.getByTestId('detection-source-tag')).toContainText(
+    '模型真实输出',
+  )
+  await expect(page.getByTestId('source-note')).toHaveAttribute(
+    'data-source',
+    'uploaded',
+  )
+  await expect(page.getByTestId('source-note')).toContainText('模型真实输出')
+  await expect(page.getByTestId('learn-step-panel-3')).not.toContainText(
+    '教学示意 · 占位预设数据',
+  )
+
+  await page.getByTestId('learn-step-tab-5').click()
+  const step5Panel = page.getByTestId('learn-step-panel-5')
+  await expect(step5Panel.getByTestId('detection-source-tag').last()).toContainText(
+    '模型真实输出',
+  )
+  await expect(
+    step5Panel.locator('[data-testid="output-tag"][data-tone="rule"]'),
+  ).toContainText('网站按盲道规则计算')
+
+  await page.getByTestId('learn-toc-threshold').click()
+  await expect(page.getByTestId('threshold-source-note')).toHaveCount(0)
+  await expect(
+    page
+      .getByTestId('learn-section-threshold')
+      .getByTestId('detection-source-tag')
+      .first(),
+  ).toHaveAttribute('data-source', 'uploaded')
+
+  await page.getByTestId('learn-toc-polygon').click()
+  await expect(
+    page.getByTestId('polygon-stage').getByTestId('detection-source-tag'),
+  ).toHaveAttribute('data-source', 'uploaded')
+  await expect(
+    page
+      .getByTestId('polygon-stage')
+      .locator('[data-testid="output-tag"][data-tone="rule"]'),
+  ).toContainText('网站规则计算')
+
+  signals.apiRequests.length = 0
+  expectNoBlockingSignals(signals)
+})
+
+test('左上角小框：来源标签不遮挡，真实鼠标与键盘都能打开信息卡', async ({
+  page,
+}) => {
+  const signals = watchSignals(page)
+  await routeCornerSample(page)
+
+  for (const viewport of [
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await loadLearn(page, 'steps')
+    await page.getByTestId('learn-step-tab-3').click()
+    const stage = page.getByTestId('learn-stage-candidates')
+    await stage.scrollIntoViewIfNeeded()
+    await stage.evaluate((element) => {
+      const top = element.getBoundingClientRect().top + window.scrollY
+      window.scrollTo({ top: top - 100, behavior: 'instant' })
+    })
+    await page.waitForTimeout(150)
+
+    const box = stage.getByTestId('learn-box-d1')
+    const rect = await box.boundingBox()
+    if (!rect) {
+      throw new Error('找不到左上角测试框')
+    }
+    const centerX = rect.x + rect.width / 2
+    const centerY = rect.y + rect.height / 2
+    const hit = await page.evaluate(
+      ([x, y]) => {
+        const element = document.elementFromPoint(x, y)
+        return {
+          insideBox: Boolean(
+            element?.closest('[data-testid="learn-box-d1"]'),
+          ),
+          insideSourceTag: Boolean(
+            element?.closest('[data-testid="detection-source-tag"]'),
+          ),
+        }
+      },
+      [centerX, centerY],
+    )
+    expect(hit.insideBox).toBe(true)
+    expect(hit.insideSourceTag).toBe(false)
+
+    await page.mouse.click(centerX, centerY)
+    await expect(page.getByTestId('box-info-card')).toBeVisible()
+    await expect(page.getByTestId('box-info-card')).toContainText('(20, 20)')
+    await expect(page.getByTestId('box-info-card')).toContainText('(220, 70)')
+    await page
+      .getByTestId('box-info-card')
+      .getByRole('button', { name: '关闭框信息' })
+      .click()
+
+    await box.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('box-info-card')).toBeVisible()
+    await page
+      .getByTestId('box-info-card')
+      .getByRole('button', { name: '关闭框信息' })
+      .click()
+  }
 
   expectNoBlockingSignals(signals)
 })

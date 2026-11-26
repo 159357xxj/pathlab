@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26
 import {
   Check,
   ChevronLeft,
@@ -9,13 +9,15 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 
-import { DEFAULT_DISPLAY_THRESHOLD } from '../../config/detection'
+import { DEFAULT_DISPLAY_THRESHOLD, CONF_FLOOR, MAX_DISPLAY_THRESHOLD } from '../../config/detection'
 import { fillLessonText } from '../../content/lessons'
 import type { LessonContent } from '../../content/lessonSchema'
+import { detectionSourceKind } from '../../lib/detectionSource'
 import { cn } from '../../lib/cn'
 import { OCCUPANCY_LABELS, OCCUPANCY_STATUSES } from '../../lib/status'
 import { useLiveDetections } from '../../lib/useLiveDetections'
 import { useCaseStore } from '../../store/caseStore'
+import { DetectionSourceTag } from './DetectionSourceTag'
 import { OutputTag } from './OutputTag'
 import { EdgeFilterDemo } from './EdgeFilterDemo'
 import { LearnStage } from './LearnStage'
@@ -106,10 +108,14 @@ export function StepWalkthrough({
 }: StepWalkthroughProps) {
   const detections = useLiveDetections() ?? []
   const polygons = useCaseStore((state) => state.polygons)
+  const sample = useCaseStore((state) => state.sample)
+  const source = useCaseStore((state) => state.source)
   const threshold = useCaseStore((state) => state.threshold)
   const setThreshold = useCaseStore((state) => state.setThreshold)
   const [index, setIndex] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const sourceKind = detectionSourceKind(source, sample)
+  const isPlaceholder = sourceKind === 'placeholder'
 
   const current = copy.steps[index]
   const selected = detections.find((target) => target.id === selectedId) ?? null
@@ -120,8 +126,16 @@ export function StepWalkthrough({
   const kept = visible.length
   const hidden = detections.length - kept
   const imageAlt = `当前案例图片：${imageName}`
-  const candidateNote =
-    lowCount > 0 ? copy.realOutputNote : copy.realOutputNoLowNote
+  const candidateNote = isPlaceholder
+    ? copy.placeholderOutputNote
+    : lowCount > 0
+      ? copy.realOutputNote
+      : copy.realOutputNoLowNote
+  const resultLabel = isPlaceholder
+    ? copy.resultPlaceholder
+    : sourceKind === 'stored'
+      ? copy.resultStored
+      : copy.resultReal
   const candidateCount = fillLessonText(copy.candidateCount, {
     total: detections.length,
     low: lowCount,
@@ -214,22 +228,22 @@ export function StepWalkthrough({
               onSelectBox={setSelectedId}
               className="h-[430px]"
               testId="learn-stage-candidates"
-              overlay={
+              header={
                 <>
-                  <div className="absolute left-3 top-3 z-10 flex flex-wrap gap-2">
-                    <OutputTag />
-                    <span className="rounded-pill bg-surface/95 px-3 py-1 text-sm font-medium text-secondary shadow-card">
-                      {candidateCount}
-                    </span>
-                  </div>
-                  {selected ? (
-                    <CandidateInfoCard
-                      copy={copy}
-                      target={selected}
-                      onClose={() => setSelectedId(null)}
-                    />
-                  ) : null}
+                  <DetectionSourceTag kind={sourceKind} />
+                  <span className="ml-auto rounded-pill bg-panel px-3 py-1 text-sm font-medium text-secondary">
+                    {candidateCount}
+                  </span>
                 </>
+              }
+              overlay={
+                selected ? (
+                  <CandidateInfoCard
+                    copy={copy}
+                    target={selected}
+                    onClose={() => setSelectedId(null)}
+                  />
+                ) : null
               }
             />
           )}
@@ -245,12 +259,10 @@ export function StepWalkthrough({
               threshold={threshold}
               className="h-[430px]"
               testId="learn-stage-threshold-step"
-              overlay={
+              header={
                 <>
-                  <div className="absolute left-3 top-3 z-10 flex flex-wrap gap-2">
-                    <OutputTag />
-                  </div>
-                  <span className="absolute right-3 top-3 z-10 rounded-pill bg-surface/95 px-3 py-1 text-sm font-medium text-secondary shadow-card">
+                  <DetectionSourceTag kind={sourceKind} />
+                  <span className="ml-auto rounded-pill bg-panel px-3 py-1 text-sm font-medium text-secondary">
                     {copy.step4Kept} {kept} · {copy.step4Hidden} {hidden}
                   </span>
                 </>
@@ -270,11 +282,7 @@ export function StepWalkthrough({
               showGroundPoints
               className="h-[430px]"
               testId="learn-stage-results"
-              overlay={
-                <div className="absolute left-3 top-3 z-10">
-                  <OutputTag />
-                </div>
-              }
+              header={<DetectionSourceTag kind={sourceKind} />}
             />
           )}
         </div>
@@ -307,11 +315,11 @@ export function StepWalkthrough({
 
             {index === 2 ? (
               <>
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="mt-4 space-y-2">
                   {copy.concepts.map((concept) => (
                     <div
                       key={concept.term}
-                      className="min-w-0 flex-1 rounded-control border border-line bg-panel/60 px-3 py-2"
+                      className="rounded-control border border-line bg-panel/60 px-3 py-2"
                     >
                       <p className="text-sm font-semibold text-primary">
                         {concept.term}
@@ -333,8 +341,12 @@ export function StepWalkthrough({
                   </p>
                 ) : null}
                 <p
-                  data-testid="real-output-note"
-                  className="mt-3 text-sm font-medium leading-relaxed text-clear-ink"
+                  data-testid="source-note"
+                  data-source={sourceKind}
+                  className={cn(
+                    'mt-3 text-sm font-medium leading-relaxed',
+                    isPlaceholder ? 'text-info-ink' : 'text-clear-ink',
+                  )}
                 >
                   {candidateNote}
                 </p>
@@ -346,8 +358,8 @@ export function StepWalkthrough({
                 <Slider
                   label={copy.thresholdSliderLabel}
                   value={threshold}
-                  min={0.05}
-                  max={0.95}
+                  min={CONF_FLOOR}
+                  max={MAX_DISPLAY_THRESHOLD}
                   step={0.01}
                   onChange={setThreshold}
                   help={copy.thresholdLayerText}
@@ -360,6 +372,14 @@ export function StepWalkthrough({
                     {copy.step4Hidden} {hidden}
                   </span>
                 </div>
+                {isPlaceholder ? (
+                  <p
+                    data-testid="placeholder-filter-note"
+                    className="mt-3 rounded-control bg-info-soft px-3 py-2 text-sm leading-relaxed text-info-ink"
+                  >
+                    {copy.placeholderFilterNote}
+                  </p>
+                ) : null}
                 <div className="mt-4 space-y-2">
                   <div className="rounded-control border border-line bg-panel/60 px-3 py-2">
                     <p className="text-sm font-semibold text-primary">{copy.nmsTitle}</p>
@@ -388,7 +408,7 @@ export function StepWalkthrough({
             {index === 4 ? (
               <div className="mt-4">
                 <div className="flex flex-wrap gap-2">
-                  <OutputTag tone="real" text={copy.resultReal} />
+                  <DetectionSourceTag kind={sourceKind} text={resultLabel} />
                   <OutputTag tone="rule" text={copy.resultRule} />
                 </div>
                 {visible.length === 0 ? (

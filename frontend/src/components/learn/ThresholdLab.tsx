@@ -1,21 +1,32 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26
 import { Eye, EyeOff, SlidersHorizontal } from 'lucide-react'
 
+import { CONF_FLOOR, MAX_DISPLAY_THRESHOLD } from '../../config/detection'
 import type { LessonContent } from '../../content/lessonSchema'
+import { detectionSourceKind } from '../../lib/detectionSource'
 import { cn } from '../../lib/cn'
 import { useCaseStore } from '../../store/caseStore'
-import { OutputTag } from './OutputTag'
+import { DetectionSourceTag } from './DetectionSourceTag'
 
 interface ThresholdLabProps {
   copy: LessonContent['sections']['threshold']
 }
 
-const TIP_VALUES = [0.05, 0.8] as const
+const TIP_VALUES = [CONF_FLOOR, 0.8] as const
 
 export function ThresholdLab({ copy }: ThresholdLabProps) {
   const detections = useCaseStore((state) => state.detections) ?? []
+  const sample = useCaseStore((state) => state.sample)
+  const source = useCaseStore((state) => state.source)
   const threshold = useCaseStore((state) => state.threshold)
   const setThreshold = useCaseStore((state) => state.setThreshold)
+  const sourceKind = detectionSourceKind(source, sample)
+  const isPlaceholder = sourceKind === 'placeholder'
+  const barsLabel = isPlaceholder
+    ? copy.barsPlaceholder
+    : sourceKind === 'stored'
+      ? copy.barsStored
+      : copy.barsReal
 
   const sorted = detections.slice().sort((first, second) => {
     if (second.confidence !== first.confidence) {
@@ -50,8 +61,8 @@ export function ThresholdLab({ copy }: ThresholdLabProps) {
           <span className="sr-only">{copy.title}</span>
           <input
             type="range"
-            min={0.05}
-            max={0.95}
+            min={CONF_FLOOR}
+            max={MAX_DISPLAY_THRESHOLD}
             step={0.01}
             value={threshold}
             aria-label={copy.title}
@@ -60,11 +71,11 @@ export function ThresholdLab({ copy }: ThresholdLabProps) {
             className="range-brand h-3 w-full cursor-pointer"
           />
           <span className="mt-2 flex justify-between text-sm text-muted">
-            <span>0.05</span>
+            <span>{CONF_FLOOR.toFixed(2)}</span>
             <span>0.25</span>
             <span>0.50</span>
             <span>0.75</span>
-            <span>0.95</span>
+            <span>{MAX_DISPLAY_THRESHOLD.toFixed(2)}</span>
           </span>
         </label>
 
@@ -134,8 +145,20 @@ export function ThresholdLab({ copy }: ThresholdLabProps) {
           <h3 className="text-lg font-semibold text-primary">{copy.barsTitle}</h3>
           <span className="text-sm text-muted">{copy.thresholdMark}</span>
         </div>
-        <OutputTag text={copy.barsReal} className="mt-2" />
+        <DetectionSourceTag
+          kind={sourceKind}
+          text={barsLabel}
+          className="mt-2 inline-flex"
+        />
         <p className="mt-2 text-sm leading-relaxed text-secondary">{copy.barsCaption}</p>
+        {isPlaceholder ? (
+          <p
+            data-testid="threshold-source-note"
+            className="mt-2 rounded-control bg-info-soft px-3 py-2 text-sm leading-relaxed text-info-ink"
+          >
+            {copy.placeholderNote}
+          </p>
+        ) : null}
 
         {sorted.length === 0 ? (
           <p className="mt-8 rounded-control bg-panel px-4 py-6 text-center text-sm text-secondary">
