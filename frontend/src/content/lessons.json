@@ -214,11 +214,117 @@
     },
     "iou": {
       "title": "IoU 手动量尺",
-      "know": "怎样用交集和并集判断两个框重合得好不好。"
+      "know": "怎样用交集和并集判断两个框重合得好不好，以及 IoU 在这个网站里的两个用途。",
+      "summary": "IoU = 交集 ÷ 并集，越接近 1 说明两个框越重合。0.5 常用来判断“框画得对了”，NMS 也靠它去掉重复框。",
+      "intro": "这一节用一块独立画板，不用当前图片。黄框 A 固定，蓝框 B 可以拖动和缩放，交集、并集和 IoU 会实时变化。",
+      "boardTitle": "画板：拖动蓝框，看 IoU 怎么变",
+      "boardCaption": "黄框固定当标准答案，蓝框当作 AI 画出的框；重叠部分越多，IoU 越大。",
+      "schematicTag": "教学示意 · IoU 画板",
+      "dragHint": "拖动蓝框换位置，拖四个角可以缩放。",
+      "keyboardHint": "键盘也能用：先按 Tab 选中画板，再用方向键移动蓝框，按住 Shift 一次走 10 格。",
+      "reset": "重置",
+      "boxALabel": "框 A（固定）",
+      "boxBLabel": "框 B（可调）",
+      "intersectionLabel": "交集",
+      "unionLabel": "并集轮廓",
+      "intersectionArea": "交集面积",
+      "unionArea": "并集面积",
+      "iouLabel": "IoU",
+      "formula": "IoU = 交集 ÷ 并集",
+      "areaNote": "面积按画板单位计算，只用来说明交集和并集的比例，不是真实照片的像素面积。",
+      "barTitle": "IoU 进度",
+      "barMidLabel": "0.5：通常认为框对了",
+      "challenge1Title": "挑战一：把 IoU 调到 0.5 以上",
+      "challenge1Hint": "把蓝框挪到和黄框大部分重合，让 IoU 至少到 0.50。",
+      "challenge1Pending": "还没到 0.50，再靠近一点。",
+      "challenge1Done": "做到了！两个框重合过半，按 0.5 的标准这就算框画得对。",
+      "challenge2Title": "挑战二：先估计，再看数值",
+      "challenge2Intro": "下面有四组框。先只看图估计 IoU，用滑块写下你的答案，再揭晓实际值。",
+      "estimateTag": "教学示意 · 估计题画板",
+      "estimateLabel": "我的估计",
+      "estimateHint": "0 表示完全不重合，1 表示两个框完全一样。",
+      "reveal": "揭晓实际值",
+      "revealedLabel": "已揭晓",
+      "nextGroup": "下一组",
+      "restartGroups": "重新估计",
+      "actualLabel": "实际 IoU",
+      "estimateErrorLabel": "你的估计差了",
+      "progress": "第 {index} / {total} 组",
+      "estimateFeedback": [
+        {
+          "maxError": 0.05,
+          "text": "估计得很准，对重叠比例的直觉已经不错了。"
+        },
+        {
+          "maxError": 0.12,
+          "text": "差了一点。记住 IoU 看的是交集占并集的比例，不是只看交集有多大。"
+        },
+        {
+          "maxError": 1,
+          "text": "差距比较大。可以先把两个框的面积和交集部分粗算一下，再按交集 ÷ 并集估计。"
+        }
+      ],
+      "purposesTitle": "IoU 的两个用途",
+      "purposes": [
+        {
+          "title": "判断检测框画得准不准",
+          "body": "把 AI 框和标准答案框算一次 IoU：不低于 0.5 且类别正确，就认为框画得对；低于 0.1 通常不算同一个目标。练习里的“画得对”就是用 0.5 判断的。"
+        },
+        {
+          "title": "NMS 去除重复框",
+          "body": "模型会为同一个物体给出好几个候选框，NMS（非极大值抑制）按分数从高到低保留，再把它与已保留框的 IoU 超过阈值的重复框去掉。这一层在模型内部完成，我们在检测页看到的是已经处理过的结果。"
+        }
+      ]
     },
     "errors": {
       "title": "典型错误案例",
-      "know": "漏检、误检、遮挡和标注不准分别长什么样。"
+      "know": "漏检、误检、遮挡、盲道标注不准和模型不认识的物体，分别长什么样、为什么会发生。",
+      "summary": "五种错误各有原因：有的出在模型认识的类别，有的出在框的位置，有的出在人工标注的盲道范围。对照原图复核，比只看分数更可靠。",
+      "intro": "下面自动列出 index.json 里标了错误类型的示例。每张卡片给出缩略图、错误类型和原因说明，并链接到对应的知识点卡片。",
+      "casesTitle": "有错误案例的示例",
+      "casesCaption": "实线框是 AI 画出的检测框，虚线框是组员准备的标准答案。",
+      "placeholderNotice": "待补充真实案例（建议 3 到 4 个）",
+      "placeholderDetail": "现在列出的都是占位示例：框和分数来自预设数据，先用来说明这一节长什么样，不代表模型这次的输出。",
+      "emptyState": "index.json 里还没有标注错误类型的示例。组员制作真实案例后，这里会自动出现卡片。",
+      "loadFailed": "错误案例暂时打不开",
+      "retry": "重试",
+      "typeLabel": "错误类型",
+      "reasonLabel": "错在哪里",
+      "cardLabel": "相关知识点",
+      "openInDetect": "在检测页打开",
+      "legend": "实线：AI 检测框；虚线：标准答案框",
+      "thumbnailNote": "缩略图只用来认案例，细节请到检测页看原图。",
+      "noCase": "暂无案例",
+      "caseCount": "{count} 个案例",
+      "typesTitle": "五种错误类型",
+      "typeEmptyHint": "灰色的类型还没有对应案例，后续补充真实照片后会亮起来。",
+      "errorTypes": [
+        {
+          "type": "missed",
+          "label": "漏检",
+          "oneLiner": "有障碍物，模型却没有画出对应的框。"
+        },
+        {
+          "type": "false_positive",
+          "label": "误检",
+          "oneLiner": "画面里没有这个目标，模型却多画了一个框。"
+        },
+        {
+          "type": "occlusion",
+          "label": "遮挡",
+          "oneLiner": "目标被挡住一部分，框会偏小或偏移，分数也会变低。"
+        },
+        {
+          "type": "bad_polygon",
+          "label": "盲道标注不准",
+          "oneLiner": "盲道边界画偏了，占用判断跟着变。"
+        },
+        {
+          "type": "unknown_class",
+          "label": "模型不认识的物体",
+          "oneLiner": "锥桶、垃圾桶不在模型的 80 类里，模型对它们没有概念。"
+        }
+      ]
     },
     "quiz": {
       "title": "互动测验",

@@ -1,9 +1,22 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26；修改：R6B 2026-11-26
 /**
  * 教学页文案的内容契约。讲解正文放在 lessons.json，组件只负责交互与排版；
  * 所有教学草稿必须标 draft: true，避免把未审核文案当成定稿发布。
  */
 import { z } from 'zod'
+
+/**
+ * 错误类型键。与 schema.ts 的 ERROR_CASE_VALUES 保持一致（lessons.test.ts 会核对），
+ * 这里单独写一份是为了让本文件不依赖其它模块：check:content 走 node 直接运行，
+ * 无扩展名的相对导入在 Node ESM 下找不到文件。
+ */
+const ERROR_CASE_KEYS = [
+  'missed',
+  'false_positive',
+  'occlusion',
+  'bad_polygon',
+  'unknown_class',
+] as const
 
 const text = z.string().min(1, '不能为空')
 const lessonSectionSchema = z.object({
@@ -35,6 +48,17 @@ const tryTipSchema = z.object({
 const ruleStepSchema = z.object({
   title: text,
   body: text,
+})
+
+const estimateFeedbackSchema = z.object({
+  maxError: z.number().min(0, '不能小于 0').max(1, '不能大于 1'),
+  text: text,
+})
+
+const errorTypeSchema = z.object({
+  type: z.enum(ERROR_CASE_KEYS, '只能是五种错误类型之一'),
+  label: text,
+  oneLiner: text,
 })
 
 export const lessonContentSchema = z.object({
@@ -169,8 +193,66 @@ export const lessonContentSchema = z.object({
         perspective: text,
       }),
     }),
-    iou: lessonSectionSchema,
-    errors: lessonSectionSchema,
+    iou: fullLessonSectionSchema.extend({
+      intro: text,
+      boardTitle: text,
+      boardCaption: text,
+      schematicTag: text,
+      dragHint: text,
+      keyboardHint: text,
+      reset: text,
+      boxALabel: text,
+      boxBLabel: text,
+      intersectionLabel: text,
+      unionLabel: text,
+      intersectionArea: text,
+      unionArea: text,
+      iouLabel: text,
+      formula: text,
+      areaNote: text,
+      barTitle: text,
+      barMidLabel: text,
+      challenge1Title: text,
+      challenge1Hint: text,
+      challenge1Pending: text,
+      challenge1Done: text,
+      challenge2Title: text,
+      challenge2Intro: text,
+      estimateTag: text,
+      estimateLabel: text,
+      estimateHint: text,
+      reveal: text,
+      revealedLabel: text,
+      nextGroup: text,
+      restartGroups: text,
+      actualLabel: text,
+      estimateErrorLabel: text,
+      progress: text,
+      estimateFeedback: z.array(estimateFeedbackSchema).length(3, '估计反馈需要三档'),
+      purposesTitle: text,
+      purposes: z.array(ruleStepSchema).length(2, 'IoU 必须说明两个用途'),
+    }),
+    errors: fullLessonSectionSchema.extend({
+      intro: text,
+      casesTitle: text,
+      casesCaption: text,
+      placeholderNotice: text,
+      placeholderDetail: text,
+      emptyState: text,
+      loadFailed: text,
+      retry: text,
+      typeLabel: text,
+      reasonLabel: text,
+      cardLabel: text,
+      openInDetect: text,
+      legend: text,
+      thumbnailNote: text,
+      noCase: text,
+      caseCount: text,
+      typesTitle: text,
+      typeEmptyHint: text,
+      errorTypes: z.array(errorTypeSchema).length(5, '五种错误类型都要有文字说明'),
+    }),
     quiz: lessonSectionSchema,
   }),
 })

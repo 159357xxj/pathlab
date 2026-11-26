@@ -1,8 +1,9 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26；修改：R6B 2026-11-26
 import { describe, expect, it } from 'vitest'
 
 import { fillLessonText, lessons } from './lessons'
 import { lessonContentSchema } from './lessonSchema'
+import { ERROR_CASE_VALUES } from './schema'
 
 describe('教学页文案', () => {
   it('通过 schema 且标记为草稿', () => {
@@ -61,5 +62,20 @@ describe('教学页文案', () => {
     expect(fillLessonText('共 {total} 个，{missing} 个', { total: 3 })).toBe(
       '共 3 个，{missing} 个',
     )
+  })
+
+  it('IoU 一节写清公式、0.5 刻度说明和两个用途', () => {
+    expect(lessons.sections.iou.formula).toBe('IoU = 交集 ÷ 并集')
+    expect(lessons.sections.iou.barMidLabel).toContain('0.5')
+    expect(lessons.sections.iou.purposes).toHaveLength(2)
+    expect(lessons.sections.iou.purposes[1].title).toContain('NMS')
+    expect(lessons.sections.iou.schematicTag).toContain('教学示意')
+  })
+
+  it('错误案例一节的五种错误类型与示例数据定义的键一致', () => {
+    expect(lessons.sections.errors.errorTypes.map((item) => item.type)).toEqual([
+      ...ERROR_CASE_VALUES,
+    ])
+    expect(lessons.sections.errors.placeholderNotice).toContain('待补充真实案例')
   })
 })

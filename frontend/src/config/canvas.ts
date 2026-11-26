@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3B 2026-11-22；修改：R4B 2026-11-23
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3B 2026-11-22；修改：R4B 2026-11-23；修改：R6B 2026-11-26
 /**
  * Konva 需要真实的颜色字符串，不能直接读 Tailwind 类名。
  * 这里的值逐项对应 index.css 中的 CSS 变量（UI 设计规范第 1 节）。
@@ -19,6 +19,17 @@ export const CANVAS_COLORS = {
   review: '#7C5CD6',
   clear: '#2E9D6A',
   undetermined: '#8A8F98',
+} as const
+
+/** IoU 量尺画板专用配色：黄框 A、蓝框 B、紫色交集、灰色并集轮廓。 */
+export const IOU_BOARD_COLORS = {
+  boxA: '#F2B705',
+  boxB: '#2F6FDB',
+  intersectionFill: 'rgba(124, 92, 214, 0.28)',
+  intersectionStroke: '#7C5CD6',
+  union: '#5B616E',
+  halo: '#FFFFFF',
+  handle: '#FFFFFF',
 } as const
 
 export const STATUS_CANVAS_COLORS = {

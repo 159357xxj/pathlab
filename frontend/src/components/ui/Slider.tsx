@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R6B 2026-11-26
 import { cn } from '../../lib/cn'
 
 export interface SliderProps {
@@ -10,6 +10,8 @@ export interface SliderProps {
   disabled?: boolean
   help?: string
   valueLabel?: string
+  /** 给 input 加 data-testid，方便浏览器自查定位。 */
+  inputTestId?: string
   onChange?: (value: number) => void
   className?: string
 }
@@ -23,6 +25,7 @@ export function Slider({
   disabled = false,
   help,
   valueLabel,
+  inputTestId,
   onChange,
   className,
 }: SliderProps) {
@@ -42,6 +45,7 @@ export function Slider({
         value={value}
         disabled={disabled}
         aria-label={label}
+        data-testid={inputTestId}
         onChange={(event) => onChange?.(Number(event.target.value))}
         className="range-brand h-2 w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
       />

@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3B 2026-11-22；修改：R6A 2026-11-26；修改：R6A-fix1 2026-11-26
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3B 2026-11-22；修改：R6A 2026-11-26；修改：R6A-fix1 2026-11-26；修改：R6B 2026-11-26
 import {
   Image as ImageIcon,
   Images,
@@ -13,6 +13,8 @@ import { CaseThumbnail } from '../components/canvas/CaseThumbnail'
 import { SampleGallery } from '../components/canvas/SampleGallery'
 import { LessonHeading, LessonSummary } from '../components/learn/LessonSection'
 import { DetectionSourceTag } from '../components/learn/DetectionSourceTag'
+import { ErrorCaseSection } from '../components/learn/ErrorCaseSection'
+import { IouBoard } from '../components/learn/IouBoard'
 import { PolygonDemo } from '../components/learn/PolygonDemo'
 import { StepWalkthrough } from '../components/learn/StepWalkthrough'
 import { ThresholdLab } from '../components/learn/ThresholdLab'
@@ -444,25 +446,66 @@ export function LearnPage() {
             </Card>
           </section>
 
-          {(['iou', 'errors', 'quiz'] as const).map((id, index) => {
-            const section = lessons.sections[id]
-            return (
-              <section
-                key={id}
-                id={id}
-                className="scroll-mt-24"
-                data-testid={`learn-section-${id}`}
-              >
-                <Card>
-                  <LessonHeading
-                    number={index + 4}
-                    title={section.title}
-                    know={section.know}
-                  />
-                </Card>
-              </section>
-            )
-          })}
+          <section id="iou" className="scroll-mt-24" data-testid="learn-section-iou">
+            <Card>
+              <LessonHeading
+                number={4}
+                title={lessons.sections.iou.title}
+                know={lessons.sections.iou.know}
+              />
+              <div className="mt-5">
+                <p className="mb-4 text-sm leading-relaxed text-secondary">
+                  {lessons.sections.iou.intro}
+                </p>
+                <IouBoard copy={lessons.sections.iou} />
+                <div className="mt-4 rounded-card border border-line bg-surface p-5">
+                  <h3 className="text-lg font-semibold text-primary">
+                    {lessons.sections.iou.purposesTitle}
+                  </h3>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {lessons.sections.iou.purposes.map((purpose) => (
+                      <div
+                        key={purpose.title}
+                        className="rounded-control border border-line bg-panel/60 p-3"
+                      >
+                        <p className="text-sm font-semibold text-primary">
+                          {purpose.title}
+                        </p>
+                        <p className="mt-1 text-sm leading-relaxed text-secondary">
+                          {purpose.body}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <LessonSummary>{lessons.sections.iou.summary}</LessonSummary>
+            </Card>
+          </section>
+
+          <section id="errors" className="scroll-mt-24" data-testid="learn-section-errors">
+            <Card>
+              <LessonHeading
+                number={5}
+                title={lessons.sections.errors.title}
+                know={lessons.sections.errors.know}
+              />
+              <div className="mt-5">
+                <ErrorCaseSection copy={lessons.sections.errors} />
+              </div>
+              <LessonSummary>{lessons.sections.errors.summary}</LessonSummary>
+            </Card>
+          </section>
+
+          <section id="quiz" className="scroll-mt-24" data-testid="learn-section-quiz">
+            <Card>
+              <LessonHeading
+                number={6}
+                title={lessons.sections.quiz.title}
+                know={lessons.sections.quiz.know}
+              />
+            </Card>
+          </section>
         </div>
       </div>
 

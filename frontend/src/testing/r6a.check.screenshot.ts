@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26；修改：R6B 2026-11-26
 // R6A 浏览器自查：直接打开 /learn 自动载入示例、5 步讲解、边缘滤镜、
 // 候选框信息卡、阈值联动、盲道顶点实时重判与恢复，以及知识点卡片锚点回归。
 import path from 'node:path'
@@ -137,7 +137,8 @@ test('直接打开 /learn 自动载入 featured 示例，两种分辨率无横�
       'aria-current',
       'location',
     )
-    await expect(page.getByTestId('lesson-summary')).toHaveCount(3)
+    // R6B 起 IoU 量尺和错误案例两节也有小结，所以小结数量从 3 变成 5。
+    await expect(page.getByTestId('lesson-summary')).toHaveCount(5)
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
