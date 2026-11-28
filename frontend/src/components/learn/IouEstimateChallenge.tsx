@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6B
+﻿// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6B；修改：R6B-fix1 2026-11-28
 import { ArrowRight, Calculator, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 
@@ -25,7 +25,7 @@ function PairPreview({ item }: { item: IouChallengeItem }) {
       aria-label={`第 ${item.id} 组的两个框：黄框固定，蓝框偏移。`}
       data-testid="iou-challenge-preview"
     >
-      <rect x="0" y="0" width="640" height="400" fill="#FAF8F3" />
+      <rect x="0" y="0" width="640" height="400" fill={IOU_BOARD_COLORS.boardBackground} />
       {outlines.map((loop, index) => (
         <path
           key={`preview-union-${index}`}

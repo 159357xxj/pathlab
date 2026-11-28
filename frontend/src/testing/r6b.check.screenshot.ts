@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6B；修改：R6B-fix1 2026-11-28
 // R6B 浏览器自查：IoU 量尺（拖动、缩放、方向键、挑战一、重置）、挑战二四组估计、
 // 错误案例卡片与五种类型、深链接和练习揭晓的 IoU 入口，以及 R6A 三节回归。
 // 全程只读本地示例，不启动后端。
@@ -144,13 +144,13 @@ test('错误案例：卡片、占位提示与五种错误类型的灰色状态',
     '/detect?sample=sample-01',
   )
 
-  // 知识点卡片入口可以展开，并带“去教学页看详细讲解”的锚点。
-  await page.getByTestId('error-case-card-toggle-unknown-class').click()
+  // 知识点卡片入口可以展开，并带“去教学页看详细讲解”的锚点（展开键绑定到 sample-01 这个实例）。
+  await page.getByTestId('error-case-card-toggle-sample-01-unknown-class').click()
   await expect(
-    page.getByTestId('error-case-card-detail-unknown-class'),
+    page.getByTestId('error-case-card-detail-sample-01-unknown-class'),
   ).toBeVisible()
   await expect(
-    page.getByTestId('error-case-card-detail-unknown-class').locator('a'),
+    page.getByTestId('error-case-card-detail-sample-01-unknown-class').locator('a'),
   ).toHaveAttribute('href', '/learn#errors')
 
   // 五种错误类型：有案例的两种高亮，其余三种是灰色“暂无案例”。

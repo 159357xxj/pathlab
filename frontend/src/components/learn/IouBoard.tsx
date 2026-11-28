@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6B
+﻿// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6B；修改：R6B-fix1 2026-11-28
 import { Check, MousePointerClick, RotateCcw } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import type {
@@ -223,7 +223,7 @@ export function IouBoard({ copy }: IouBoardProps) {
                 <rect
                   width={IOU_BOARD_WIDTH}
                   height={IOU_BOARD_HEIGHT}
-                  fill="#FAF8F3"
+                  fill={IOU_BOARD_COLORS.boardBackground}
                   rx="10"
                 />
 
@@ -252,7 +252,7 @@ export function IouBoard({ copy }: IouBoardProps) {
                 <text
                   x={IOU_FIXED_BOX[0] + 6}
                   y={IOU_FIXED_BOX[1] + 20}
-                  fill="#8A6100"
+                  fill={IOU_BOARD_COLORS.boxALabel}
                   fontSize="15"
                   fontWeight="600"
                 >
@@ -266,7 +266,7 @@ export function IouBoard({ copy }: IouBoardProps) {
                   y={boxB[1]}
                   width={boxB[2] - boxB[0]}
                   height={boxB[3] - boxB[1]}
-                  fill="rgba(47, 111, 219, 0.08)"
+                  fill={IOU_BOARD_COLORS.boxBFill}
                   stroke={IOU_BOARD_COLORS.boxB}
                   strokeWidth="3"
                   style={{ cursor: 'move' }}
@@ -290,7 +290,7 @@ export function IouBoard({ copy }: IouBoardProps) {
                   <path
                     key={`union-fill-${index}`}
                     d={closedPath(loop)}
-                    fill="rgba(91, 97, 110, 0.14)"
+                    fill={IOU_BOARD_COLORS.unionFill}
                     stroke="none"
                     style={{ pointerEvents: 'none' }}
                     aria-hidden="true"

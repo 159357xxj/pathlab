@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6B；修改：R6B-fix1 2026-11-28
 import {
   ArrowRight,
   ChevronDown,
@@ -99,10 +99,12 @@ function ErrorCaseThumbnail({ sample }: { sample: Sample }) {
 }
 
 function InlineKnowledgeEntry({
+  caseId,
   cardId,
   expanded,
   onToggle,
 }: {
+  caseId: string
   cardId: string
   expanded: boolean
   onToggle: () => void
@@ -116,12 +118,12 @@ function InlineKnowledgeEntry({
   return (
     <div
       className="rounded-control border border-line bg-panel/60 p-3"
-      data-testid={`error-case-card-${cardId}`}
+      data-testid={`error-case-card-${caseId}-${cardId}`}
     >
       <button
         type="button"
         aria-expanded={expanded}
-        data-testid={`error-case-card-toggle-${cardId}`}
+        data-testid={`error-case-card-toggle-${caseId}-${cardId}`}
         onClick={onToggle}
         className="flex w-full items-center gap-2 rounded-control text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
@@ -145,7 +147,7 @@ function InlineKnowledgeEntry({
       </button>
       <p className="mt-1 text-sm leading-relaxed text-secondary">{card.oneLiner}</p>
       {expanded ? (
-        <div className="mt-1" data-testid={`error-case-card-detail-${cardId}`}>
+        <div className="mt-1" data-testid={`error-case-card-detail-${caseId}-${cardId}`}>
           <p className="text-sm leading-relaxed text-secondary">{card.detail}</p>
           <Link
             to={`/learn${card.learnAnchor}`}
@@ -166,7 +168,8 @@ export function ErrorCaseSection({ copy }: ErrorCaseSectionProps) {
   const [failedIds, setFailedIds] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const [expandedCard, setExpandedCard] = useState<string | null>(null)
+  // 展开状态按“案例实例 + 卡片”记录：多个案例可能是同一种错误类型，只展开被点的那一张。
+  const [expandedEntry, setExpandedEntry] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -322,11 +325,14 @@ export function ErrorCaseSection({ copy }: ErrorCaseSectionProps) {
                         {copy.cardLabel}
                       </p>
                       <InlineKnowledgeEntry
+                        caseId={entry.id}
                         cardId={cardId}
-                        expanded={expandedCard === cardId}
+                        expanded={expandedEntry === `${entry.id}:${cardId}`}
                         onToggle={() =>
-                          setExpandedCard((current) =>
-                            current === cardId ? null : cardId,
+                          setExpandedEntry((current) =>
+                            current === `${entry.id}:${cardId}`
+                              ? null
+                              : `${entry.id}:${cardId}`,
                           )
                         }
                       />
