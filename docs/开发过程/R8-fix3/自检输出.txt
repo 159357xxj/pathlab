@@ -1,0 +1,478 @@
+R8-fix3 自检输出
+
+说明（以下五行是叙述，不是命令输出）：
+1. 本文件是 R8-fix3 重新执行自检的真实输出。R8、R8-fix1、R8-fix2 的旧输出文件均未修改，旧截图未动。
+2. 行数口径统一改为 [IO.File]::ReadAllLines（按真实行数组计数）。上一轮用字符串 Split 时，PowerShell 会把分隔符字符串当成 char[]，于是每个 CRLF 被拆成两个换行，UTF-16 日志因此被算成 2 倍行数；本文件所有行数都用新口径，并在第 0 节列出更正表。
+3. 证据类别：静态检查（不启动服务）／真实服务（127.0.0.1:8000 真实请求）／受控环境（全新授权目录从零安装或测试内禁网模拟）。本文件只保存本轮重新执行的命令输出；从零安装的原始日志属于“补存既有输出”，在第 5 节说明来源、执行时间与哈希。
+4. “原始输出”代码块内的内容未经改写；被省略的部分只写“省略 N 行”，不补写、不概括成叙述。
+5. 本轮没有重新截图、也没有重新做一次从零安装：产品代码/界面本轮未改，截图与安装日志来自上一轮同一份代码（HEAD c255790）；本轮要做的是把既有输出按正确行数留存，而不是制造新证据。
+
+===== 第 0 节：行数更正表（上一轮 vs 本轮真实行数） =====
+说明：这一节是叙述 + 核对结果，行数由 [IO.File]::ReadAllLines 得到；每个文件的 SHA256 也一并列出，便于核对是同一份文件。
+
+| 文件（%TEMP%\pathlab-clone-test\r8fix2-zero-install\ 下） | 编码 | 字节数 | 真实行数 | R8-fix2 当时写的行数 | 更正 | SHA256（前 16 位） |
+|---|---|---|---|---|---|---|
+| setup.raw.log | UTF-16LE(BOM) | 59026 | 306 | 612 | 更正为 306 行（原写法把 CRLF 拆成两个换行，正好是 2 倍） | 4596DF7CD9257691 |
+| raw\fresh-env-start2.log | UTF-16LE(BOM) | 3336 | 33 | 66 | 更正为 33 行（原写法把 CRLF 拆成两个换行，正好是 2 倍） | 1075D34673B76B5C |
+| raw\orig-env-start2.log | UTF-16LE(BOM) | 3332 | 34 | 68 | 更正为 34 行（原写法把 CRLF 拆成两个换行，正好是 2 倍） | E61FB41AEF96AD85 |
+| raw\orig-env-pip-before.txt | UTF-8(BOM) | 1876 | 65 | 65 | 无需更正 | CB67966E31BB6B62 |
+| raw\orig-env-pip-after.txt | UTF-8(BOM) | 1876 | 65 | 65 | 无需更正 | CB67966E31BB6B62 |
+| raw\fresh-env-requests.txt | UTF-8(BOM) | 1224 | 17 | 17 | 无需更正 | B13FE496B9A7C9DC |
+| raw\e2e.txt | UTF-8/raw | 1150 | 21 | 21 | 无需更正 | E8676DE373763776 |
+| raw\test.txt | UTF-8/raw | 2114 | 49 | 49 | 无需更正 | 80F97DB6B306528C |
+
+受影响的三份日志都是 `cmd /c "…" *> file` 重定向产生的 UTF-16LE 文件；UTF-8 的那些（pip 清单、curl 结果、npm 输出）行数本来就正确，未受影响。
+===== 后端 pytest（全部用例） =====
+证据类别：静态检查
+命令：backend\.venv\Scripts\python.exe -m pytest backend -q   [工作目录 D:\PathLab]
+行数口径：ReadAllLines，本文件共 8 行
+原始输出（原始共 8 行，未省略）：
+```
+..........................................................               [100%]
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+58 passed, 1 warning in 17.49s
+```
+结果：退出码 0
+
+===== R8-01 专项回归 pytest（-v） =====
+证据类别：静态检查
+命令：backend\.venv\Scripts\python.exe -m pytest backend/tests/test_offline_decode.py -v   [工作目录 D:\PathLab]
+行数口径：ReadAllLines，本文件共 21 行
+原始输出（原始共 21 行，未省略）：
+```
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0 -- D:\PathLab\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collecting ... collected 6 items
+
+backend/tests/test_offline_decode.py::test_import_does_not_leave_installing_image_open PASSED [ 16%]
+backend/tests/test_offline_decode.py::test_bad_jpeg_returns_chinese_400_without_install PASSED [ 33%]
+backend/tests/test_offline_decode.py::test_bad_png_returns_chinese_400_without_install PASSED [ 50%]
+backend/tests/test_offline_decode.py::test_pristine_open_is_stock_pillow PASSED [ 66%]
+backend/tests/test_offline_decode.py::test_real_images_still_detect PASSED [ 83%]
+backend/tests/test_offline_decode.py::test_cold_start_subprocess_without_pi_heif_and_network PASSED [100%]
+
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 6 passed, 1 warning in 12.65s ========================
+```
+结果：退出码 0
+
+===== 前端 typecheck =====
+证据类别：静态检查
+命令：npm run typecheck   [工作目录 D:\PathLab\frontend]
+行数口径：ReadAllLines，本文件共 4 行
+原始输出（原始共 4 行，未省略）：
+```
+
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+
+```
+结果：退出码 0
+
+===== 前端 lint =====
+证据类别：静态检查
+命令：npm run lint   [工作目录 D:\PathLab\frontend]
+行数口径：ReadAllLines，本文件共 4 行
+原始输出（原始共 4 行，未省略）：
+```
+
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+
+```
+结果：退出码 0
+
+===== 前端 unit test =====
+证据类别：静态检查
+命令：npm run test   [工作目录 D:\PathLab\frontend]
+行数口径：ReadAllLines，本文件共 51 行
+原始输出（原始共 51 行，未省略）：
+```
+
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/geometry.test.ts (17 tests) 10ms
+ ✓ src/lib/quiz.test.ts (10 tests) 10ms
+ ✓ src/lib/iouBoard.test.ts (16 tests) 13ms
+ ✓ src/lib/occupancy.test.ts (21 tests) 12ms
+ ✓ src/lib/imageFileSize.test.ts (6 tests) 46ms
+ ✓ src/store/caseStore.test.ts (9 tests) 13ms
+ ✓ src/content/feedbackTemplates.test.ts (10 tests) 8ms
+ ✓ src/content/iouChallenges.test.ts (6 tests) 12ms
+ ✓ src/lib/iouChallengeValidation.test.ts (6 tests) 12ms
+ ✓ src/content/validationMessages.test.ts (7 tests) 17ms
+ ✓ src/content/quiz.test.ts (5 tests) 9ms
+ ✓ src/lib/compare.test.ts (21 tests) 23ms
+ ✓ src/content/knowledgeCards.test.ts (7 tests) 13ms
+ ✓ src/lib/samples.test.ts (3 tests) 8ms
+ ✓ src/content/lessons.test.ts (10 tests) 12ms
+ ✓ src/lib/practice.test.ts (14 tests) 17ms
+ ✓ src/lib/authorSample.test.ts (19 tests) 31ms
+ ✓ src/lib/detectionResults.test.ts (5 tests) 9ms
+ ✓ src/lib/safeHash.test.ts (3 tests) 7ms
+ ✓ src/lib/knowledgeCardPlacement.test.ts (5 tests) 7ms
+ ✓ src/lib/authorPreviewStatus.test.ts (2 tests) 7ms
+ ✓ src/lib/edgeDetection.test.ts (3 tests) 5ms
+ ✓ src/lib/status.test.ts (2 tests) 4ms
+ ✓ src/lib/image.test.ts (2 tests) 3ms
+ ✓ src/lib/perspectiveDiagram.test.ts (3 tests) 3ms
+ ✓ src/lib/detectionSource.test.ts (3 tests) 3ms
+ ✓ src/lib/detectApi.test.ts (7 tests) 4ms
+ ✓ src/content/sampleErrorContent.test.ts (3 tests) 7ms
+ ✓ src/content/cardOverridesCli.test.ts (2 tests) 924ms
+   ✓ 示例 cardOverrides 的真实 CLI 校验 (2)
+     ✓ 合法卡片 id 覆盖可以通过 553ms
+     ✓ 不存在的卡片 id 非 0 退出，并指出文件、目标和元素 369ms
+ ✓ src/content/iouChallengesCli.test.ts (4 tests) 1598ms
+   ✓ iou_challenges.json 的真实 CLI 检查 (4)
+     ✓ 原文件通过，并在成功信息里报告 4 组 599ms
+     ✓ 坏 JSON 非 0 退出并指出文件 353ms
+     ✓ designIou 与坐标不符时非 0 退出并给出实际值 309ms
+     ✓ 框超出画板时非 0 退出 335ms
+
+ Test Files  30 passed (30)
+      Tests  231 passed (231)
+   Start at  22:14:47
+   Duration  2.12s (import 56%, tests 30%, transform 10%, worker 4%)
+
+```
+结果：退出码 0
+
+===== 前端 build =====
+证据类别：静态检查
+命令：npm run build   [工作目录 D:\PathLab\frontend]
+行数口径：ReadAllLines，本文件共 19 行
+原始输出（原始共 19 行，未省略）：
+```
+
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2473 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:   0.44 kB
+dist/assets/index-BnF1GF2H.css   44.15 kB │ gzip:   8.55 kB
+dist/assets/index-Bop-K0jx.js   968.13 kB │ gzip: 294.42 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.16s
+```
+结果：退出码 0
+
+===== 前端 check:content =====
+证据类别：静态检查
+命令：npm run check:content   [工作目录 D:\PathLab\frontend]
+行数口径：ReadAllLines，本文件共 5 行
+原始输出（原始共 5 行，未省略）：
+```
+
+> pathlab-frontend@0.0.0 check:content
+> node --experimental-strip-types scripts/check-content.ts
+
+内容校验通过：2 个示例、10 张知识点卡片、7 组题目反馈、3 条总结反馈、6 个教学小节、8 道测验题、4 组 IoU 估计题；index.json、示例 JSON、图片、宽高、卡片 id 引用、模板占位符、lessons.json、quiz.json 和 iou_challenges.json 全部一致。
+```
+结果：退出码 0
+
+===== 前端 check:offline（含内置负例自检） =====
+证据类别：静态检查
+命令：npm run check:offline   [工作目录 D:\PathLab\frontend]
+行数口径：ReadAllLines，本文件共 30 行
+原始输出（原始共 30 行，未省略）：
+```
+
+> pathlab-frontend@0.0.0 check:offline
+> node scripts/check-offline.mjs
+
+[离线检查] 内置负例自检通过：12 条（含 8 条必须报错的负例）
+[离线检查] 已扫描 6 个构建文本文件：D:\PathLab\frontend\dist
+[离线检查] 覆盖范围：静态=dist 中的文本文件（字面量请求 + 同文件简单变量解析）；运行时见 npm run e2e 的零外部请求断言
+[离线检查] 请求上下文违规（字面量 + 变量间接）：0 处
+[离线检查] 未登记的外部字符串：0 处
+[离线检查] 放行的命名空间：4 个；放行的库内文本：13 个（均为完全匹配）
+[离线检查] 放行的命名空间（完全匹配）：
+  - http://www.w3.org/1998/Math/MathML
+  - http://www.w3.org/1999/xlink
+  - http://www.w3.org/2000/svg
+  - http://www.w3.org/XML/1998/namespace
+[离线检查] 放行的库内文本（完全匹配，已写明来源）：
+  - http://[${e}]（zod 校验 IPv6 字面量时拼的测试字符串，不发起请求）
+  - http://json-schema.org/draft-04/schema#（zod 内部 JSON Schema $id 常量）
+  - http://json-schema.org/draft-07/schema#（zod 内部 JSON Schema $id 常量）
+  - http://localhost（开发用默认地址，生产页面不会用到）
+  - https://github.com/konvajs/react-konva/issues/194（konva 报错文本里的 issue 链接）
+  - https://github.com/konvajs/react-konva/issues/256（konva 报错文本里的 issue 链接）
+  - https://github.com/ungap/url-search-params.（ungap polyfill 注释里的仓库地址）
+  - https://json-schema.org/draft/2020-12/schema（zod 内部 JSON Schema $id 常量）
+  - https://konvajs.github.io/docs/react/DOM_Portal.html（konva 报错文本里的文档链接）
+  - https://konvajs.org/docs/posts/Tainted_Canvas.html.（konva 报错文本里的文档链接）
+  - https://react.dev/errors/（React 报错页链接前缀，只在控制台文本里）
+  - https://reactrouter.com/en/main/routers/picking-a-router.（react-router 警告文本里的文档链接）
+  - https://tailwindcss.com（Tailwind 注释里的官网地址）
+[离线检查] 通过：构建产物里没有任何外部网络请求。
+```
+结果：退出码 0
+
+===== 前端 e2e（8000 单端口，start.bat 同款命令） =====
+证据类别：真实服务
+命令：npm run e2e   [工作目录 D:\PathLab\frontend]
+行数口径：ReadAllLines，本文件共 21 行
+原始输出（原始共 21 行，未省略）：
+```
+
+> pathlab-frontend@0.0.0 e2e
+> playwright test --config=src/testing/playwright.r8.config.ts r8.smoke
+
+[WebServer] INFO:     Started server process [35660]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+
+Running 6 tests using 1 worker
+
+(node:33144) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r8.smoke.ts:76:1 › R8 冒烟：首页、说明页、单页路由，且不请求任何外部资源 (3.7s)
+  ok 2 src\testing\r8.smoke.ts:112:1 › R8 冒烟：预设示例检测页 (862ms)
+  ok 3 src\testing\r8.smoke.ts:141:1 › R8 冒烟：上传检测（真实后端推理） (1.7s)
+  ok 4 src\testing\r8.smoke.ts:178:1 › R8 冒烟：先猜后看练习走完整流程 (2.3s)
+  ok 5 src\testing\r8.smoke.ts:190:1 › R8 冒烟：教学页每一节都能打开 (960ms)
+  ok 6 src\testing\r8.smoke.ts:235:1 › R8 冒烟：互动测验走完整流程 (2.8s)
+
+  6 passed (20.4s)
+```
+结果：退出码 0
+
+===== 前端 e2e:r7-offline（后端关闭） =====
+证据类别：真实浏览器、无后端
+命令：npm run e2e:r7-offline   [工作目录 D:\PathLab\frontend]
+行数口径：ReadAllLines，本文件共 30 行
+原始输出（原始共 30 行，未省略）：
+```
+
+> pathlab-frontend@0.0.0 e2e:r7-offline
+> playwright test --config=src/testing/playwright.r7.config.ts r7.smoke
+
+[WebServer] (node:7860) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:25608) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 22:15:19 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+  ok 1 src\testing\r7.smoke.ts:32:1 › R7 冒烟：首页 → 练习 → 测验（后端关闭） (5.8s)
+[WebServer] 22:15:24 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+[WebServer] 22:15:24 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+[WebServer] 22:15:25 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+[WebServer] 22:15:25 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+  ok 2 src\testing\r7.smoke.ts:76:1 › R7 冒烟：异常页面与错误边界 (1.9s)
+
+  2 passed (10.8s)
+```
+结果：退出码 0
+
+===== 从零安装 setup.bat 的原始日志（补存既有输出，正确行数 306，前 20 + 末 40，省略 246） =====
+证据类别：补存既有输出（上一轮 R8-fix2 执行时产生的原始日志，本轮未重新执行、未改写）
+命令（产生这份日志时的命令）：cd %TEMP%\pathlab-clone-test\r8fix2-zero-install ; cmd /c "setup.bat < nul" *> setup.raw.log
+原始文件：C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\setup.raw.log
+执行时间（文件最后写入时间）：2026-11-28 20:14:39（R8-fix2 执行时的文件写入时间）
+原始文件 SHA256：4596DF7CD9257691236DE845F5C43F8686D88A1E739A1B4D0537E58C2B4C15C0
+行数口径：ReadAllLines，本文件共 306 行
+原始输出（原始共 306 行：保留前 20 行 + 末 40 行，省略 246 行）：
+```
+==========================================================
+ PathLab setup - first time installation
+ Project folder: C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\
+ This step needs internet access. It only has to run once.
+==========================================================
+
+[1/6] Checking Python ...
+  [OK] Python found: py -3.11
+
+[2/6] Checking Node.js and npm ...
+  [OK] Node.js v24.19.0
+
+[3/6] Preparing Python virtual environment (backend\.venv) ...
+  [OK] Created backend\.venv
+
+[4/6] Installing Python dependencies (this can take several minutes) ...
+  Installing PyTorch CPU build from the official CPU wheel index ...
+Looking in indexes: https://download.pytorch.org/whl/cpu
+Collecting torch==2.15.0+cpu
+  Using cached https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp311-cp311-win_amd64.whl.metadata (36 kB)
+……（原始共 306 行，已省略 246 行）……
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 4% ╸─────────── 272.0KB/5.4MB 535.2KB/s 0.5s<9.7s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 5% ╸─────────── 320.0KB/5.4MB 423.4KB/s 0.8s<12.2s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 10% ━─────────── 576.0KB/5.4MB 2.4MB/s 0.9s<2.0s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 11% ━─────────── 608.0KB/5.4MB 368.0KB/s 1.0s<13.2s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 12% ━─────────── 672.0KB/5.4MB 383.7KB/s 1.2s<12.5s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 16% ━╸────────── 912.0KB/5.4MB 2.3MB/s 1.3s<2.0s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 16% ━━────────── 928.0KB/5.4MB 304.4KB/s 1.4s<15.0s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 18% ━━────────── 1008.0KB/5.4MB 354.5KB/s 1.6s<12.6s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 19% ━━────────── 1.0/5.4MB 332.6KB/s 1.8s<13.3s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 23% ━━╸───────── 1.3/5.4MB 1.0MB/s 2.0s<4.0s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 26% ━━━───────── 1.4/5.4MB 419.3KB/s 2.2s<9.6s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 28% ━━━───────── 1.5/5.4MB 542.8KB/s 2.4s<7.2s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 32% ━━━╸──────── 1.7/5.4MB 1.3MB/s 2.5s<2.7s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 33% ━━━━──────── 1.8/5.4MB 596.6KB/s 2.6s<6.1s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 37% ━━━━──────── 2.0/5.4MB 1.2MB/s 2.8s<2.9s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 39% ━━━━╸─────── 2.1/5.4MB 600.7KB/s 3.0s<5.5s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 42% ━━━━━─────── 2.2/5.4MB 1.1MB/s 3.1s<2.9s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 47% ━━━━━╸────── 2.6/5.4MB 3.1MB/s 3.2s<0.9s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 50% ━━━━━━────── 2.7/5.4MB 1.2MB/s 3.3s<2.2s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 53% ━━━━━━────── 2.9/5.4MB 652.6KB/s 3.6s<3.9s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 60% ━━━━━━━───── 3.2/5.4MB 2.4MB/s 3.7s<0.9s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 63% ━━━━━━━╸──── 3.4/5.4MB 1.5MB/s 3.8s<1.3s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 65% ━━━━━━━╸──── 3.5/5.4MB 1.4MB/s 4.0s<1.3s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 70% ━━━━━━━━──── 3.8/5.4MB 1.5MB/s 4.1s<1.1s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 70% ━━━━━━━━──── 3.8/5.4MB 492.4KB/s 4.3s<3.3s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 75% ━━━━━━━━━─── 4.0/5.4MB 1.6MB/s 4.4s<0.8s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 79% ━━━━━━━━━─── 4.2/5.4MB 1.7MB/s 4.5s<0.7s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 85% ━━━━━━━━━━── 4.6/5.4MB 1.6MB/s 4.7s<0.5s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 92% ━━━━━━━━━━━─ 5.0/5.4MB 1.7MB/s 5.0s<0.2s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 98% ━━━━━━━━━━━╸ 5.3/5.4MB 3.4MB/s 5.1s<0.0s
+[KDownloading https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11n.pt to 'C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt': 100% ━━━━━━━━━━━━ 5.4MB 1.1MB/s 5.1s
+模型已就绪：C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\backend\models\yolo11n.pt
+  [OK] Model file is ready.
+
+==========================================================
+ Installation finished. From now on, double-click start.bat
+ to launch PathLab at http://127.0.0.1:8000
+==========================================================
+
+Press any key to continue . . . 
+```
+结果：六步全部 [OK]，末尾打印 Installation finished；完整 306 行另存为本目录的「补存_setup原始日志_306行.txt」
+
+===== 从零环境 start.bat 日志（补存既有输出，正确行数 33） =====
+证据类别：补存既有输出（上一轮 R8-fix2 执行时产生的原始日志，本轮未重新执行、未改写）
+命令（产生这份日志时的命令）：cd %TEMP%\pathlab-clone-test\r8fix2-zero-install ; cmd /c "start.bat < nul" *> raw\fresh-env-start2.log
+原始文件：C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\raw\fresh-env-start2.log
+执行时间（文件最后写入时间）：2026-11-28 20:19:07
+原始文件 SHA256：1075D34673B76B5CAF8A8B8E891ED51D0522ECA8432CA50893FB6FEAA6540850
+行数口径：ReadAllLines，本文件共 33 行
+原始输出（原始共 33 行，未省略）：
+```
+==========================================================
+ PathLab launcher
+ Project folder: C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\
+==========================================================
+
+[OK] Starting the server. The browser will open by itself in a few seconds.
+     Address: http://127.0.0.1:8000
+
+     Keep this window open while demonstrating.
+     Closing this window stops the website.
+
+cmd : INFO:     Started server process [4752]
+所在位置 行:4 字符: 1
++ cmd /c "start.bat < nul" *> (Join-Path $rawDir 'fresh-env-start2.log' ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO:     Started server process [4752]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:2044 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:12706 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:12706 - "GET /assets/index-Bop-K0jx.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:9744 - "GET /assets/index-BnF1GF2H.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:12706 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:12706 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:10302 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:10303 - "POST /api/detect HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:10304 - "POST /api/detect HTTP/1.1" 200 OK
+
+The server has stopped. You can close this window.
+Press any key to continue . . . 
+```
+结果：uvicorn 启动成功，日志里没有任何 pip/下载行
+
+===== 原开发环境 start.bat 日志（补存既有输出，正确行数 34） =====
+证据类别：补存既有输出（上一轮 R8-fix2 执行时产生的原始日志，本轮未重新执行、未改写）
+命令（产生这份日志时的命令）：cd D:\PathLab ; cmd /c "start.bat < nul" *> raw\orig-env-start2.log
+原始文件：C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\r8fix2-zero-install\raw\orig-env-start2.log
+执行时间（文件最后写入时间）：2026-11-28 20:19:45
+原始文件 SHA256：E61FB41AEF96AD854942902224878822A912360350CC6F8527A3CFD8CE960FF9
+行数口径：ReadAllLines，本文件共 34 行
+原始输出（原始共 34 行，未省略）：
+```
+==========================================================
+ PathLab launcher
+ Project folder: D:\PathLab\
+==========================================================
+
+[OK] Starting the server. The browser will open by itself in a few seconds.
+     Address: http://127.0.0.1:8000
+
+     Keep this window open while demonstrating.
+     Closing this window stops the website.
+
+cmd : INFO:     Started server process [36616]
+所在位置 行:6 字符: 1
++ cmd /c "start.bat < nul" *> (Join-Path $rawDir 'orig-env-start2.log')
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO:     Started server process [36616]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:4748 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5681 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5681 - "GET /assets/index-Bop-K0jx.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:14429 - "GET /assets/index-BnF1GF2H.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:14429 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:8304 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:13304 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:13305 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:13306 - "POST /api/detect HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:13307 - "POST /api/detect HTTP/1.1" 200 OK
+
+The server has stopped. You can close this window.
+Press any key to continue . . . 
+```
+结果：uvicorn 启动成功，日志里没有任何 pip/下载行
+
+===== 第 5 节：补存文件的说明（叙述，不是命令输出） =====
+- 「补存_setup原始日志_306行.txt」是 setup.raw.log 的逐行副本：用 [IO.File]::ReadAllLines 读出 306 行后按 UTF-8（无 BOM）写回，逐行比对完全一致（脚本输出 line-by-line identical: True）。
+- 原始文件本身没有动过：仍是 %TEMP%\pathlab-clone-test\r8fix2-zero-install\setup.raw.log，59026 字节、UTF-16LE BOM、SHA256 4596DF7CD9257691236DE845F5C43F8686D88A1E739A1B4D0537E58C2B4C15C0（与审核给出的值一致）。
+- 补存副本因为换成了 UTF-8 编码，字节不同、SHA256 也不同：49525BF53B48580E3E7C52820B34B08007A285C263D45A8E16915CDE5EC03C1E，30410 字节，306 行。
+- 上一轮把这些 UTF-16 日志算成 2 倍行数（306→612、33→66、34→68），因此“省略 552/6/8 行”的数字也是错的；正确是省略 246/0/0 行（后两份不足 60 行，全文保留）。
+- 原环境 pip 清单「运行前/运行后」两个文件的 SHA256 完全相同（CB67966E31BB6B62…），可以作为“运行阶段没有新增/升级任何包”的直接证据。
+- 本轮没有重新截图、没有重新从零安装：产品代码与界面未改（HEAD 仍是上一轮验证过的 c255790 之后无产品改动），本轮只修留痕口径。需要新截图时可随时重跑 npm run screenshots:r8。
