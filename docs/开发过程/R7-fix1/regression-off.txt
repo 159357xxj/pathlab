@@ -1,0 +1,201 @@
+﻿===== 后端已关闭，运行 R3A / R5A / R5B / R6A / R6B 回归 =====
+
+===== npm run check:r3a =====
+
+> pathlab-frontend@0.0.0 check:r3a
+> playwright test --config=src/testing/playwright.r3a.config.ts r3a.check
+
+node.exe : [WebServer] (node:45476) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] INFO:     Started server process [34528]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+
+Running 8 tests using 1 worker
+
+(node:41452) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r3a.check.screenshot.ts:123:3 › PathLab R3A 交互自查 › EXIF Orientation=6 的测试图上传后显示为 600×800 (1.1s)
+  x  2 src\testing\r3a.check.screenshot.ts:146:3 › PathLab R3A 交互自查 › 相离间隔的连点只加点，起点、双击与完成按钮都能闭合 (3.2s)
+(node:32652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  3 src\testing\r3a.check.screenshot.ts:205:3 › PathLab R3A 交互自查 › 上传校验、图层、自交拦截、Esc、撤销、删除选中和清除 (4.9s)
+(node:38408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 4 src\testing\r3a.check.screenshot.ts:329:3 › PathLab R3A 交互自查 › 键盘可以选中并删除指定盲道区域 (3.1s)
+  ok 5 src\testing\r3a.check.screenshot.ts:418:3 › PathLab R3A 交互自查 › 1366×768 下多行区域列表可点击、可聚焦且不被页脚遮挡 (17.0s)
+  ok 6 src\testing\r3a.check.screenshot.ts:655:3 › PathLab R3A 交互自查 › 切换教学页后仍显示同一张当前图片 (2.3s)
+  ok 7 src\testing\r3a.check.screenshot.ts:695:3 › PathLab R3A 交互自查 › 首页、说明页、导航和后端状态点正常 (1.4s)
+  ok 8 src\testing\r3a.check.screenshot.ts:711:3 › PathLab R3A 交互自查 › 辅助文字不小于 14px，间距是 4 的倍数 (2.2s)
+
+
+  1) src\testing\r3a.check.screenshot.ts:146:3 › PathLab R3A 交互自查 › 相离间隔的连点只加点，起点、双击与完成按钮都能闭合 ──────
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: '完成' }) resolved to 2 elements:
+        1) <button type="button" class="inline-flex items-center justify-center gap-2 rounded-control font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 border border-line bg-surface text-primary hover:bg-surface-hover active:bg-surface-active h-10 px-4 text-sm">…</button> aka getByRole('button', { name: '完成', exact: true })
+        2) <button type="button" data-testid="keyboard-draw-finish" class="inline-flex items-center justify-center gap-2 rounded-control font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 bg-brand text-primary shadow-card hover:bg-brand-hover active:bg-brand-active h-10 px-4 text-sm">…</button> aka getByTestId('keyboard-draw-finish')
+
+    Call log:
+      - waiting for getByRole('button', { name: '完成' })
+
+
+      161 |     // 300ms：同样不能自动闭合，改用“完成”按钮闭合
+      162 |     await clickFivePoints(page, 300, FIVE_POINT_LAYOUT)
+    > 163 |     await page.getByRole('button', { name: '完成' }).click()
+          |                                                    ^
+      164 |     state = await draftState(page)
+      165 |     expect(state.drawing, '点“完成”后应结束绘制').toBe(false)
+      166 |     await expect(page.getByTestId('polygon-count')).toHaveText('1 个')
+        at D:\PathLab\frontend\src\testing\r3a.check.screenshot.ts:163:52
+
+    Error Context: test-results\r3a.check.screenshot.ts-Pa-75c72-查-相离间隔的连点只加点，起点、双击与完成按钮都能闭合\error-context.md
+
+  2) src\testing\r3a.check.screenshot.ts:205:3 › PathLab R3A 交互自查 › 上传校验、图层、自交拦截、Esc、撤销、删除选中和清除 ────
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: '完成' }) resolved to 2 elements:
+        1) <button type="button" class="inline-flex items-center justify-center gap-2 rounded-control font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 border border-line bg-surface text-primary hover:bg-surface-hover active:bg-surface-active h-10 px-4 text-sm">…</button> aka getByRole('button', { name: '完成', exact: true })
+        2) <button type="button" data-testid="keyboard-draw-finish" class="inline-flex items-center justify-center gap-2 rounded-control font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 bg-brand text-primary shadow-card hover:bg-brand-hover active:bg-brand-active h-10 px-4 text-sm">…</button> aka getByTestId('keyboard-draw-finish')
+
+    Call log:
+      - waiting for getByRole('button', { name: '完成' })
+
+
+      267 |     await page.getByRole('button', { name: '关闭提示' }).click()
+      268 |
+    > 269 |     await page.getByRole('button', { name: '完成' }).click()
+          |                                                    ^
+      270 |     await expect(page.getByTestId('polygon-count')).toHaveText('1 个')
+      271 |     await expect(page.getByRole('button', { name: '删除选中' })).toBeEnabled()
+      272 |
+        at D:\PathLab\frontend\src\testing\r3a.check.screenshot.ts:269:52
+
+    Error Context: test-results\r3a.check.screenshot.ts-Pa-725a0-上传校验、图层、自交拦截、Esc、撤销、删除选中和清除\error-context.md
+
+  2 failed
+    src\testing\r3a.check.screenshot.ts:146:3 › PathLab R3A 交互自查 › 相离间隔的连点只加点，起点、双击与完成按钮都能闭合 ───────
+    src\testing\r3a.check.screenshot.ts:205:3 › PathLab R3A 交互自查 › 上传校验、图层、自交拦截、Esc、撤销、删除选中和清除 ─────
+  6 passed (48.5s)
+
+
+===== npm run check:r5a =====
+
+> pathlab-frontend@0.0.0 check:r5a
+> playwright test --config=src/testing/playwright.r5a.config.ts r5a.check
+
+node.exe : [WebServer] (node:15596) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+(node:39580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r5a.check.screenshot.ts:97:1 › R5A 预设示例：自动卡片、漏检虚线框、单张展开和总开关 (2.1s)
+  ok 2 src\testing\r5a.check.screenshot.ts:194:1 › R5A 卡片可关闭，展开任何一张时其他卡片都收成胶囊 (1.5s)
+  ok 3 src\testing\r5a.check.screenshot.ts:234:1 › R5A 上传图片：每种“我觉得 AI 错了”显示对应卡片和说明 (1.8s)
+  ok 4 src\testing\r5a.check.screenshot.ts:302:1 › R5A 两种分辨率卡片不挡目标，窗口缩放后位置重算 (1.9s)
+  ok 5 src\testing\r5a.check.screenshot.ts:323:1 › R5A 预设示例回归：阈值、画廊和盲道拖动后卡片正常内嵌或安全停靠 (1.9s)
+
+  5 passed (12.4s)
+
+
+===== npm run check:r5b =====
+
+> pathlab-frontend@0.0.0 check:r5b
+> playwright test --config=src/testing/playwright.r5b.config.ts r5b.check
+
+node.exe : [WebServer] (node:12868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:31200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 14:13:38 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+[WebServer] 14:13:38 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+  ok 1 src\testing\r5b.check.screenshot.ts:18:1 › R5B 首页入口与示例 A：隐藏 AI 判断、两题全对、锥桶漏检和总结 (3.2s)
+  ok 2 src\testing\r5b.check.screenshot.ts:142:1 › R5B 示例 B：四种反馈分支、知识点卡片按钮和 3/5 总结 (2.6s)
+  ok 3 src\testing\r5b.check.screenshot.ts:211:1 › R5B 数字键选择、回车看答案和进入下一题 (1.2s)
+  ok 4 src\testing\r5b.check.screenshot.ts:239:1 › R5B 检测页入口、退出练习和换一张示例 (3.9s)
+
+  4 passed (14.1s)
+
+
+===== npm run check:r6a =====
+
+> pathlab-frontend@0.0.0 check:r6a
+> playwright test --config=src/testing/playwright.r6a.config.ts r6a.check
+
+node.exe : [WebServer] (node:46500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 9 tests using 1 worker
+
+(node:33548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r6a.check.screenshot.ts:97:1 › 直接打开 /learn 自动载入 featured 示例，两种分辨率无横向滚动 (2.4s)
+  ok 2 src\testing\r6a.check.screenshot.ts:156:1 › 从检测页进入教学模式沿用同一案例 (1.4s)
+  ok 3 src\testing\r6a.check.screenshot.ts:174:1 › 分步讲解五步可切换，边缘滤镜有教学示意，候选框可点开信息卡 (2.1s)
+  ok 4 src\testing\r6a.check.screenshot.ts:304:1 › 置信度阈值：计数、竖线和 0.05 / 0.8 两个实验同步变化 (2.0s)
+  ok 5 src\testing\r6a.check.screenshot.ts:367:1 › 盲道演示：拖动顶点实时更新，恢复按钮还原 (2.2s)
+  ok 6 src\testing\r6a.check.screenshot.ts:431:1 › 非占位预设示例标为预存的模型真实输出 (1.6s)
+  ok 7 src\testing\r6a.check.screenshot.ts:485:1 › 上传图片真实分支显示模型真实输出，不残留占位声明 (2.2s)
+  ok 8 src\testing\r6a.check.screenshot.ts:557:1 › 左上角小框：来源标签不遮挡，真实鼠标与键盘都能打开信息卡 (2.7s)
+  ok 9 src\testing\r6a.check.screenshot.ts:623:1 › 知识点卡片跳转到 #steps、#threshold、#polygon 后定位正确 (2.4s)
+
+  9 passed (22.3s)
+
+
+===== npm run check:r6b =====
+
+> pathlab-frontend@0.0.0 check:r6b
+> playwright test --config=src/testing/playwright.r6b.config.ts r6b.check
+
+node.exe : [WebServer] (node:38140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:43516) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r6b.check.screenshot.ts:11:1 › IoU 量尺：初始值、鼠标拖动、四角缩放、方向键、挑战一与重置 (2.8s)
+  ok 2 src\testing\r6b.check.screenshot.ts:72:1 › 挑战二：四组先用滑块估计，再揭晓实际值与误差 (2.0s)
+  ok 3 src\testing\r6b.check.screenshot.ts:118:1 › 错误案例：卡片、占位提示与五种错误类型的灰色状态 (1.7s)
+  ok 4 src\testing\r6b.check.screenshot.ts:177:1 › 回归：深链接、练习揭晓的 IoU 入口与 R6A 三节 (3.1s)
+
+  4 passed (12.9s)
+

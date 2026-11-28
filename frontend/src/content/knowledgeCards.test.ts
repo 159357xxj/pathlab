@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix1 2026-11-24；修改：R5A-fix2 2026-11-24
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix1 2026-11-24；修改：R5A-fix2 2026-11-24；修改：R7-fix1 2026-11-28
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -19,7 +19,8 @@ describe('知识点卡片内容', () => {
     expect(cards).toHaveLength(10)
     expect(new Set(cards.map((card) => card.id)).size).toBe(10)
     for (const card of cards) {
-      expect(card.draft).toBe(true)
+      // draft 只是审核状态：草稿和定稿都要能通过其余完整性检查。
+      expect(typeof card.draft).toBe('boolean')
       expect(['error', 'concept']).toContain(card.kind)
       expect(card.title.length).toBeGreaterThan(0)
       expect(Array.from(card.oneLiner).length).toBeLessThanOrEqual(30)
@@ -97,6 +98,23 @@ describe('知识点卡片内容', () => {
     ).toBe(true)
     expect(
       knowledgeCardSchema.safeParse({ ...base, detail: '字'.repeat(121) }).success,
+    ).toBe(false)
+  })
+
+  it('草稿和定稿都能通过校验，完整性要求不因 draft 放宽', () => {
+    const card = cards[0]
+    expect(knowledgeCardSchema.safeParse({ ...card, draft: true }).success).toBe(true)
+    expect(knowledgeCardSchema.safeParse({ ...card, draft: false }).success).toBe(true)
+    // draft 改成 false 也不能让空标题、超长正文通过。
+    expect(knowledgeCardSchema.safeParse({ ...card, draft: false, title: '' }).success).toBe(
+      false,
+    )
+    expect(
+      knowledgeCardSchema.safeParse({ ...card, draft: false, detail: '字'.repeat(121) })
+        .success,
+    ).toBe(false)
+    expect(
+      knowledgeCardSchema.safeParse({ ...card, draft: false, learnAnchor: '#unknown' }).success,
     ).toBe(false)
   })
 })

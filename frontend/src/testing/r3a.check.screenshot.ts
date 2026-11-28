@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R4A 2026-11-22；修改：R7 2026-11-28
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R4A 2026-11-22；修改：R7 2026-11-28；修改：R7-fix1 2026-11-28
 // R3A 交互自查（修复轮补齐）：
 // 1) 单击间隔 100/300/500ms 的五点绘制不再自动闭合，双击只在同位置生效；
 // 2) 逐一检查草稿顶点数、isDrawing 与最后的顶点数；
@@ -160,7 +160,7 @@ test.describe('PathLab R3A 交互自查', () => {
 
     // 300ms：同样不能自动闭合，改用“完成”按钮闭合
     await clickFivePoints(page, 300, FIVE_POINT_LAYOUT)
-    await page.getByRole('button', { name: '完成' }).click()
+    await page.getByRole('button', { name: '完成', exact: true }).click()
     state = await draftState(page)
     expect(state.drawing, '点“完成”后应结束绘制').toBe(false)
     await expect(page.getByTestId('polygon-count')).toHaveText('1 个')
@@ -266,7 +266,7 @@ test.describe('PathLab R3A 交互自查', () => {
     expect(state.draft, '交叉的那一步不应加点').toBe(4)
     await page.getByRole('button', { name: '关闭提示' }).click()
 
-    await page.getByRole('button', { name: '完成' }).click()
+    await page.getByRole('button', { name: '完成', exact: true }).click()
     await expect(page.getByTestId('polygon-count')).toHaveText('1 个')
     await expect(page.getByRole('button', { name: '删除选中' })).toBeEnabled()
 
@@ -306,7 +306,7 @@ test.describe('PathLab R3A 交互自查', () => {
     await clickImagePoint(page, 0.3, 0.12)
     await clickImagePoint(page, 0.42, 0.12)
     await clickImagePoint(page, 0.44, 0.24)
-    await page.getByRole('button', { name: '完成' }).click()
+    await page.getByRole('button', { name: '完成', exact: true }).click()
     await expect(page.getByTestId('polygon-count')).toHaveText('2 个')
     await page.getByRole('button', { name: '撤销' }).click()
     await expect(page.getByTestId('polygon-count')).toHaveText('1 个')

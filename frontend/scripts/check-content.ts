@@ -1,9 +1,10 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4B-fix1 2026-11-23；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24；修改：R5B 2026-11-25；修改：R5B-fix1 2026-11-25；修改：R6A 2026-11-26；修改：R7 2026-11-28
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4B-fix1 2026-11-23；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24；修改：R5B 2026-11-25；修改：R5B-fix1 2026-11-25；修改：R6A 2026-11-26；修改：R7 2026-11-28；修改：R7-fix1 2026-11-28
 /**
- * 校验 frontend/public/samples 下的全部预设示例、知识点卡片、反馈模板、教学文案和测验题库。
+ * 校验 frontend/public/samples 下的全部预设示例、知识点卡片、反馈模板、教学文案、测验题库和 IoU 挑战。
  * 运行：npm run check:content
  * 也可传入一个临时示例目录：node scripts/check-content.ts <目录>
  * 不依赖浏览器或后端；图片只读文件头，不加载到内存解码。
+ * 自查脚本可以用环境变量 PATHLAB_IOU_CHALLENGES_PATH 指向一份临时 iou_challenges.json。
  */
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
@@ -30,6 +31,7 @@ import {
   imageSizeFromBuffer,
   type ImageSize,
 } from '../src/lib/imageFileSize.ts'
+import { checkIouChallenges } from '../src/lib/iouChallengeValidation.ts'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const FRONTEND_ROOT = path.resolve(HERE, '..')
@@ -43,6 +45,9 @@ const FEEDBACK_PATH = path.join(
 )
 const LESSONS_PATH = path.join(FRONTEND_ROOT, 'src', 'content', 'lessons.json')
 const QUIZ_PATH = path.join(FRONTEND_ROOT, 'src', 'content', 'quiz.json')
+const IOU_CHALLENGES_PATH = process.env.PATHLAB_IOU_CHALLENGES_PATH
+  ? path.resolve(process.env.PATHLAB_IOU_CHALLENGES_PATH)
+  : path.join(FRONTEND_ROOT, 'src', 'content', 'iou_challenges.json')
 const SAMPLES_DIR = process.argv[2]
   ? path.resolve(process.argv[2])
   : DEFAULT_SAMPLES_DIR
@@ -105,6 +110,21 @@ async function readLessons(): Promise<{ body?: unknown; errors: string[] }> {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     return { errors: [`lessons.json 不是有效的 JSON：${message}`] }
+  }
+}
+
+async function readIouChallenges(): Promise<{ body?: unknown; errors: string[] }> {
+  let text: string
+  try {
+    text = await readFile(IOU_CHALLENGES_PATH, 'utf8')
+  } catch {
+    return { errors: ['找不到 src/content/iou_challenges.json'] }
+  }
+  try {
+    return { body: JSON.parse(text) as unknown, errors: [] }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { errors: [`iou_challenges.json 不是有效的 JSON：${message}`] }
   }
 }
 
@@ -282,6 +302,18 @@ if (quizRead.body !== undefined) {
   }
 }
 
+const iouRead = await readIouChallenges()
+errors.push(...iouRead.errors)
+let iouChallengeCount = 0
+if (iouRead.body !== undefined) {
+  const iouErrors = checkIouChallenges(iouRead.body)
+  errors.push(...iouErrors)
+  if (iouErrors.length === 0) {
+    const items = (iouRead.body as { items?: unknown[] }).items
+    iouChallengeCount = Array.isArray(items) ? items.length : 0
+  }
+}
+
 const indexRead = await readJson('index.json')
 errors.push(...indexRead.errors)
 
@@ -419,6 +451,6 @@ if (errors.length > 0) {
   process.exitCode = 1
 } else {
   console.log(
-    `内容校验通过：${entries.length} 个示例、${cardIds.size} 张知识点卡片、${feedbackPairCount} 组题目反馈、${summaryFeedbackCount} 条总结反馈、${lessonSectionCount} 个教学小节、${quizCount} 道测验题；index.json、示例 JSON、图片、宽高、卡片 id 引用、模板占位符、lessons.json 和 quiz.json 全部一致。`,
+    `内容校验通过：${entries.length} 个示例、${cardIds.size} 张知识点卡片、${feedbackPairCount} 组题目反馈、${summaryFeedbackCount} 条总结反馈、${lessonSectionCount} 个教学小节、${quizCount} 道测验题、${iouChallengeCount} 组 IoU 估计题；index.json、示例 JSON、图片、宽高、卡片 id 引用、模板占位符、lessons.json、quiz.json 和 iou_challenges.json 全部一致。`,
   )
 }

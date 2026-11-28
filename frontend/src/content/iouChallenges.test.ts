@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6B；修改：R7-fix1 2026-11-28
 import { describe, expect, it } from 'vitest'
 
 import { iou } from '../lib/geometry'
@@ -7,9 +7,26 @@ import { iouChallengeItems, iouChallenges } from './iouChallenges'
 import { iouChallengesSchema } from './iouChallengeSchema'
 
 describe('挑战二的框数据', () => {
-  it('通过 schema 且标记为草稿', () => {
-    expect(iouChallengesSchema.parse(iouChallenges).draft).toBe(true)
+  it('通过 schema，draft 是 true 或 false，四组框都还在', () => {
+    expect(typeof iouChallengesSchema.parse(iouChallenges).draft).toBe('boolean')
     expect(iouChallengeItems).toHaveLength(4)
+  })
+
+  it('定稿（draft: false）也能通过，组数、坐标和 designIou 约束不变', () => {
+    const raw = iouChallenges as unknown as Record<string, unknown>
+    expect(iouChallengesSchema.safeParse({ ...raw, draft: false }).success).toBe(true)
+    const items = iouChallenges.items
+    expect(
+      iouChallengesSchema.safeParse({ ...raw, draft: false, items: items.slice(0, 3) })
+        .success,
+    ).toBe(false)
+    expect(
+      iouChallengesSchema.safeParse({
+        ...raw,
+        draft: false,
+        items: [{ ...items[0], designIou: 1.5 }, ...items.slice(1)],
+      }).success,
+    ).toBe(false)
   })
 
   it('每组的实际 IoU 与自己标注的 designIou 相差不超过 0.02', () => {

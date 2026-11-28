@@ -1,0 +1,118 @@
+﻿# PathLab R7-fix1 自检输出（真实命令输出，开始时间 2026-11-28 14:00）
+
+## 1. 前端：typecheck / lint / test / build / check:content / e2e / 生产预览自查
+（在 D:\PathLab\frontend 运行；完整输出见 frontend-selfcheck.txt）
+===== npm run typecheck =====
+
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+
+
+===== npm run lint =====
+
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+===== npm run test =====
+
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+……（已省略 96 行）……
+[WebServer] 14:19:02 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+  ok 1 src\testing\r7.smoke.ts:32:1 › R7 冒烟：首页 → 练习 → 测验（后端关闭） (6.7s)
+[WebServer] 14:19:08 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+[WebServer] 14:19:09 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+  ok 2 src\testing\r7.smoke.ts:76:1 › R7 冒烟：异常页面与错误边界 (2.1s)
+
+  2 passed (12.5s)
+
+===== npm run check:r7-fix1-prod（先 build） =====
+
+> pathlab-frontend@0.0.0 check:r7-fix1-prod
+> playwright test --config=src/testing/playwright.r7-fix1-prod.config.ts r7-fix1.prod.check
+
+node.exe : [WebServer] (node:13948) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:44936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r7-fix1.prod.check.ts:7:1 › 生产预览：坏锚点不白屏，免责声明和首页入口都在 (2.4s)
+[WebServer] 14:19:17 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+  ok 2 src\testing\r7-fix1.prod.check.ts:18:1 › 生产预览：开发专用页面与崩溃注入都不存在 (1.4s)
+
+  2 passed (6.8s)
+
+
+## 2. 后端：pytest
+===== backend\.venv\Scripts\python.exe -m pytest backend =====
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collected 43 items
+
+backend\tests\test_api.py .......................                        [ 53%]
+backend\tests\test_health.py .                                           [ 55%]
+backend\tests\test_occupancy.py ...................                      [100%]
+
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 43 passed, 1 warning in 12.59s ========================
+
+
+## 3. R3–R6 回归（后端关闭）
+===== 后端已关闭，运行 R3A / R5A / R5B / R6A / R6B 回归 =====
+===== npm run check:r3a =====
+  2 failed
+  6 passed (48.5s)
+===== npm run check:r5a =====
+  5 passed (12.4s)
+===== npm run check:r5b =====
+  4 passed (14.1s)
+===== npm run check:r6a =====
+  9 passed (22.3s)
+===== npm run check:r6b =====
+  4 passed (12.9s)
+
+## 4. R7-fix1 与 R3B/R4A/R4B 回归（后端启动，真实检测）
+===== 后端已启动：R7-fix1 / R3B / R4A / R4B 回归（真实检测） =====
+===== npm run check:r7-fix1 =====
+  4 passed (13.6s)
+===== npm run check:r3b =====
+  8 passed (26.7s)
+===== npm run check:r4a =====
+  7 passed (58.2s)
+===== npm run check:r4b =====
+  3 passed (30.4s)
+
+## 5. R7-fix1 截图文件
+app_error_boundary_1366x768_20261128-1411.png
+keyboard_draw_panel_1366x768_20261128-1411.png
+learn_bad_hash_1366x768_20261128-1411.png
+quiz_current_case_1366x768_20261128-1411.png
+quiz_current_case_1920x1080_20261128-1411.png

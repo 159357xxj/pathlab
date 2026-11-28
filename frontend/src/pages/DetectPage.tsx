@@ -1,10 +1,11 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22；修改：R5A-fix4 2026-11-25；修改：R5A-fix5 2026-11-25；修改：R7 2026-11-28
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22；修改：R5A-fix4 2026-11-25；修改：R5A-fix5 2026-11-25；修改：R7 2026-11-28；修改：R7-fix1 2026-11-28
 import { Images, Image as ImageIcon, LoaderCircle, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { CanvasToolbar } from '../components/canvas/CanvasToolbar'
 import { DetectCanvas } from '../components/canvas/DetectCanvas'
+import { KeyboardDrawPanel } from '../components/canvas/KeyboardDrawPanel'
 import { RegionList } from '../components/canvas/RegionList'
 import { SampleGallery } from '../components/canvas/SampleGallery'
 import { ResultPanel } from '../components/results/ResultPanel'
@@ -562,6 +563,7 @@ export function DetectPage() {
             )}
           </div>
 
+          {isDrawing ? <KeyboardDrawPanel /> : null}
           <RegionList />
         </section>
 

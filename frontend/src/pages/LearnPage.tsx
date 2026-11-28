@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3B 2026-11-22；修改：R6A 2026-11-26；修改：R6A-fix1 2026-11-26；修改：R6B 2026-11-26；修改：R7 2026-11-28
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3B 2026-11-22；修改：R6A 2026-11-26；修改：R6A-fix1 2026-11-26；修改：R6B 2026-11-26；修改：R7 2026-11-28；修改：R7-fix1 2026-11-28
 import {
   Image as ImageIcon,
   Images,
@@ -21,7 +21,12 @@ import { StepWalkthrough } from '../components/learn/StepWalkthrough'
 import { ThresholdLab } from '../components/learn/ThresholdLab'
 import { Button, buttonStyles, Card, DemoTag } from '../components/ui'
 import { lessons } from '../content/lessons'
+import { knowledgeCards } from '../content/knowledgeCards'
+import { iouChallenges } from '../content/iouChallenges'
+import { quizQuestions } from '../content/quiz'
+import { feedbackTemplates } from '../content/feedbackTemplates'
 import { detectionSourceKind } from '../lib/detectionSource'
+import { decodeHashId } from '../lib/safeHash'
 import { featuredSample, loadSample, loadSampleIndex, sampleImageSrc } from '../lib/samples'
 import { cn } from '../lib/cn'
 import { useCaseStore } from '../store/caseStore'
@@ -29,6 +34,17 @@ import { useCaseStore } from '../store/caseStore'
 const page = lessons.page
 const sectionIds = ['steps', 'threshold', 'polygon', 'iou', 'errors', 'quiz'] as const
 type SectionId = (typeof sectionIds)[number]
+
+/**
+ * 只要还有一条内容标着 draft: true，页面就显示“教学草稿”徽章；
+ * 全部审核完并改成 false 后徽章自动消失（与 docs/内容填写指南.md 的说明一致）。
+ */
+const hasDraftContent =
+  lessons.draft ||
+  feedbackTemplates.draft ||
+  iouChallenges.draft ||
+  quizQuestions.some((question) => question.draft) ||
+  knowledgeCards.some((card) => card.draft)
 
 const sectionEntries: Array<{ id: SectionId; title: string; know: string }> = [
   { id: 'steps', ...lessons.sections.steps },
@@ -141,7 +157,8 @@ export function LearnPage() {
     if (!imageUrl || !location.hash || alignedHash.current === location.hash) {
       return
     }
-    const id = decodeURIComponent(location.hash.slice(1))
+    // 坏锚点（如 #%E0%A4%A）不能被当成异常：安全解析后不是已知小节就直接跳过。
+    const id = decodeHashId(location.hash)
     if (!sectionIds.includes(id as SectionId)) {
       return
     }
@@ -181,9 +198,14 @@ export function LearnPage() {
       <header className="mb-6">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm font-medium text-brand-ink">{page.eyebrow}</p>
-          <span className="rounded-pill border border-line bg-surface px-2.5 py-0.5 text-sm text-muted">
-            {page.draftBadge}
-          </span>
+          {hasDraftContent ? (
+            <span
+              data-testid="learn-draft-badge"
+              className="rounded-pill border border-line bg-surface px-2.5 py-0.5 text-sm text-muted"
+            >
+              {page.draftBadge}
+            </span>
+          ) : null}
         </div>
         <h1 className="mt-1 text-2xl font-bold text-primary">{page.title}</h1>
         <p className="mt-1 max-w-3xl text-sm leading-relaxed text-secondary">

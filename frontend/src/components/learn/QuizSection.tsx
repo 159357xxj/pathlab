@@ -12,6 +12,7 @@ import { lessons } from '../../content/lessons'
 import { quizQuestions } from '../../content/quiz'
 import { buildQuizRun, gradeAnswer, summarizeQuiz } from '../../lib/quiz'
 import { cn } from '../../lib/cn'
+import { useCaseStore } from '../../store/caseStore'
 import { KnowledgeCard } from '../knowledge/KnowledgeCard'
 import { Button, ProgressBar } from '../ui'
 
@@ -20,6 +21,90 @@ type QuizCopy = typeof lessons.sections.quiz
 function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (match, key: string) =>
     key in values ? String(values[key]) : match,
+  )
+}
+
+/**
+ * useCurrentCase 的题旁边展示“本题的当前案例”：缩略图、来源、阈值、检测结果数和分数。
+ * 数据全部来自页面已有的状态（预设示例或本次检测），不重新推理、不编造数值。
+ */
+function CurrentCasePanel({ copy }: { copy: QuizCopy }) {
+  const imageUrl = useCaseStore((state) => state.imageUrl)
+  const imageName = useCaseStore((state) => state.imageName)
+  const sample = useCaseStore((state) => state.sample)
+  const detections = useCaseStore((state) => state.detections) ?? []
+  const threshold = useCaseStore((state) => state.threshold)
+  const polygons = useCaseStore((state) => state.polygons)
+
+  if (!imageUrl) {
+    return (
+      <p
+        className="mt-3 rounded-control border border-dashed border-line bg-panel/60 px-3 py-2 text-sm text-secondary"
+        data-testid="quiz-current-case"
+        data-case-ready="false"
+      >
+        {copy.currentCaseEmpty}
+      </p>
+    )
+  }
+
+  const visible = detections
+    .filter((target) => target.confidence >= threshold)
+    .slice()
+    .sort((first, second) => second.confidence - first.confidence)
+    .slice(0, 3)
+
+  return (
+    <div
+      className="mt-3 rounded-control border border-line bg-panel/60 p-3"
+      data-testid="quiz-current-case"
+      data-case-ready="true"
+      data-detections={detections.length}
+      data-polygons={polygons.length}
+      data-threshold={threshold}
+    >
+      <div className="flex items-start gap-3">
+        <img
+          src={imageUrl}
+          alt={`当前案例缩略图：${imageName ?? '未命名图片'}`}
+          className="size-16 shrink-0 rounded-control border border-line object-cover"
+        />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-primary">{copy.currentCasePanelTitle}</p>
+          <p className="mt-0.5 break-all text-sm text-secondary">
+            {sample?.title ?? imageName ?? '未命名图片'}
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            {copy.currentCaseThreshold} {threshold.toFixed(2)} · {copy.currentCaseDetections}{' '}
+            {detections.length} 个 · {copy.currentCaseRegions} {polygons.length} 个
+          </p>
+        </div>
+      </div>
+
+      {visible.length > 0 ? (
+        <ul className="mt-2 flex flex-wrap gap-2" data-testid="quiz-current-case-list">
+          {visible.map((target, index) => (
+            <li
+              key={target.id}
+              data-testid={`quiz-case-target-${index + 1}`}
+              className="rounded-pill bg-surface px-2.5 py-1 text-sm text-secondary"
+            >
+              {target.label_zh}{' '}
+              <span className="font-semibold text-primary">
+                {Math.round(target.confidence * 100)}%
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-secondary">阈值以上没有检测结果。</p>
+      )}
+
+      <p className="mt-2 text-sm text-muted">
+        {sample?.placeholder ? copy.currentCasePlaceholder : copy.currentCaseReal}。
+        {copy.currentCaseNote}
+      </p>
+    </div>
   )
 }
 
@@ -245,6 +330,8 @@ function QuizRunner({ copy, onRestart }: QuizRunnerProps) {
             </span>
           ) : null}
         </div>
+
+        {current.question.useCurrentCase ? <CurrentCasePanel copy={copy} /> : null}
 
         <ul className="mt-3 space-y-2">
           {current.options.map((option, optionIndex) => {

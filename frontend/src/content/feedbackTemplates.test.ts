@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B；修改：R5B-fix1 2026-11-25
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B；修改：R5B-fix1 2026-11-25；修改：R7-fix1 2026-11-28
 import { describe, expect, it } from 'vitest'
 
 import rawTemplates from './feedback_templates.json'
@@ -88,7 +88,24 @@ describe('反馈语模板', () => {
     expect(renderFeedback('{unknown}', {})).toBe('{unknown}')
   })
 
-  it('模板文件必须标为 draft: true', () => {
-    expect(templates.draft).toBe(true)
+  it('模板文件的 draft 是 true 或 false，定稿同样要满足结构要求', () => {
+    expect(typeof templates.draft).toBe('boolean')
+    const raw = templates as Record<string, unknown>
+    expect(feedbackTemplatesSchema.safeParse({ ...raw, draft: false }).success).toBe(true)
+    // draft 改成 false 之后，缺标题、占位空串仍然必须被拒绝。
+    expect(
+      feedbackTemplatesSchema.safeParse({
+        ...raw,
+        draft: false,
+        titles: { ...templates.titles, studentRightAiRight: '' },
+      }).success,
+    ).toBe(false)
+    expect(
+      feedbackTemplatesSchema.safeParse({
+        ...raw,
+        draft: false,
+        box: { ...templates.box, right: { studentRight: 'x'.repeat(91), studentWrong: 'x' } },
+      }).success,
+    ).toBe(false)
   })
 })

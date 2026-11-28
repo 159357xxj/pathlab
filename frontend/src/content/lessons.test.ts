@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26；修改：R6B 2026-11-26
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26；修改：R6B 2026-11-26；修改：R7-fix1 2026-11-28
 import { describe, expect, it } from 'vitest'
 
 import { fillLessonText, lessons } from './lessons'
@@ -6,8 +6,23 @@ import { lessonContentSchema } from './lessonSchema'
 import { ERROR_CASE_VALUES } from './schema'
 
 describe('教学页文案', () => {
-  it('通过 schema 且标记为草稿', () => {
-    expect(lessonContentSchema.parse(lessons).draft).toBe(true)
+  it('通过 schema 且 draft 是 true 或 false', () => {
+    const parsed = lessonContentSchema.parse(lessons)
+    expect(typeof parsed.draft).toBe('boolean')
+  })
+
+  it('定稿（draft: false）也能通过，文案结构要求不变', () => {
+    expect(lessonContentSchema.safeParse({ ...lessons, draft: false }).success).toBe(true)
+    // 去掉必填文案仍然必须被拒绝，不能因为 draft 改了就不检查。
+    const missingTitle = {
+      ...lessons,
+      draft: false,
+      sections: {
+        ...lessons.sections,
+        quiz: { ...lessons.sections.quiz, title: '' },
+      },
+    }
+    expect(lessonContentSchema.safeParse(missingTitle).success).toBe(false)
   })
 
   it('六节目录与三步完整讲解都存在', () => {

@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26；修改：R6B 2026-11-26；修改：R7 2026-11-28
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6A；修改：R6A-fix1 2026-11-26；修改：R6B 2026-11-26；修改：R7 2026-11-28；修改：R7-fix1 2026-11-28
 /**
  * 教学页文案的内容契约。讲解正文放在 lessons.json，组件只负责交互与排版；
  * 所有教学草稿必须标 draft: true，避免把未审核文案当成定稿发布。
@@ -257,6 +257,14 @@ export const lessonContentSchema = z.object({
       intro: text,
       progress: text,
       currentCaseTag: text,
+      currentCasePanelTitle: text,
+      currentCaseThreshold: text,
+      currentCaseDetections: text,
+      currentCaseRegions: text,
+      currentCasePlaceholder: text,
+      currentCaseReal: text,
+      currentCaseNote: text,
+      currentCaseEmpty: text,
       keyboardHint: text,
       correct: text,
       wrong: text,

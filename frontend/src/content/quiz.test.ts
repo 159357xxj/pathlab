@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-28，R7
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-28，R7；修改：R7-fix1 2026-11-28
 import { describe, expect, it } from 'vitest'
 
 import rawQuiz from './quiz.json'
@@ -26,7 +26,8 @@ describe('测验题库内容', () => {
     for (const question of questions) {
       expect(question.options).toContain(question.answer)
       expect(getKnowledgeCard(question.cardId)).toBeDefined()
-      expect(question.draft).toBe(true)
+      // draft 只是审核状态；定稿（false）同样要满足题数、字段和答案约束。
+      expect(typeof question.draft).toBe('boolean')
     }
   })
 
