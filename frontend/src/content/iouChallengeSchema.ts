@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6B
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-26，R6B；修改：R7 2026-11-28
 /**
  * 挑战二（先估计再看数值）的题目契约。
  * 框的坐标、说明文字和设计 IoU 都放在 iou_challenges.json，组件不写死题目。
@@ -20,7 +20,7 @@ export const iouChallengeItemSchema = z
 
 export const iouChallengesSchema = z
   .object({
-    draft: z.literal(true, '教学内容必须标为 draft: true'),
+    draft: z.boolean({ error: 'draft 只能写 true 或 false' }),
     note: text,
     items: z.array(iouChallengeItemSchema).length(4, '挑战二必须正好 4 组框'),
   })

@@ -1,10 +1,10 @@
-<!-- AI 辅助修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3B 2026-11-22；修改：R4A 2026-11-22；修改：R4B 2026-11-23；修改：R5A 2026-11-24；修改：R5B 2026-11-25；修改：R5B-fix1 2026-11-25；修改：R6A 2026-11-26；修改：R6A-fix1 2026-11-26 -->
+<!-- AI 辅助修改：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3B 2026-11-22；修改：R4A 2026-11-22；修改：R4B 2026-11-23；修改：R5A 2026-11-24；修改：R5B 2026-11-25；修改：R5B-fix1 2026-11-25；修改：R6A 2026-11-26；修改：R6A-fix1 2026-11-26；修改：R7 2026-11-28 -->
 
 # PathLab
 
 PathLab 是面向计算机视觉初学者的盲道障碍识别与 YOLO 交互教学网站。
 以校园照片为场景，逐步讲解目标检测、区域判断和模型局限。
-当前完成 R6A 及 fix1：教学页的框架和前三节已经可用。分步讲解用同一张当前图片走“图片输入 → 特征提取 → 目标预测 → 检测框筛选 → 结果展示”五步。640×640 只作为方形补边教学示意，页面同时说明本站实际使用矩形推理（实测 1600×1200 → 640×480、1200×1600 → 480×640）；Sobel 边缘滤镜和透视示意都明确标为“教学示意”。占位示例中的预设框/置信度统一标为“教学示意 · 占位预设数据”，上传图片和非占位示例才标为模型真实输出；接地点、重叠比例和占用状态始终标为网站规则计算。阈值可以实时筛选并计数，盲道判断演示可以拖动顶点并恢复。IoU 量尺、典型错误案例和互动测验留到后续轮次。
+当前完成 R7：检测、练习、教学、IoU 量尺、错误案例和互动测验全部可用。教学页最后一节是 8 道题的互动测验，一次一题，答完立刻判对错并给出解释；答错可以就地展开对应知识点卡片，全部做完显示答对题数和需要复习的知识点，可以重新测验（题目和选项顺序都会打乱，判断题选项不动）。本轮还逐项核对了上传格式、假图片、未标注盲道、空结果、后端离线/超时/模型缺失、盲道边线交叉、图片方向、示例 JSON 损坏、直接打开 /learn 或 /practice、404 等异常提示，并加了全局错误边界：页面组件崩溃时显示“页面出错了”和“回到首页”，不会白屏。给不懂代码的组员准备了 [内容填写指南](docs/内容填写指南.md)。
 
 检测结果仅用于教学与辅助分析，不代表盲道安全可通行。
 
@@ -44,7 +44,7 @@ npm run dev
 - `/`：首页，右侧直接渲染一个 featured 预设示例（盲道、检测框和原图），点击后进入检测页并自动载入该示例。
 - `/detect`：检测页。“选择示例”打开示例画廊，图片、盲道、冻结检测结果和标准答案全部从 `public/samples/` 读取，关闭后端也能使用；示例上用红色 ✕ 标出 AI 与标准答案不一致的目标，并在旁边显示可折叠的知识点卡片，漏检目标补深灰虚线框。上传图片仍按原流程请求后端，检测结果和底部提供“我觉得 AI 错了”入口。
 - `/practice`：先猜后看练习页。检测页的“先猜后看练习”沿用当前示例；首页入口用 `?featured=1` 载入精选示例。左侧画布高亮当前 AI 框，右侧按 0.25 阈值逐个出题：先判断框，再判断占用，揭晓时显示三栏对比、标准答案虚线框、IoU 和反馈；完全漏检的目标最后单独补题。可退出回检测页、再练一次或换一张示例。
-- `/learn`：原理教学页。左侧 220px 吸顶目录会随滚动高亮当前小节，顶部显示当前案例缩略图和更换图片入口；占位示例的缩略图另有“教学示意 · 占位预设数据”标签。没有当前案例时自动载入 featured 示例并提示“正在使用示例图片”。`#steps` 五步讲解、`#threshold` 置信度阈值和 `#polygon` 盲道判断已实现；`#iou`、`#errors`、`#quiz` 本轮只保留标题和教学目标。640×640 仅作为方形补边示意，页面给出实测的 640×480 / 480×640 输入尺寸；讲解正文在 `src/content/lessons.json`，标为草稿。
+- `/learn`：原理教学页。左侧 220px 吸顶目录会随滚动高亮当前小节，顶部显示当前案例缩略图和更换图片入口；占位示例的缩略图另有“教学示意 · 占位预设数据”标签。没有当前案例时自动载入 featured 示例并提示“正在使用示例图片”。`#steps` 五步讲解、`#threshold` 置信度阈值、`#polygon` 盲道判断、`#iou` IoU 量尺、`#errors` 错误案例和 `#quiz` 互动测验都已实现。640×640 仅作为方形补边示意，页面给出实测的 640×480 / 480×640 输入尺寸；讲解正文在 `src/content/lessons.json`，测验题在 `src/content/quiz.json`，都标为草稿。
 - `/about`：网站说明页，含 YOLO11n、12 个类别表、隐私与免责声明。
 - `/styleguide`：组件展示页，只在开发模式出现，不放进导航；生产构建访问会显示 404。
 - `/author`：组员用的示例制作工具，只在开发模式出现，不放进导航；生产构建访问会显示 404。完整步骤见 [示例制作指南](docs/示例制作指南.md)。
@@ -91,6 +91,22 @@ npm run check:content
 
 R5B-fix1 起，总结页三档分数文案放在 `feedback_templates.json` 的 `summary` 中；占用反馈使用示例 `groundTruth.note` 的 `{reason}`，不再从 `yes`/`no`/`unsure` 反推“接地点在盲道内/外”。总结页不再使用固定视口高度，展开卡片滚到底时正文和“去教学页看详细讲解”链接位于固定页脚上方。
 
+### 互动测验（R7）
+
+教学页最后一节是 `#quiz` 互动测验。题库在 `frontend/src/content/quiz.json`，8 道题（选择题与判断题混合），每题带 `stem`、`options`、`answer`（必须是选项原文）、`explanation` 和 `cardId`；标了 `useCurrentCase: true` 的题会显示“结合当前案例”标签。判分和打乱逻辑在 `frontend/src/lib/quiz.ts`：每次开始或“重新测验”都会打乱题目顺序，选择题的选项也打乱，判断题的“正确／错误”顺序保持不变；答案存的是选项原文，所以打乱后判分依然正确。答错时显示“查看知识点：……”入口，就地展开 `cards.json` 里的卡片；全部完成后汇总答对题数、需要复习的知识点胶囊（点开即卡片）和“重新测验”按钮。支持数字键选择、回车进入下一题；成绩只在当前页面显示，不保存。界面文案在 `lessons.json` 的 `sections.quiz`。
+
+### 异常提示与错误边界（R7）
+
+检测页的所有失败情况都有中文提示，并尽量给出下一步：非 JPG/PNG 和超过 10MB 在前端拦截；改了扩展名的假图片由后端返回 400，前端直接显示后端给出的说明；未标注盲道先弹确认框，结果全部为“未判定”；没有检测到任何目标时显示空状态说明和“模型不认识的物体”卡片入口；后端离线、20 秒超时、模型文件缺失分别提示可以改用预设示例或把 `yolo11n.pt` 放到 `backend/models/`。示例画廊里某张示例的 JSON 损坏时，只有那张卡片标“数据有误”，其他示例照常可用。直接打开 `/learn` 或 `/practice` 而没有当前案例时，会自动载入 featured 示例并在页面上说明。`AppLayout` 里的 `ErrorBoundary` 在任何页面组件崩溃时显示“页面出错了”“回到首页”和“刷新页面”，导航和免责声明保留。
+
+### 可访问性（R7）
+
+上传、画盲道、检测、目标列表、练习选项和测验选项都能用 Tab 走完。画布上的顶点只能用鼠标拖，所以“已画区域”一栏里为选中区域的每个顶点提供一个可聚焦按钮：方向键移动 1 像素，Shift + 方向键移动 10 像素，越界或边线交叉时和鼠标拖动一样被阻止，并读出提示。图标按钮都有 `aria-label`，状态和对错都是图标加文字；系统开启“减少动态效果”时动画时长压到 0.01ms（等效关闭）。
+
+### 内容填写指南（R7）
+
+[内容填写指南](docs/内容填写指南.md) 写给不懂代码的组员：每个内容文件在哪、管什么，字段含义和字数建议，完整示例，安全修改 JSON 的规则，`npm run check:content` 的常见中文报错，以及把 `draft` 改成 `false` 的审核流程和一张内容审核清单。
+
 ### 用 `/author` 制作示例（R4B）
 
 先启动后端和前端开发服务器，再打开 <http://localhost:5173/author>。依次选择已打码照片、画盲道、运行检测、采纳或手画标准框、填写类别/占用/备注，右侧会实时显示误检、漏检、位置偏了和可讲的知识点。最后导出 `sample-XX.json` 并复制 `index.json` 条目。
@@ -135,6 +151,8 @@ npm run screenshots:r5b-fix1 # R5B-fix1 双分辨率截图，含展开卡片滚�
 npm run check:r6a        # R6A：关闭后端，检查自动载入、五步讲解、阈值、盲道拖拽和知识点卡片锚点
 npm run screenshots:r6a  # R6A 三节各两种分辨率的截图
 $env:PATHLAB_ROUND='R6A-fix1'; npm run screenshots:r6a  # fix1 截图写到 docs/screenshots/R6A-fix1/
+npm run e2e              # R7 冒烟：关闭后端，首页 → 练习做完 → 教学页 → 测验做完
+npm run screenshots:r7   # R7 截图：测验答题/总结、404、错误边界、离线检测页
 ```
 
 `check:r4b` 会启动后端和前端；`check:r4b-prod` 使用 `vite preview`，不需要后端。R4B 截图输出到 `docs/screenshots/R4B/`。
@@ -210,7 +228,7 @@ npm run build
 npm run check:content
 ```
 
-R6A-fix1 前端有 175 条单元测试：R4A 的“标准答案 vs AI 结果”比对和真实占位示例测试仍在，R4B 的示例制作测试仍在，R5A 的卡片内容/映射校验和卡片避让定位测试仍在；R5B 新增练习出题、漏检、四种反馈分支和反馈模板测试，R5B-fix1 再增加遮挡型 unsure、占用模板不编造空间事实和三档总结文案测试；R6A 新增教学文案 schema、Sobel 边缘检测和固定阈值说明测试，fix1 再增加占位/真实来源判断、透视几何和真实输入尺寸文案测试。比对逻辑在 `frontend/src/lib/compare.ts`，练习出题和反馈在 `frontend/src/lib/practice.ts`，示例 schema 在 `frontend/src/content/schema.ts`，卡片正文在 `frontend/src/content/cards.json`，反馈模板在 `frontend/src/content/feedback_templates.json`。R5A 另有 5 项、R5B 另有 4 项、R6A-fix1 另有 9 项浏览器自查（关闭后端），截图分别写到 `docs/screenshots/R5A/`、`docs/screenshots/R5B/` 和 `docs/screenshots/R6A-fix1/`。
+R7 前端有 215 条单元测试：R4A 的“标准答案 vs AI 结果”比对和真实占位示例测试仍在，R4B 的示例制作测试仍在，R5A 的卡片内容/映射校验和卡片避让定位测试仍在；R5B 新增练习出题、漏检、四种反馈分支和反馈模板测试，R5B-fix1 再增加遮挡型 unsure、占用模板不编造空间事实和三档总结文案测试；R6A 新增教学文案 schema、Sobel 边缘检测和固定阈值说明测试，fix1 再增加占位/真实来源判断、透视几何和真实输入尺寸文案测试；R7 新增测验题库 schema 校验，以及打乱顺序后答案仍正确、判分和复习知识点汇总的测试。比对逻辑在 `frontend/src/lib/compare.ts`，练习出题和反馈在 `frontend/src/lib/practice.ts`，测验逻辑在 `frontend/src/lib/quiz.ts`，示例 schema 在 `frontend/src/content/schema.ts`，卡片正文在 `frontend/src/content/cards.json`，反馈模板在 `frontend/src/content/feedback_templates.json`，测验题在 `frontend/src/content/quiz.json`。浏览器自查：R5A 5 项、R5B 4 项、R6A-fix1 9 项（关闭后端），截图分别写到 `docs/screenshots/R5A/`、`docs/screenshots/R5B/` 和 `docs/screenshots/R6A-fix1/`；R7 另有 `npm run e2e` 2 项冒烟和 5 类截图，写到 `docs/screenshots/R7/`。
 
 ## 目录说明
 
@@ -221,9 +239,10 @@ R6A-fix1 前端有 175 条单元测试：R4A 的“标准答案 vs AI 结果”�
 - `backend/scripts/make_placeholder_samples.py`：用 Pillow 生成两张占位示例、冻结检测结果和标准答案。
 - `backend/tests/`：占用规则测试（读取 `shared/occupancy_cases.json`）和接口测试。
 - `shared/occupancy_cases.json`：前后端共用的占用判断用例，R3 前端实现也必须全部通过。
-- `frontend/src/`：React + TypeScript 前端，使用 Vite 和 Tailwind CSS。R4A 新增 `content/schema.ts`、`lib/compare.ts`、`lib/samples.ts`、首页精选示例和示例画廊；R4B 新增 `pages/AuthorPage.tsx`、`components/author/`、`lib/authorSample.ts`；R5A 新增 `content/cards.json`、`components/knowledge/KnowledgeCard.tsx`、`components/results/CorrectionFlow.tsx` 和卡片定位逻辑；R5B 新增 `components/practice/`、`lib/practice.ts`、`content/feedback_templates.json` 和 `content/feedbackTemplates.ts`，并重写 `pages/PracticePage.tsx`；R6A 新增 `components/learn/`、`content/lessons.json`、`content/lessonSchema.ts`、`lib/edgeDetection.ts`，并重写 `pages/LearnPage.tsx` 和教学页目录高亮；R6A-fix1 增加 `lib/detectionSource.ts`、`lib/perspectiveDiagram.ts` 和 `components/learn/DetectionSourceTag.tsx`，修正占位/真实来源、透视几何和真实输入尺寸说明。
+- `frontend/src/`：React + TypeScript 前端，使用 Vite 和 Tailwind CSS。R4A 新增 `content/schema.ts`、`lib/compare.ts`、`lib/samples.ts`、首页精选示例和示例画廊；R4B 新增 `pages/AuthorPage.tsx`、`components/author/`、`lib/authorSample.ts`；R5A 新增 `content/cards.json`、`components/knowledge/KnowledgeCard.tsx`、`components/results/CorrectionFlow.tsx` 和卡片定位逻辑；R5B 新增 `components/practice/`、`lib/practice.ts`、`content/feedback_templates.json` 和 `content/feedbackTemplates.ts`，并重写 `pages/PracticePage.tsx`；R6A 新增 `components/learn/`、`content/lessons.json`、`content/lessonSchema.ts`、`lib/edgeDetection.ts`，并重写 `pages/LearnPage.tsx` 和教学页目录高亮；R6A-fix1 增加 `lib/detectionSource.ts`、`lib/perspectiveDiagram.ts` 和 `components/learn/DetectionSourceTag.tsx`，修正占位/真实来源、透视几何和真实输入尺寸说明；R7 新增 `content/quiz.json`、`content/quizSchema.ts`、`content/quiz.ts`、`lib/quiz.ts`、`components/learn/QuizSection.tsx`、`components/layout/ErrorBoundary.tsx`，并给已画区域加了键盘微调顶点。
 - `frontend/public/samples/`：预设示例列表、示例 JSON、图片；用 `npm run check:content` 校验。
-- `frontend/src/testing/`：R3A、R3B、R4A、R4B、R5A、R5B、R5B-fix1、R6A 的 Playwright 交互自查与截图脚本，以及各自的专用配置。
-- `frontend/scripts/check-content.ts`：预设示例内容校验入口，由 `npm run check:content` 调用。
+- `frontend/src/testing/`：R3A、R3B、R4A、R4B、R5A、R5B、R5B-fix1、R6A、R7 的 Playwright 交互自查、冒烟与截图脚本，以及各自的专用配置。
+- `frontend/scripts/check-content.ts`：预设示例、知识点卡片、反馈模板、教学文案和测验题库的内容校验入口，由 `npm run check:content` 调用。
+- `docs/内容填写指南.md`：写给不懂代码的组员的内容修改说明和审核清单。
 - `data/`：照片与试跑输出，提交规则见 `data/README.md`。
 - `docs/`：需求文档与 UI 设计规范，开发时不修改原文。

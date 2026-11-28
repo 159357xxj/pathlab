@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3B 2026-11-22；修改：R6A 2026-11-26；修改：R6A-fix1 2026-11-26；修改：R6B 2026-11-26
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3B 2026-11-22；修改：R6A 2026-11-26；修改：R6A-fix1 2026-11-26；修改：R6B 2026-11-26；修改：R7 2026-11-28
 import {
   Image as ImageIcon,
   Images,
@@ -16,6 +16,7 @@ import { DetectionSourceTag } from '../components/learn/DetectionSourceTag'
 import { ErrorCaseSection } from '../components/learn/ErrorCaseSection'
 import { IouBoard } from '../components/learn/IouBoard'
 import { PolygonDemo } from '../components/learn/PolygonDemo'
+import { QuizSection } from '../components/learn/QuizSection'
 import { StepWalkthrough } from '../components/learn/StepWalkthrough'
 import { ThresholdLab } from '../components/learn/ThresholdLab'
 import { Button, buttonStyles, Card, DemoTag } from '../components/ui'
@@ -504,6 +505,8 @@ export function LearnPage() {
                 title={lessons.sections.quiz.title}
                 know={lessons.sections.quiz.know}
               />
+              <QuizSection />
+              <LessonSummary>{lessons.sections.quiz.summary}</LessonSummary>
             </Card>
           </section>
         </div>

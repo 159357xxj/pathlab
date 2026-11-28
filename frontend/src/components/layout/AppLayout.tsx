@@ -1,9 +1,10 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R4B 2026-11-23
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R4B 2026-11-23；修改：R7 2026-11-28
 import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 
 import { cn } from '../../lib/cn'
 import { BackendStatus } from './BackendStatus'
+import { ErrorBoundary } from './ErrorBoundary'
 import { Logo } from './Logo'
 
 const NAV_ITEMS = [
@@ -83,7 +84,10 @@ export function AppLayout() {
       </header>
 
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-28 pt-8 md:px-8">
-        <Outlet />
+        {/* 换页时用 pathname 做 key，上一页的错误状态不会跟到新页面。 */}
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
 
       <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel px-4 py-3 text-center text-sm text-secondary">

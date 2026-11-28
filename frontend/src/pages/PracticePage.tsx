@@ -1,5 +1,5 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R5B 2026-11-25；修改：R5B-fix1 2026-11-25
-import { LoaderCircle } from 'lucide-react'
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R5B 2026-11-25；修改：R5B-fix1 2026-11-25；修改：R7 2026-11-28
+import { Info, LoaderCircle } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -197,6 +197,8 @@ export function PracticePage() {
     return !current.sample
   })
   const [error, setError] = useState<string | null>(null)
+  // 直接打开 /practice 时没有当前案例，会自动载入精选示例；这里记一笔并在页面上说明。
+  const [autoLoaded, setAutoLoaded] = useState(false)
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [sessionVersion, setSessionVersion] = useState(0)
   const requestedSample = searchParams.get('sample')
@@ -235,6 +237,7 @@ export function PracticePage() {
         }
         loadSampleCase(loaded, sampleImageSrc(loaded.image))
         setSessionVersion((version) => version + 1)
+        setAutoLoaded(!requestedSample)
       } catch (reason) {
         if (active) {
           setError(reason instanceof Error ? reason.message : '示例载入失败，请稍后重试。')
@@ -259,6 +262,7 @@ export function PracticePage() {
       setSessionVersion((version) => version + 1)
       setGalleryOpen(false)
       setError(null)
+      setAutoLoaded(false)
       setSearchParams({ sample: sampleId }, { replace: true })
     },
     [loadSampleCase, setSearchParams],
@@ -284,6 +288,7 @@ export function PracticePage() {
           loadSampleCase(loaded, sampleImageSrc(loaded.image))
         }
         setSessionVersion((version) => version + 1)
+        setAutoLoaded(!target)
       } catch (reason) {
         setError(reason instanceof Error ? reason.message : '示例载入失败，请稍后重试。')
       } finally {
@@ -345,11 +350,24 @@ export function PracticePage() {
           </div>
         </Card>
       ) : ready && sample ? (
-        <PracticeSession
-          key={`${sample.id}:${sessionVersion}`}
-          sample={sample}
-          onChangeSample={() => setGalleryOpen(true)}
-        />
+        <>
+          {autoLoaded ? (
+            <Card className="mb-3 py-3" data-testid="practice-auto-sample-notice">
+              <p className="flex items-start gap-2 text-sm leading-relaxed text-secondary">
+                <Info className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden="true" />
+                <span>
+                  还没有当前案例，已自动载入精选示例「{sample.title}」。练习只使用预设示例；
+                  也可以点右上角换一张示例。
+                </span>
+              </p>
+            </Card>
+          ) : null}
+          <PracticeSession
+            key={`${sample.id}:${sessionVersion}`}
+            sample={sample}
+            onChangeSample={() => setGalleryOpen(true)}
+          />
+        </>
       ) : (
         <Card className="mx-auto mt-6 w-full max-w-xl p-6" data-testid="practice-empty">
           <h2 className="text-lg font-semibold text-primary">还没有可练习的示例</h2>

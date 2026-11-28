@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R4A 2026-11-22；修改：R5B 2026-11-25
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R4A 2026-11-22；修改：R5B 2026-11-25；修改：R7 2026-11-28
 import { ArrowRight, GraduationCap, MousePointerClick, ScanLine } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -6,7 +6,7 @@ import { FeaturedSampleCard } from '../components/home/FeaturedSampleCard'
 import { Card, buttonStyles } from '../components/ui'
 
 const steps = [
-  { number: '①', title: '看见问题', text: '选一张校园盲道照片，手动圈出盲道范围。' },
+  { number: '①', title: '看见问题', text: '选一张校园盲道照片，手动圈出盲道区域。' },
   { number: '②', title: '分析结果', text: '看 AI 框出了什么，判断每个目标是否占用盲道。' },
   { number: '③', title: '理解原理', text: '用置信度、IoU 和分步讲解看懂检测过程。' },
   { number: '④', title: '交互验证', text: '先猜后看，再用小测验检查自己是否真的懂了。' },

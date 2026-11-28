@@ -1,5 +1,5 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A
-import { Image as ImageIcon, LoaderCircle, Star, X } from 'lucide-react'
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R7 2026-11-28
+import { CircleAlert, Image as ImageIcon, LoaderCircle, Star, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import type { SampleIndexEntry } from '../../content/schema'
@@ -16,8 +16,21 @@ export function SampleGallery({ open, onClose, onSelect }: SampleGalleryProps) {
   const [entries, setEntries] = useState<SampleIndexEntry[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // 单个示例的 JSON 损坏时只标记这一张，其它示例照常可选。
+  const [brokenIds, setBrokenIds] = useState<string[]>([])
   const [selectingId, setSelectingId] = useState<string | null>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+
+  // 每次重新打开画廊都清掉上一次的“数据有误”标记；在渲染阶段比较 props，
+  // 避免在 effect 里同步 setState 触发级联渲染。
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setBrokenIds([])
+      setError(null)
+    }
+  }
 
   useEffect(() => {
     if (!open) {
@@ -72,8 +85,17 @@ export function SampleGallery({ open, onClose, onSelect }: SampleGalleryProps) {
     setError(null)
     try {
       await onSelect(sampleId)
+      setBrokenIds((previous) => previous.filter((id) => id !== sampleId))
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '这个示例载入失败。')
+      // 只有这一张示例的数据有问题；把它标成“数据有误”，其余示例保持可用。
+      setBrokenIds((previous) =>
+        previous.includes(sampleId) ? previous : [...previous, sampleId],
+      )
+      setError(
+        reason instanceof Error
+          ? `示例数据有误：${reason.message}`
+          : '这个示例的数据有误，请换一张示例。',
+      )
     } finally {
       setSelectingId(null)
     }
@@ -164,6 +186,15 @@ export function SampleGallery({ open, onClose, onSelect }: SampleGalleryProps) {
                         <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-pill bg-surface/95 px-2.5 py-1 text-sm font-medium text-brand-ink shadow-card">
                           <Star className="size-3.5" aria-hidden="true" />
                           首页案例
+                        </span>
+                      ) : null}
+                      {brokenIds.includes(entry.id) ? (
+                        <span
+                          data-testid={`sample-broken-${entry.id}`}
+                          className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-pill bg-suspected-soft px-2.5 py-1 text-sm font-medium text-suspected-ink shadow-card"
+                        >
+                          <CircleAlert className="size-3.5" aria-hidden="true" />
+                          数据有误
                         </span>
                       ) : null}
                       {selected ? (

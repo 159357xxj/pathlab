@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R4A 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R3A；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R4A 2026-11-22；修改：R7 2026-11-28
 // R3A 交互自查（修复轮补齐）：
 // 1) 单击间隔 100/300/500ms 的五点绘制不再自动闭合，双击只在同位置生效；
 // 2) 逐一检查草稿顶点数、isDrawing 与最后的顶点数；
@@ -676,7 +676,11 @@ test.describe('PathLab R3A 交互自查', () => {
     await expect(meta).toContainText('1920 × 1280')
     await expect(meta).toContainText('盲道 1 个')
     await expect(
-      page.getByRole('img', { name: /当前案例图片：04_Blindengeleidestrook\.jpg/ }),
+      // R6A 起分步讲解、盲道判断演示等多个小节都会显示同一张当前图片，
+      // 这里只检查第一步“分步讲解”里的那张，避免与其它小节重名。
+      page.locator('#steps').getByRole('img', {
+        name: /当前案例图片：04_Blindengeleidestrook\.jpg/,
+      }).first(),
     ).toBeVisible()
 
     // 回到检测页仍是同一案例

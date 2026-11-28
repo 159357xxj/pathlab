@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B；修改：R5B-fix1 2026-11-25
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B；修改：R5B-fix1 2026-11-25；修改：R7 2026-11-28
 /**
  * “先猜后看”反馈语模板的内容契约。
  * 模板按“题目类型 × 正确答案 × 学生对错”组织，正文由组员继续修改；
@@ -56,7 +56,7 @@ const titleSchema = maxChars(30)
 
 export const feedbackTemplatesSchema = z
   .object({
-    draft: z.literal(true, '反馈模板必须标为 draft: true'),
+    draft: z.boolean({ error: 'draft 只能写 true 或 false' }),
     titles: z
       .object({
         studentRightAiRight: titleSchema,

@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix5 2026-11-25
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix5 2026-11-25；修改：R7 2026-11-28
 // R5A 浏览器自查：预设示例的自动卡片、漏检虚线框、展开互斥、总开关，
 // 以及上传图片的“我觉得 AI 错了”三种入口。全程不请求真实后端。
 import { expect, test, type Page } from '@playwright/test'
@@ -259,7 +259,7 @@ test('R5A 上传图片：每种“我觉得 AI 错了”显示对应卡片和说
     '上传的图片没有标准答案，网站无法自动判断对错。下面这些知识点可以帮你分析原因。',
   )
   await expect(panel).toContainText('接地点与透视')
-  await expect(panel).toContainText('盲道标注范围')
+  await expect(panel).toContainText('盲道区域标注')
   await expect(panel.getByTestId('knowledge-card')).toHaveCount(1)
   await expect(panel.getByTestId('knowledge-card-pill')).toHaveCount(1)
 

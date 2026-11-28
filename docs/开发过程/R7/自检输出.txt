@@ -1,0 +1,180 @@
+﻿# PathLab R7 自检输出（真实命令输出，开始时间 2026-11-28 10:36）
+
+## 1. 前端：typecheck / lint / test / build / check:content
+（在 D:\PathLab\frontend 运行；完整输出见 frontend-selfcheck.txt）
+===== npm run typecheck =====
+
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+
+
+===== npm run lint =====
+
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+
+
+===== npm run test =====
+
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+……（已省略 32 行）……
+      Tests  215 passed (215)
+   Start at  11:09:49
+   Duration  1.26s (import 65%, tests 16%, transform 14%, worker 5%)
+
+
+===== npm run build =====
+
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2471 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:   0.45 kB
+dist/assets/index-VKUTJi8R.css   44.10 kB │ gzip:   8.54 kB
+dist/assets/index-BBtfmhny.js   959.56 kB │ gzip: 292.56 kB
+
+node.exe : [plugin builtin:vite-reporter] 
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([plugin builtin:vite-reporter] :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeS
+plitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.27s
+
+===== npm run check:content =====
+
+> pathlab-frontend@0.0.0 check:content
+> node --experimental-strip-types scripts/check-content.ts
+
+内容校验通过：2 个示例、10 张知识点卡片、7 组题目反馈、3 条总结反馈、6 个教学小节、8 道测验题；index.json、示例 JSON、图片、宽高、卡片 id 引用、模板占位符、lessons.json 和 quiz.json 全部一致。
+
+
+## 2. 后端：pytest
+===== backend\.venv\Scripts\python.exe -m pytest backend =====
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\PathLab
+plugins: anyio-4.16.0
+collected 43 items
+
+backend\tests\test_api.py .......................                        [ 53%]
+backend\tests\test_health.py .                                           [ 55%]
+backend\tests\test_occupancy.py ...................                      [100%]
+
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 43 passed, 1 warning in 12.58s ========================
+
+
+## 3. R7 冒烟 e2e 与截图（后端关闭）
+===== 后端已关闭：npm run e2e =====
+
+> pathlab-frontend@0.0.0 e2e
+> playwright test --config=src/testing/playwright.r7.config.ts r7.smoke
+
+node.exe : [WebServer] (node:20772) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:42244) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 11:07:08 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+……（已省略 16 行）……
+  2 passed (13.9s)
+
+
+===== 后端已关闭：npm run screenshots:r7 =====
+
+> pathlab-frontend@0.0.0 screenshots:r7
+> playwright test --config=src/testing/playwright.r7.config.ts r7.screenshot
+
+node.exe : [WebServer] (node:40592) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:46716) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] 11:07:30 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+[WebServer] 11:07:31 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+[WebServer] 11:07:32 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+[WebServer] 11:07:32 [vite] http proxy error: /api/health
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+[WebServer] 11:07:33 [vite] http proxy error: /api/detect
+[WebServer] Error: connect ECONNREFUSED 127.0.0.1:8000
+[WebServer]     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1864:16)
+  ok 1 src\testing\r7.screenshot.ts:75:1 › R7 截图 (11.2s)
+
+  1 passed (14.4s)
+
+
+## 4. R3–R6 回归（后端关闭）
+===== 后端已关闭，运行 R3A / R5A / R5B / R6A / R6B 回归 =====
+===== npm run check:r3a =====
+  8 passed (50.9s)
+===== npm run check:r5a =====
+  5 passed (12.4s)
+===== npm run check:r5b =====
+  4 passed (14.2s)
+===== npm run check:r6a =====
+  9 passed (22.7s)
+===== npm run check:r6b =====
+  4 passed (12.9s)
+
+## 5. R3–R6 回归（后端启动，真实检测）
+===== 后端已启动，运行 R3B / R4A / R4B 回归（真实检测） =====
+===== npm run check:r3b =====
+  8 passed (26.0s)
+===== npm run check:r4a =====
+  7 passed (56.0s)
+===== npm run check:r4b =====
+  3 passed (25.4s)
+
+## 6. R7 截图文件
+detect_offline_1366x768_20261128-1109.png
+error_boundary_1366x768_20261128-1109.png
+learn_quiz_answer_1366x768_20261128-1109.png
+learn_quiz_answer_1920x1080_20261128-1109.png
+learn_quiz_summary_1366x768_20261128-1109.png
+learn_quiz_summary_1920x1080_20261128-1109.png
+not_found_1366x768_20261128-1109.png

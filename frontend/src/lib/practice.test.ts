@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B；修改：R5B-fix1 2026-11-25
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-25，R5B；修改：R5B-fix1 2026-11-25；修改：R7 2026-11-28
 import { describe, expect, it } from 'vitest'
 
 import sample01Json from '../../public/samples/sample-01.json'
@@ -203,7 +203,7 @@ describe('四种反馈分支', () => {
     expect(feedback.body).toContain('IoU')
   })
 
-  it('占用题：学生答对而 AI 判错时，自动打开接地点/盲道范围卡片', () => {
+  it('占用题：学生答对而 AI 判错时，自动打开接地点/盲道区域卡片', () => {
     const model = sample([detection({ status: 'clear' })], [groundTruth()])
     const question = questionsForSample(model)[1]
     const feedback = buildPracticeFeedback(question, 'yes', model)

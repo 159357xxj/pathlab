@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q-bbox-basic",
+    "type": "single",
+    "stem": "关于检测框，下面哪一句是对的？",
+    "options": [
+      "检测框是紧贴物体轮廓的多边形",
+      "检测框只记录左上角和右下角，是一个矩形范围",
+      "检测框由网站规则计算，不是模型输出",
+      "检测框的边长就是物体的真实尺寸"
+    ],
+    "answer": "检测框只记录左上角和右下角，是一个矩形范围",
+    "explanation": "模型用一个矩形框标出物体大概在哪里，只记录左上角和右下角两个点，不贴着物体轮廓。",
+    "cardId": "bbox",
+    "draft": true
+  },
+  {
+    "id": "q-class-independent",
+    "type": "judge",
+    "stem": "检测框位置画对了，说明类别也一定是对的。",
+    "options": ["正确", "错误"],
+    "answer": "错误",
+    "explanation": "框的位置和类别是两项独立结果。框画得准，模型仍可能把电动车认成自行车。",
+    "cardId": "class",
+    "draft": true
+  },
+  {
+    "id": "q-threshold-no-rerun",
+    "type": "single",
+    "stem": "把当前案例的置信度阈值从 0.25 调到 0.05，会发生什么？",
+    "options": [
+      "模型重新推理一遍，可能多找出几个物体",
+      "只是把这次推理里分数更低的结果显示出来",
+      "模型会把这次漏掉的物体补画出来",
+      "已经检出的框会重新调整位置"
+    ],
+    "answer": "只是把这次推理里分数更低的结果显示出来",
+    "explanation": "阈值只筛选同一次推理的结果，不会重新运行模型；本次没检出的物体，调低阈值也不会出现。",
+    "cardId": "confidence",
+    "useCurrentCase": true,
+    "draft": true
+  },
+  {
+    "id": "q-lowering-threshold-missed",
+    "type": "judge",
+    "stem": "画面里的锥桶压在盲道上，模型没有画框；把置信度阈值调低，锥桶的框就会出现。",
+    "options": ["正确", "错误"],
+    "answer": "错误",
+    "explanation": "锥桶不在模型认识的 80 类里，属于模型不认识的物体，阈值再低也不会出现它的框。",
+    "cardId": "unknown-class",
+    "draft": true
+  },
+  {
+    "id": "q-iou-formula",
+    "type": "single",
+    "stem": "IoU 是怎么算出来的？",
+    "options": [
+      "交集面积除以并集面积",
+      "并集面积除以交集面积",
+      "两个框中心点之间的距离",
+      "检测框面积除以整张图片面积"
+    ],
+    "answer": "交集面积除以并集面积",
+    "explanation": "先用交集面积除以并集面积得到 IoU。两个框完全重合时是 1，完全不重合时是 0。",
+    "cardId": "iou",
+    "draft": true
+  },
+  {
+    "id": "q-nms-purpose",
+    "type": "single",
+    "stem": "NMS（非极大值抑制）的作用是什么？",
+    "options": [
+      "去掉同一个物体上重复的候选框",
+      "把低于阈值的框隐藏起来",
+      "自动圈出图片里的盲道区域",
+      "把图片按比例缩小到 640 像素"
+    ],
+    "answer": "去掉同一个物体上重复的候选框",
+    "explanation": "NMS 在模型内部保留分数更高的框，抑制与它重叠过多的重复框；网站上的阈值筛选是另一层。",
+    "cardId": "iou",
+    "draft": true
+  },
+  {
+    "id": "q-ground-point-limit",
+    "type": "single",
+    "stem": "网站把检测框底边中心当作接地点，这种近似最容易在什么情况下出错？",
+    "options": [
+      "物体正好在画面正中间",
+      "透视明显、物体被遮挡或悬空",
+      "物体的置信度高于 0.9",
+      "照片被压缩过"
+    ],
+    "answer": "透视明显、物体被遮挡或悬空",
+    "explanation": "框底边中心只是接地的近似点，透视、遮挡和悬空都会让它偏离真实位置，占用判断可能跟着出错。",
+    "cardId": "ground-point",
+    "draft": true
+  },
+  {
+    "id": "q-detect-vs-occupancy",
+    "type": "judge",
+    "stem": "模型检测到一辆自行车，就等于已经判断它占用了盲道。",
+    "options": ["正确", "错误"],
+    "answer": "错误",
+    "explanation": "“检测”和“占用判断”是两个步骤：模型只找物体、给类别和置信度，占不占用盲道由网站按接地点和重叠比例再算一次。",
+    "cardId": "polygon",
+    "draft": true
+  }
+]

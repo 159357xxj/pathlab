@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B；修改：R3B-fix1 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B；修改：R3B-fix1 2026-11-22；修改：R7 2026-11-28
 // R3B 浏览器自查：真实检测、阈值、实时占用、图层、列表联动、无盲道确认、
 // 空结果、四类后端错误、离线/超时、EXIF 方向核对，以及教学页状态传递。
 import { expect, test, type Page } from '@playwright/test'
@@ -328,9 +328,9 @@ test('413/400/422/503 与离线各显示不同的中文提示', async ({ page })
 
   const cases = [
     ['413', '图片太大（413）'],
-    ['400', '请求格式不正确（400）'],
+    ['400', '图片无法识别（400）'],
     ['422', '盲道标注有误（422）'],
-    ['503', '检测服务暂不可用（503）'],
+    ['503', '模型未加载（503）'],
   ] as const
   for (const [status, title] of cases) {
     mode = status

@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22；修改：R5A-fix4 2026-11-25；修改：R5A-fix5 2026-11-25
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R3A 2026-11-21；修改：R3A-fix1 2026-11-21；修改：R3A-fix2 2026-11-22；修改：R3B 2026-11-22；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22；修改：R5A-fix4 2026-11-25；修改：R5A-fix5 2026-11-25；修改：R7 2026-11-28
 import { Images, Image as ImageIcon, LoaderCircle, Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -30,6 +30,7 @@ import {
   validateImageFile,
 } from '../lib/image'
 import { loadSample, sampleImageSrc } from '../lib/samples'
+import { useBackendStatus } from '../lib/useBackendStatus'
 import { useCaseStore } from '../store/caseStore'
 
 interface Notice {
@@ -414,6 +415,9 @@ export function DetectPage() {
       : '预设示例已载入：结果和标准答案都已保存，可离线体验全部功能。'
     : null
   const step = progressFor(imageUrl, polygons.length, detections !== null)
+  // 只有“真的要用后端”时才探测：上传图片且不是预设示例。模型没加载时，
+  // 在检测按钮下面直接说明文件该放到哪里，避免用户只看到“检测失败”。
+  const backendState = useBackendStatus(Boolean(imageFile) && !sample)
   const stepMessage = !imageUrl
     ? '先上传一张盲道照片。'
     : detecting
@@ -585,6 +589,16 @@ export function DetectPage() {
             >
               {detecting ? '正在识别…' : sample ? '示例结果已载入' : '开始检测'}
             </Button>
+            {backendState === 'model-missing' ? (
+              <p
+                className="mt-2 rounded-control bg-brand-soft px-3 py-2 text-sm leading-relaxed text-brand-ink"
+                data-testid="model-missing-hint"
+                role="status"
+              >
+                模型未加载：请把 yolo11n.pt 放到 backend/models/ 目录，然后重启后端。
+                在此之前可以先用预设示例。
+              </p>
+            ) : null}
           </Card>
 
           <div ref={resultRef}>

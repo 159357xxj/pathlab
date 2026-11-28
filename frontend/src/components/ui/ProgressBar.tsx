@@ -1,10 +1,12 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R2；修改：R2-fix1 2026-11-21；修改：R7 2026-11-28
 import { cn } from '../../lib/cn'
 
 export interface ProgressBarProps {
   value: number
   max?: number
   label?: string
+  /** 只要读屏名称、不显示可见标题时用它，例如测验的进度条。 */
+  ariaLabel?: string
   showValue?: boolean
   className?: string
 }
@@ -13,6 +15,7 @@ export function ProgressBar({
   value,
   max = 100,
   label,
+  ariaLabel,
   showValue = false,
   className,
 }: ProgressBarProps) {
@@ -32,7 +35,7 @@ export function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={safeMax}
         aria-valuenow={value}
-        aria-label={label}
+        aria-label={ariaLabel ?? label}
         className="h-2 overflow-hidden rounded-pill bg-panel"
       >
         <div className="h-full rounded-pill bg-brand transition-[width] duration-200" style={{ width: `${percent}%` }} />

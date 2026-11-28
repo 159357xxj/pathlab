@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B；修改：R4A 2026-11-22
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B；修改：R4A 2026-11-22；修改：R7 2026-11-28
 import { z } from 'zod'
 
 import { DETECTION_TIMEOUT_MS } from '../config/detection'
@@ -56,16 +56,18 @@ const ERROR_COPY: Record<DetectErrorKind, ErrorCopy> = {
     message: '后端没有接收这张图片，请压缩到 10MB 以内再试。',
   },
   'bad-request': {
-    title: '请求格式不正确（400）',
-    message: '检测没有开始。请重新选择 JPG 或 PNG 图片再试。',
+    title: '图片无法识别（400）',
+    message:
+      '后端没有接受这个文件：可能不是真正的 JPG 或 PNG，或者图片已损坏。请换一张图片再试。',
   },
   'bad-polygons': {
     title: '盲道标注有误（422）',
     message: '检测没有开始。请检查盲道区域是否完整，再重画或调整顶点。',
   },
   unavailable: {
-    title: '检测服务暂不可用（503）',
-    message: '模型可能还在加载或模型文件缺失。请稍后重试，或先使用预设示例。',
+    title: '模型未加载（503）',
+    message:
+      '模型文件缺失。请把 yolo11n.pt 放到 backend/models/ 目录后重启后端；也可以先使用预设示例。',
   },
   server: {
     title: '检测失败',
@@ -78,9 +80,12 @@ export class DetectApiError extends Error {
   readonly title: string
   readonly status: number | null
 
-  constructor(kind: DetectErrorKind, status: number | null = null) {
+  constructor(kind: DetectErrorKind, status: number | null = null, detail?: string) {
     const copy = ERROR_COPY[kind]
-    super(copy.message)
+    // 后端带了更具体的说明（例如“图片无法读取，请上传有效的 JPEG 或 PNG 图片”）
+    // 时优先显示它，用户能照着改；否则用本地默认文案。
+    const message = detail && detail.trim() ? detail.trim() : copy.message
+    super(message)
     this.name = 'DetectApiError'
     this.kind = kind
     this.title = copy.title
@@ -88,20 +93,23 @@ export class DetectApiError extends Error {
   }
 }
 
-export function detectErrorForStatus(status: number): DetectApiError {
+export function detectErrorForStatus(
+  status: number,
+  detail?: string,
+): DetectApiError {
   if (status === 413) {
-    return new DetectApiError('too-large', status)
+    return new DetectApiError('too-large', status, detail)
   }
   if (status === 400) {
-    return new DetectApiError('bad-request', status)
+    return new DetectApiError('bad-request', status, detail)
   }
   if (status === 422) {
-    return new DetectApiError('bad-polygons', status)
+    return new DetectApiError('bad-polygons', status, detail)
   }
   if (status === 503) {
-    return new DetectApiError('unavailable', status)
+    return new DetectApiError('unavailable', status, detail)
   }
-  return new DetectApiError('server', status)
+  return new DetectApiError('server', status, detail)
 }
 
 function isAbortError(error: unknown): boolean {
@@ -118,6 +126,15 @@ function hasBackendError(body: unknown): boolean {
     error !== null &&
     typeof (error as Record<string, unknown>).message === 'string'
   )
+}
+
+/** 取后端返回的中文说明；没有就返回 undefined，让本地默认文案兜底。 */
+function backendErrorMessage(body: unknown): string | undefined {
+  if (!hasBackendError(body)) {
+    return undefined
+  }
+  const error = (body as { error: { message: string } }).error
+  return error.message
 }
 
 function parseDetectionResponse(body: unknown): DetectionResponse {
@@ -172,7 +189,7 @@ export async function requestDetection(
       if (proxyOffline) {
         throw new DetectApiError('offline', response.status)
       }
-      throw detectErrorForStatus(response.status)
+      throw detectErrorForStatus(response.status, backendErrorMessage(body))
     }
 
     return parseDetectionResponse(body)

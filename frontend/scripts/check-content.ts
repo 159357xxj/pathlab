@@ -1,6 +1,6 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4B-fix1 2026-11-23；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24；修改：R5B 2026-11-25；修改：R5B-fix1 2026-11-25；修改：R6A 2026-11-26
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R4A；修改：R4A-fix1 2026-11-22；修改：R4B-fix1 2026-11-23；修改：R5A 2026-11-24；修改：R5A-fix1 2026-11-24；修改：R5B 2026-11-25；修改：R5B-fix1 2026-11-25；修改：R6A 2026-11-26；修改：R7 2026-11-28
 /**
- * 校验 frontend/public/samples 下的全部预设示例和知识点卡片。
+ * 校验 frontend/public/samples 下的全部预设示例、知识点卡片、反馈模板、教学文案和测验题库。
  * 运行：npm run check:content
  * 也可传入一个临时示例目录：node scripts/check-content.ts <目录>
  * 不依赖浏览器或后端；图片只读文件头，不加载到内存解码。
@@ -18,6 +18,7 @@ import {
   CORRECTION_CARD_IDS,
   knowledgeCardsSchema,
 } from '../src/content/knowledgeCardSchema.ts'
+import { quizSchema } from '../src/content/quizSchema.ts'
 import {
   sampleIndexSchema,
   sampleSchema,
@@ -41,6 +42,7 @@ const FEEDBACK_PATH = path.join(
   'feedback_templates.json',
 )
 const LESSONS_PATH = path.join(FRONTEND_ROOT, 'src', 'content', 'lessons.json')
+const QUIZ_PATH = path.join(FRONTEND_ROOT, 'src', 'content', 'quiz.json')
 const SAMPLES_DIR = process.argv[2]
   ? path.resolve(process.argv[2])
   : DEFAULT_SAMPLES_DIR
@@ -103,6 +105,21 @@ async function readLessons(): Promise<{ body?: unknown; errors: string[] }> {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     return { errors: [`lessons.json 不是有效的 JSON：${message}`] }
+  }
+}
+
+async function readQuiz(): Promise<{ body?: unknown; errors: string[] }> {
+  let text: string
+  try {
+    text = await readFile(QUIZ_PATH, 'utf8')
+  } catch {
+    return { errors: ['找不到 src/content/quiz.json'] }
+  }
+  try {
+    return { body: JSON.parse(text) as unknown, errors: [] }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { errors: [`quiz.json 不是有效的 JSON：${message}`] }
   }
 }
 
@@ -245,6 +262,26 @@ if (lessonsRead.body !== undefined) {
   }
 }
 
+const quizRead = await readQuiz()
+errors.push(...quizRead.errors)
+let quizCount = 0
+if (quizRead.body !== undefined) {
+  const parsedQuiz = quizSchema.safeParse(quizRead.body)
+  if (!parsedQuiz.success) {
+    errors.push(...formatZodError('quiz.json', parsedQuiz.error))
+  } else {
+    quizCount = parsedQuiz.data.length
+    // 每道题的 cardId 必须对应真实的知识点卡片，否则答错时没有卡片可看。
+    parsedQuiz.data.forEach((question, index) => {
+      if (!cardIds.has(question.cardId)) {
+        errors.push(
+          `quiz.json 第 ${index + 1} 题（${question.id}）的 cardId“${question.cardId}”在 cards.json 里找不到`,
+        )
+      }
+    })
+  }
+}
+
 const indexRead = await readJson('index.json')
 errors.push(...indexRead.errors)
 
@@ -382,6 +419,6 @@ if (errors.length > 0) {
   process.exitCode = 1
 } else {
   console.log(
-    `内容校验通过：${entries.length} 个示例、${cardIds.size} 张知识点卡片、${feedbackPairCount} 组题目反馈、${summaryFeedbackCount} 条总结反馈、${lessonSectionCount} 个教学小节；index.json、示例 JSON、图片、宽高、卡片 id 引用、模板占位符和 lessons.json 全部一致。`,
+    `内容校验通过：${entries.length} 个示例、${cardIds.size} 张知识点卡片、${feedbackPairCount} 组题目反馈、${summaryFeedbackCount} 条总结反馈、${lessonSectionCount} 个教学小节、${quizCount} 道测验题；index.json、示例 JSON、图片、宽高、卡片 id 引用、模板占位符、lessons.json 和 quiz.json 全部一致。`,
   )
 }

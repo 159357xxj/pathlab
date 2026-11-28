@@ -1,4 +1,4 @@
-﻿// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23；修改：R4B-fix2 2026-11-24
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-23，R4B；修改：R4B-fix1 2026-11-23；修改：R4B-fix2 2026-11-24；修改：R7 2026-11-28
 /**
  * /author 示例制作工具的数据整理函数。
  * 页面只负责收集用户操作；标准类别、框缩放、导出校验和 index 条目都在这里生成，
@@ -231,7 +231,7 @@ export const KNOWLEDGE_POINT_LABELS: Readonly<Record<string, string>> = {
   class: '类别判断与 12 类展示范围',
   iou: 'IoU 与框的位置偏差',
   'ground-point': '接地点与占用判断',
-  polygon: '盲道标注范围',
+  polygon: '盲道区域标注',
 }
 
 export interface AuthorMeta {

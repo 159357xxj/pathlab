@@ -1,4 +1,4 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix1 2026-11-24
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-24，R5A；修改：R5A-fix1 2026-11-24；修改：R7 2026-11-28
 /**
  * 知识点卡片的内容契约。卡片正文由组员起草、老师审核，所有文字都放在
  * cards.json，组件只负责展示；check:content 与单元测试共用这里的规则。
@@ -47,7 +47,7 @@ export const knowledgeCardSchema = z
     oneLiner: requiredText('一句话结论', 30, '一句话结论不能超过 30 字'),
     detail: requiredText('原理说明', 120, '原理说明不能超过 120 字'),
     learnAnchor: z.enum(KNOWLEDGE_CARD_ANCHORS, '教学页锚点不合法'),
-    draft: z.literal(true, '卡片内容必须标为 draft: true'),
+    draft: z.boolean({ error: 'draft 只能写 true 或 false' }),
   })
   .strict()
 

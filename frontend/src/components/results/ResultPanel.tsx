@@ -1,9 +1,10 @@
-// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22；修改：R5A 2026-11-24
-import { CircleAlert, CircleQuestionMark } from 'lucide-react'
+// AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-22，R3B；修改：R3B-fix1 2026-11-22；修改：R4A 2026-11-22；修改：R5A 2026-11-24；修改：R7 2026-11-28
+import { BookOpen, CircleAlert, CircleQuestionMark } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { CONF_FLOOR, MAX_DISPLAY_THRESHOLD } from '../../config/detection'
+import { getKnowledgeCard } from '../../content/knowledgeCards'
 import { compareSample } from '../../lib/compare'
 import {
   statusCountEntries,
@@ -11,6 +12,7 @@ import {
 } from '../../lib/detectionResults'
 import { useCaseStore } from '../../store/caseStore'
 import { useLiveDetections } from '../../lib/useLiveDetections'
+import { KnowledgeCard } from '../knowledge/KnowledgeCard'
 import { Button, Card, EmptyState, Slider, StatusBadge } from '../ui'
 import { CorrectionFlow, type CorrectionContext } from './CorrectionFlow'
 
@@ -51,6 +53,9 @@ export function ResultPanel() {
     caseKey: string
     context: CorrectionContext
   } | null>(null)
+  // 空结果时的“为什么可能没检测到”卡片，只在本页展开，不写进成绩或示例数据。
+  const [showUnknownCard, setShowUnknownCard] = useState(false)
+  const unknownCard = getKnowledgeCard('unknown-class')
   const itemRefs = useRef(new Map<string, HTMLButtonElement>())
   const correctionRef = useRef<HTMLDivElement>(null)
 
@@ -179,6 +184,30 @@ export function ResultPanel() {
                   本次有 {summary.total} 个低分结果被阈值筛掉了，调低阈值可以查看。
                 </p>
               )}
+              {unknownCard ? (
+                <div className="mt-3 flex flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="empty-unknown-card-toggle"
+                    aria-expanded={showUnknownCard}
+                    onClick={() => setShowUnknownCard((value) => !value)}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1 text-sm font-medium text-brand-ink hover:bg-brand-soft"
+                  >
+                    <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
+                    为什么可能没检测到？看知识点：{unknownCard.title}
+                  </button>
+                  {showUnknownCard ? (
+                    <div className="text-left" data-testid="empty-unknown-card">
+                      <KnowledgeCard
+                        card={unknownCard}
+                        expanded
+                        onToggle={() => setShowUnknownCard(false)}
+                        onClose={() => setShowUnknownCard(false)}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ) : (
             <div className="mt-4">
