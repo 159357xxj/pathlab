@@ -1,0 +1,118 @@
+﻿===== 后端启动：R7-fix1 / R3B / R4A / R4B 回归（真实检测） =====
+
+===== npm run check:r7-fix1 =====
+
+> pathlab-frontend@0.0.0 check:r7-fix1
+> playwright test --config=src/testing/playwright.r7-fix1.config.ts r7-fix1.check
+
+node.exe : [WebServer] (node:45004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:34712) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r7-fix1.check.ts:12:1 › 坏锚点不白屏：/learn 与 /detect 都保留中文内容和固定免责声明 (2.9s)
+  ok 2 src\testing\r7-fix1.check.ts:30:1 › 页面级错误边界仍在，布局崩溃时整页兜底带免责声明和回首页 (1.8s)
+  ok 3 src\testing\r7-fix1.check.ts:53:1 › 只用键盘从零画盲道、微调顶点并检测 (1.9s)
+  ok 4 src\testing\r7-fix1.check.ts:106:1 › 测验“结合当前案例”的题展示案例缩略图、阈值和检测结果来源 (1.3s)
+
+  4 passed (9.9s)
+
+
+===== npm run check:r3b =====
+
+> pathlab-frontend@0.0.0 check:r3b
+> playwright test --config=src/testing/playwright.r3b.config.ts r3b.check
+
+node.exe : [WebServer] (node:29772) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+(node:8960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 src\testing\r3b.check.screenshot.ts:32:1 › 真实检测：状态、阈值、实时重算、图层、画布列表联动和教学页 (3.2s)
+  ok 2 src\testing\r3b.check.screenshot.ts:159:1 › R3B-01 命中回归：检测框内的已选盲道顶点在两种分辨率下都能拖动 (6.8s)
+  ok 3 src\testing\r3b.check.screenshot.ts:276:1 › 不画盲道：先确认，检测结果全部为未判定 (1.6s)
+  ok 4 src\testing\r3b.check.screenshot.ts:295:1 › 空结果提示 COCO 80 类与网站 12 类的模型局限 (1.4s)
+  ok 5 src\testing\r3b.check.screenshot.ts:310:1 › 413/400/422/503 与离线各显示不同的中文提示 (2.5s)
+  ok 6 src\testing\r3b.check.screenshot.ts:348:1 › 20 秒超时提示使用预设示例 (1.8s)
+  ok 7 src\testing\r3b.check.screenshot.ts:377:1 › EXIF 方向 6：记录浏览器与后端两组尺寸；不一致时提示 (1.6s)
+  ok 8 src\testing\r3b.check.screenshot.ts:415:1 › 两种分辨率下无横向滚动，结果面板宽度符合设计规范 (1.8s)
+
+  8 passed (22.8s)
+
+
+===== npm run check:r4a =====
+
+> pathlab-frontend@0.0.0 check:r4a
+> playwright test --config=src/testing/playwright.r4a.config.ts r4a.check
+
+node.exe : [WebServer] (node:35976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 7 tests using 1 worker
+
+(node:3548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+R4A 离线 31 秒：所有 /api 请求 0 条，控制台错误 0 条。
+  ok 1 src\testing\r4a.check.screenshot.ts:53:1 › R4A 示例自动载入和超过 30 秒交互不请求任何 /api (33.1s)
+  ok 2 src\testing\r4a.check.screenshot.ts:80:1 › R4A 预设示例交互：画廊、阈值、图层、错误徽标和练习入口 (2.4s)
+  ok 3 src\testing\r4a.check.screenshot.ts:163:1 › R4A-01 两分辨率下红色徽标让开盲道顶点，顶点可拖且状态重判 (3.8s)
+  ok 4 src\testing\r4a.check.screenshot.ts:214:1 › R4A-01 四角同时冲突时徽标退到安全位置，真实鼠标仍能拖顶点 (4.6s)
+  ok 5 src\testing\r4a.check.screenshot.ts:321:1 › R4A-07 上传图片后恢复健康检查，而空检测页不发请求 (2.3s)
+  ok 6 src\testing\r4a.check.screenshot.ts:343:1 › R4A 首页精选示例入口仍能进入检测页 (1.5s)
+  ok 7 src\testing\r4a.check.screenshot.ts:359:1 › R4A 两种分辨率无横向滚动 (3.7s)
+
+  7 passed (53.4s)
+
+
+===== npm run check:r4b =====
+
+> pathlab-frontend@0.0.0 check:r4b
+> playwright test --config=src/testing/playwright.r4b.config.ts r4b.check
+
+node.exe : [WebServer] (node:41544) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:46528) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+内容校验通过：1 个示例、10 张知识点卡片、7 组题目反馈、3 条总结反馈、6 个教学小节、8 道测验题、4 组 IoU 估计题；index.json、示例 JSON、图片、宽高、卡片 id 引用、模板占位符、lessons.json、quiz.json 和 iou_challenges.json 全部一致。
+R4B 作者工具：导出 sample-03.json，示例 schema 和 index 条目校验通过。
+  ok 1 src\testing\r4b.check.screenshot.ts:55:1 › R4B 作者工具完整制作并导出示例 (5.1s)
+内容校验通过：1 个示例、10 张知识点卡片、7 组题目反馈、3 条总结反馈、6 个教学小节、8 道测验题、4 组 IoU 估计题；index.json、示例 JSON、图片、宽高、卡片 id 引用、模板占位符、lessons.json、quiz.json 和 iou_challenges.json 全部一致。
+R4B-fix3 EXIF 照片：猫咪未确认负例先拦截；水泥隔离墩核对确认后导出 600×800，真实 check:content 通过。
+  ok 2 src\testing\r4b.check.screenshot.ts:259:1 › R4B-fix3 EXIF 方向、自定义类别和真实内容校验 (8.1s)
+内容校验通过：1 个示例、10 张知识点卡片、7 组题目反馈、3 条总结反馈、6 个教学小节、8 道测验题、4 组 IoU 估计题；index.json、示例 JSON、图片、宽高、卡片 id 引用、模板占位符、lessons.json、quiz.json 和 iou_challenges.json 全部一致。
+R4B-fix2 多 APP1：校正尺寸 600×800，逐键 traffic light 保留空格，真实 check:content 通过。
+  ok 3 src\testing\r4b.check.screenshot.ts:473:1 › R4B-fix2 多 APP1 方向、逐键空格和真实内容校验 (6.0s)
+
+  3 passed (22.6s)
+
