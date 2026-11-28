@@ -1,4 +1,4 @@
-# AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R1；修改：R1-fix1 2026-11-21
+# AI 辅助生成：DeepSeek Harness / DeepSeek V4.1 Flash，2026-11-21，R1；修改：R1-fix1 2026-11-21；修改：R8-fix1 2026-11-28
 """YOLO11n 本地模型加载与单张图片推理。"""
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from backend.app.config import (
     MODEL_PATH,
     NMS_IOU,
 )
+from backend.app.image_open import restore_image_open
 from backend.app.occupancy import judge
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,10 @@ def load_model():
 
     try:
         from ultralytics import YOLO
+
+        # ultralytics 导入时会把 PIL.Image.open 换成“坏图片就 pip 装 pi-heif”的包装函数，
+        # 本站运行阶段不允许联网装包，这里立刻换回原生函数。
+        restore_image_open()
 
         model = YOLO(str(MODEL_PATH))
         names = model.names

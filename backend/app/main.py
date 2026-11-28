@@ -1,4 +1,4 @@
-# 补充注释：DeepSeek Harness，2026-11-21，R0补记；修改：R1 2026-11-21；修改：R1-fix1 2026-11-21；修改：R1-fix2 2026-11-21；修改：R8 2026-11-28
+# 补充注释：DeepSeek Harness，2026-11-21，R0补记；修改：R1 2026-11-21；修改：R1-fix1 2026-11-21；修改：R1-fix2 2026-11-21；修改：R8 2026-11-28；修改：R8-fix1 2026-11-28
 """PathLab 后端入口：健康检查、离线接口文档、盲道障碍检测接口，以及前端构建产物的托管。"""
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ from backend.app.config import (
     MAX_UPLOAD_BYTES,
     REVIEW_OVERLAP_RATIO,
 )
+from backend.app.image_open import pristine_image_open, restore_image_open
 from backend.app.occupancy import polygon_problem
 from backend.app.schemas import DetectResponse, HealthResponse
 
@@ -268,7 +269,11 @@ def _parse_polygons(raw: str, width: int, height: int) -> list[list[list[float]]
 
 
 def _decode_image(data: bytes) -> Image.Image:
-    """按文件内容识别 JPEG/PNG，校正 EXIF 方向并转成 RGB。"""
+    """按文件内容识别 JPEG/PNG，校正 EXIF 方向并转成 RGB。
+
+    这里必须用原生 ``PIL.Image.open``：Ultralytics 导入后会把 ``Image.open`` 换成
+    遇到坏图片就 pip 安装 pi-heif 的包装函数，运行阶段不允许联网装包。
+    """
     if data.startswith(JPEG_MAGIC):
         expected = "JPEG"
     elif data.startswith(PNG_MAGIC):
@@ -276,8 +281,9 @@ def _decode_image(data: bytes) -> Image.Image:
     else:
         raise ValueError("unsupported")
 
+    opener = pristine_image_open()
     try:
-        with Image.open(io.BytesIO(data)) as opened:
+        with opener(io.BytesIO(data)) as opened:
             if opened.format != expected:
                 raise ValueError("mismatch")
             image = ImageOps.exif_transpose(opened)
@@ -289,6 +295,8 @@ def _decode_image(data: bytes) -> Image.Image:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     detector.load_model()
+    # 启动后再兜一次：任何模块导入 ultralytics 都会把 Image.open 换成会联网装包的包装函数。
+    restore_image_open()
     yield
 
 
