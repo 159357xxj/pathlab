@@ -1,5 +1,5 @@
-# 补充注释：DeepSeek Harness，2026-11-21，R0补记；修改：R1 2026-11-21；修改：R1-fix1 2026-11-21；修改：R1-fix2 2026-11-21
-"""PathLab 后端入口：健康检查、离线接口文档与盲道障碍检测接口。"""
+# 补充注释：DeepSeek Harness，2026-11-21，R0补记；修改：R1 2026-11-21；修改：R1-fix1 2026-11-21；修改：R1-fix2 2026-11-21；修改：R8 2026-11-28
+"""PathLab 后端入口：健康检查、离线接口文档、盲道障碍检测接口，以及前端构建产物的托管。"""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.docs import get_swagger_ui_html
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
 from python_multipart import MultipartParser
@@ -42,6 +42,11 @@ BOUNDARY_TOLERANCE = 0.05
 MAX_MULTIPART_BYTES = MAX_UPLOAD_BYTES + 1024 * 1024
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+# 前端构建产物目录：backend/app/main.py -> backend/app -> backend -> 项目根目录。
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+FRONTEND_INDEX = FRONTEND_DIST / "index.html"
+FRONTEND_MISSING_MESSAGE = "前端尚未构建：请在项目根目录运行 setup.bat，或在前端目录运行 npm run build"
 
 JPEG_MAGIC = b"\xff\xd8\xff"
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
@@ -388,3 +393,26 @@ async def detect_endpoint(request: Request) -> dict[str, object] | JSONResponse:
         "inference_ms": inference_ms,
         "detections": detections,
     }
+
+
+@app.get("/{frontend_path:path}", include_in_schema=False, response_model=None)
+def serve_frontend(frontend_path: str) -> FileResponse | JSONResponse:
+    """提供 frontend/dist 的静态文件；非 /api 的未知路径回退到 index.html（单页应用路由）。
+
+    这样演示时只需要一个进程、一个地址。开发时仍可用 Vite 开发服务器。
+    """
+    if frontend_path == "api" or frontend_path.startswith("api/"):
+        # 未匹配到任何接口时，/api 下仍返回与其他接口一致的 JSON 错误，不回退到网页。
+        return _error(404, "invalid_format", "接口不存在")
+
+    if not FRONTEND_INDEX.is_file():
+        return _error(503, "frontend_missing", FRONTEND_MISSING_MESSAGE)
+
+    if frontend_path:
+        candidate = (FRONTEND_DIST / frontend_path).resolve()
+        # 只允许读取 dist 目录内的真实文件，防止 ../ 之类的路径读到项目其他文件。
+        if candidate.is_file() and candidate.is_relative_to(FRONTEND_DIST):
+            return FileResponse(candidate)
+
+    # 单页应用：/detect、/learn 等前端路由都由 index.html 接管。
+    return FileResponse(FRONTEND_INDEX)

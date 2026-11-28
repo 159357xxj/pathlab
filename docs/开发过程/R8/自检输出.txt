@@ -1,0 +1,224 @@
+﻿
+===== 后端 pytest =====
+> backend\.venv\Scripts\python.exe -m pytest backend -q   (工作目录：D:\PathLab)
+....................................................                     [100%]
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\PathLab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+52 passed, 1 warning in 6.91s
+[exit code: 0]
+
+===== 前端 typecheck =====
+> npm run typecheck   (工作目录：D:\PathLab\frontend)
+
+> pathlab-frontend@0.0.0 typecheck
+> tsc --noEmit
+[exit code: 0]
+
+===== 前端 lint =====
+> npm run lint   (工作目录：D:\PathLab\frontend)
+
+> pathlab-frontend@0.0.0 lint
+> eslint . --max-warnings 0
+[exit code: 0]
+
+===== 前端 test =====
+> npm run test   (工作目录：D:\PathLab\frontend)
+
+> pathlab-frontend@0.0.0 test
+> vitest run --passWithNoTests
+
+
+ RUN  v5.1.1 D:/PathLab/frontend
+
+ ✓ src/lib/imageFileSize.test.ts (6 tests) 30ms
+ ✓ src/lib/iouBoard.test.ts (16 tests) 15ms
+ ✓ src/lib/quiz.test.ts (10 tests) 12ms
+ ✓ src/lib/geometry.test.ts (17 tests) 10ms
+ ✓ src/store/caseStore.test.ts (9 tests) 14ms
+ ✓ src/lib/occupancy.test.ts (21 tests) 14ms
+ ✓ src/lib/detectionResults.test.ts (5 tests) 10ms
+ ✓ src/lib/knowledgeCardPlacement.test.ts (5 tests) 8ms
+ ✓ src/content/validationMessages.test.ts (7 tests) 14ms
+ ✓ src/content/knowledgeCards.test.ts (7 tests) 12ms
+ ✓ src/lib/compare.test.ts (21 tests) 29ms
+ ✓ src/lib/iouChallengeValidation.test.ts (6 tests) 13ms
+ ✓ src/lib/authorSample.test.ts (19 tests) 29ms
+ ✓ src/content/iouChallenges.test.ts (6 tests) 10ms
+ ✓ src/lib/safeHash.test.ts (3 tests) 6ms
+ ✓ src/lib/authorPreviewStatus.test.ts (2 tests) 6ms
+ ✓ src/content/lessons.test.ts (10 tests) 16ms
+ ✓ src/lib/practice.test.ts (14 tests) 22ms
+ ✓ src/lib/status.test.ts (2 tests) 6ms
+ ✓ src/lib/edgeDetection.test.ts (3 tests) 6ms
+ ✓ src/lib/detectionSource.test.ts (3 tests) 4ms
+ ✓ src/lib/image.test.ts (2 tests) 4ms
+ ✓ src/content/quiz.test.ts (5 tests) 12ms
+ ✓ src/lib/perspectiveDiagram.test.ts (3 tests) 3ms
+ ✓ src/lib/samples.test.ts (3 tests) 5ms
+ ✓ src/content/feedbackTemplates.test.ts (10 tests) 6ms
+ ✓ src/content/sampleErrorContent.test.ts (3 tests) 4ms
+ ✓ src/lib/detectApi.test.ts (7 tests) 3ms
+ ✓ src/content/cardOverridesCli.test.ts (2 tests) 1090ms
+   ✓ 示例 cardOverrides 的真实 CLI 校验 (2)
+     ✓ 合法卡片 id 覆盖可以通过 694ms
+     ✓ 不存在的卡片 id 非 0 退出，并指出文件、目标和元素 394ms
+ ✓ src/content/iouChallengesCli.test.ts (4 tests) 1703ms
+   ✓ iou_challenges.json 的真实 CLI 检查 (4)
+     ✓ 原文件通过，并在成功信息里报告 4 组 698ms
+     ✓ 坏 JSON 非 0 退出并指出文件 390ms
+     ✓ 框超出画板时非 0 退出 321ms
+
+ Test Files  30 passed (30)
+      Tests  231 passed (231)
+   Start at  16:17:43
+   Duration  2.10s (import 57%, tests 30%, transform 9%, worker 5%)
+[exit code: 0]
+
+===== 前端 build =====
+> npm run build   (工作目录：D:\PathLab\frontend)
+
+> pathlab-frontend@0.0.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2473 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.59 kB │ gzip:   0.44 kB
+dist/assets/index-BnF1GF2H.css   44.15 kB │ gzip:   8.55 kB
+dist/assets/index-Bop-K0jx.js   968.13 kB │ gzip: 294.42 kB
+
+✓ built in 988ms
+[exit code: 0]
+
+===== 前端 check:content =====
+> npm run check:content   (工作目录：D:\PathLab\frontend)
+
+> pathlab-frontend@0.0.0 check:content
+> node --experimental-strip-types scripts/check-content.ts
+
+内容校验通过：2 个示例、10 张知识点卡片、7 组题目反馈、3 条总结反馈、6 个教学小节、8 道测验题、4 组 IoU 估计题；index.json、示例 JSON、图片、宽高、卡片 id 引用、模板占位符、lessons.json、quiz.json 和 iou_challenges.json 全部一致。
+[exit code: 0]
+
+===== 前端 check:offline =====
+> npm run check:offline   (工作目录：D:\PathLab\frontend)
+
+> pathlab-frontend@0.0.0 check:offline
+> node scripts/check-offline.mjs
+
+[离线检查] 已扫描 6 个构建文本文件：D:\PathLab\frontend\dist
+[离线检查] 请求上下文违规：0 处
+[离线检查] 未登记的外部字符串：0 处
+[离线检查] 已登记的非请求字符串：13 个
+[离线检查] 以下字符串只是报错链接或 schema 标识，已逐条登记：
+  - http://[${e}]（zod 校验 IPv6 字面量时拼的测试字符串，不发起请求）
+  - http://json-schema.org/draft-04/schema#（zod 内部 JSON Schema $id 常量）
+  - http://json-schema.org/draft-07/schema#（zod 内部 JSON Schema $id 常量）
+  - http://localhost（开发用默认地址，生产页面不会用到）
+  - https://github.com/konvajs/react-konva/issues/194（konva 报错文本里的 issue 链接）
+  - https://github.com/konvajs/react-konva/issues/256（konva 报错文本里的 issue 链接）
+  - https://github.com/ungap/url-search-params.（ungap polyfill 注释里的仓库地址）
+  - https://json-schema.org/draft/2020-12/schema（zod 内部 JSON Schema $id 常量）
+  - https://konvajs.github.io/docs/react/DOM_Portal.html（konva 报错文本里的文档链接）
+  - https://konvajs.org/docs/posts/Tainted_Canvas.html.（konva 报错文本里的文档链接）
+  - https://react.dev/errors/（React 报错页链接，只在控制台文本里）
+  - https://reactrouter.com/en/main/routers/picking-a-router.（react-router 警告文本里的文档链接）
+  - https://tailwindcss.com（Tailwind 注释里的官网地址）
+[离线检查] 通过：构建产物里没有任何外部网络请求。
+[exit code: 0]
+
+===== 前端 e2e（start.bat 同款 8000 版本） =====
+> npm run e2e   (工作目录：D:\PathLab\frontend)
+
+> pathlab-frontend@0.0.0 e2e
+> playwright test --config=src/testing/playwright.r8.config.ts r8.smoke
+
+
+Running 6 tests using 1 worker
+
+  ok 1 src\testing\r8.smoke.ts:76:1 › R8 冒烟：首页、说明页、单页路由，且不请求任何外部资源 (3.8s)
+  ok 2 src\testing\r8.smoke.ts:112:1 › R8 冒烟：预设示例检测页 (919ms)
+  ok 3 src\testing\r8.smoke.ts:141:1 › R8 冒烟：上传检测（真实后端推理） (1.6s)
+  ok 4 src\testing\r8.smoke.ts:178:1 › R8 冒烟：先猜后看练习走完整流程 (2.4s)
+  ok 5 src\testing\r8.smoke.ts:190:1 › R8 冒烟：教学页每一节都能打开 (1.0s)
+  ok 6 src\testing\r8.smoke.ts:235:1 › R8 冒烟：互动测验走完整流程 (2.9s)
+
+  6 passed (20.8s)
+[exit code: 0]
+
+===== 前端 e2e:r7-offline（后端关闭的纯离线冒烟） =====
+> npm run e2e:r7-offline   (工作目录：D:\PathLab\frontend)
+
+> pathlab-frontend@0.0.0 e2e:r7-offline
+> playwright test --config=src/testing/playwright.r7.config.ts r7.smoke
+
+
+Running 2 tests using 1 worker
+
+  ok 1 src\testing\r7.smoke.ts:32:1 › R7 冒烟：首页 → 练习 → 测验（后端关闭） (6.0s)
+  ok 2 src\testing\r7.smoke.ts:76:1 › R7 冒烟：异常页面与错误边界 (2.0s)
+
+  2 passed (11.2s)
+[exit code: 0]
+
+===== 从零安装测试（%TEMP%\pathlab-clone-test） =====
+> git clone D:\PathLab "$env:TEMP\pathlab-clone-test"   （克隆到 HEAD ae44bbf「R8: 一键启动与原型版发布」）
+> cmd /c "setup.bat < nul"                              （用 < nul 自动跳过结尾的 pause；两次各跑一遍）
+> cmd /c "start.bat < nul"                              （后台运行，随后用 HTTP 请求验证）
+
+第一次克隆（提交 7753141，setup 正常）：
+  第一次 setup.bat 全部 6 步成功，torch/torchvision 从 download.pytorch.org 下载 126.6 MB，
+  npm ci 安装 206 个包，npm run build 生成 dist（968.13 kB js），
+  setup.bat 自动下载 yolo11n.pt（5.4 MB）并把模型就绪。
+  但这次 start.bat 在打印完标题后立刻报 “. was unexpected at this time.”，
+  原因：start.bat 里一行写在 if(...) 括号块内的 echo 文本包含英文圆括号 “(it needs internet access)”，
+  cmd 把括号当成块结束，导致整块解析失败。已改为不带括号的句子。
+
+第二次克隆（修复后提交 ae44bbf，最终结果）：
+  setup.bat：
+[1/6] Checking Python ...
+  [OK] Python found: py -3.11
+[2/6] Checking Node.js and npm ...
+  [OK] Node.js v24.19.0
+[3/6] Preparing Python virtual environment (backend\.venv) ...
+  [OK] Created backend\.venv
+[4/6] Installing Python dependencies (this can take several minutes) ...
+  [OK] Python dependencies installed.
+[5/6] Building the frontend (frontend\dist) ...
+  [OK] Frontend built into frontend\dist
+[6/6] Checking the YOLO11n model file (backend\models\yolo11n.pt) ...
+  [OK] Model file is ready.
+ Installation finished. From now on, double-click start.bat to launch PathLab at http://127.0.0.1:8000
+
+  start.bat 窗口输出：
+ PathLab launcher
+ Project folder: C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test\
+ [OK] Starting the server. The browser will open by itself in a few seconds.
+      Address: http://127.0.0.1:8000
+      Keep this window open while demonstrating.
+      Closing this window stops the website.
+ （随后默认浏览器自动打开网站，服务器日志中出现以下请求）
+INFO:     127.0.0.1:6826 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:4384 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:4384 - "GET /assets/index-Bop-K0jx.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:4780 - "GET /assets/index-BnF1GF2H.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:4384 - "GET /samples/index.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:4384 - "GET /samples/sample-01.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:4384 - "GET /samples/sample-01.jpg HTTP/1.1" 200 OK
+INFO:     127.0.0.1:11831 - "GET /detect HTTP/1.1" 200 OK
+INFO:     127.0.0.1:11831 - "GET /practice HTTP/1.1" 200 OK
+INFO:     127.0.0.1:11831 - "GET /learn HTTP/1.1" 200 OK
+INFO:     127.0.0.1:11831 - "POST /api/detect HTTP/1.1" 200 OK
+
+  独立 HTTP 验证（powershell Invoke-WebRequest）：
+    health: 200 {"status":"ok","model_loaded":true,"model":"yolo11n"}
+    / -> 200      /detect -> 200      /practice -> 200      /learn -> 200
+    /api/detect（multipart，sample-01.jpg，1 个盲道多边形）-> 200，inference_ms=92，detections=1
+
+  测试完成后只删除了 C:\Users\ASUS\AppData\Local\Temp\pathlab-clone-test 这一个目录；
+  模型文件在第二次测试里同样是 setup.bat 自己联网下载的，没有从原目录复制。
