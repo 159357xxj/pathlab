@@ -400,3 +400,28 @@ HTTP_CODE=200
 
 测试完成后只删除了 %TEMP%\pathlab-fix1-install-test 这一个由本轮新建的目录；
 %TEMP%\pathlab-clone-test 和 %TEMP%\pathlab-audit 均未触碰。
+
+===== 本轮提交与推送（真实输出） =====
+> git commit -m "R8 fix1: 修复审核问题"
+82e7b23 R8 fix1: 修复审核问题
+> git diff --shortstat HEAD~1 HEAD
+ 42 files changed, 1255 insertions(+), 86 deletions(-)
+（比追加记录行前的 39 文件 +1134/-81 多了：AI 记录第 80、81 行、AI 工具使用说明草稿重写、R8-fix1 汇报.md）
+
+> git push origin main
+   23eeed9..82e7b23  main -> main
+
+> git ls-remote origin main
+82e7b237ee94480b4f8753acad97c3907ad0e8fd	refs/heads/main
+> git rev-parse HEAD
+82e7b237ee94480b4f8753acad97c3907ad0e8fd
+
+> git ls-remote --tags origin | Select-String 'r8-done|v0.1.0-prototype'
+64d1b61a239efb2f4131415efa17793259c1040d	refs/tags/r8-done
+64d1b61a239efb2f4131415efa17793259c1040d	refs/tags/v0.1.0-prototype
+（两个既有标签未移动，仍指向 R8 最终提交 64d1b61）
+
+> gh repo view --json visibility,url
+{"url":"https://github.com/159357xxj/pathlab","visibility":"PRIVATE"}
+
+> 收尾核对：git status --short（无输出）；8000 端口无监听进程；未创建 GitHub Release。
